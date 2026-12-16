@@ -33,3 +33,5 @@
 - FR-22 transactional notifications across accounts, wholesale, offers, orders, payment, delivery, returns and pending refunds. Dispatch adapter in modules/notifications.ts.
 
 - FR-15/16 customer tracking includes address snapshot, courier and active hold. Pre-payment cancellation, local expiry sweep and history implemented.
+
+- FR-20/21 role dashboard, dated reports, daily gross table and chart, audited CSV and staff event filters implemented.

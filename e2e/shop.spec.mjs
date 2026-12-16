@@ -51,6 +51,24 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.getByLabel('Password').fill(account.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('link', { name: 'Admin workspace' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('dashboard.png') });
+  await page.getByRole('link', { name: 'Reports', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Daily paid gross' })).toBeVisible();
+  const csv = page.waitForEvent('download');
+  await page.getByText('Export daily CSV').click();
+  expect((await csv).suggestedFilename()).toMatch(/^orders-.*\.csv$/);
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBeTruthy();
+    if ([320, 1440].includes(width))
+      await page.screenshot({ path: info.outputPath('report-' + width + '.png'), fullPage: true });
+  }
+  await page.getByRole('link', { name: 'Audit', exact: true }).click();
+  await expect(page.getByText('reports.export', { exact: true }).first()).toBeVisible();
+  await page.getByRole('link', { name: 'Products', exact: true }).click();
   const code = 'test-' + randomUUID().slice(0, 8);
   await page.getByText('New category', { exact: true }).click();
   await page.getByLabel('Category name').fill('Hand tools ' + code);

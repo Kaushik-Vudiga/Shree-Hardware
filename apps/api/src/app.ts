@@ -18,6 +18,7 @@ import { CheckoutModule } from './modules/checkout.js';
 import { PaymentsModule } from './modules/payments.js';
 import { QuotesModule } from './modules/quotes.js';
 import { OperationsModule } from './modules/operations.js';
+import { ReportsModule } from './modules/reports.js';
 import { NotificationModule } from './modules/notifications.js';
 import { ProofModule } from './modules/proofs.js';
 import { PolicyModule } from './policies.js';
@@ -52,6 +53,7 @@ class HealthController {
     PolicyModule,
     ProofModule,
     NotificationModule,
+    ReportsModule,
     ReturnsModule,
     QuotesModule,
     PaymentsModule,

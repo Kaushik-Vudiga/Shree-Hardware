@@ -32,3 +32,5 @@
 - npm run db:migrate, API compile, Node tests 12/12 and lint PASS. Concurrent delivery claim, failure redaction, retry, backoff, processed replay and read ownership covered.
 
 - 13/13 Node PASS with duplicate cancellation, ownership, paid denial, exact release and expiry sweep. Lint, typecheck, web build and 2/2 Chrome PASS with quote order cancellation and visible notification.
+
+- 14/14 Node PASS including restricted export, dates, zero ranges, shape and audit. Lint, typecheck, Next build and Chrome 2/2 PASS. Report at 320, 390, 768, 1440 with no page overflow. Compared dashboard and reports to desktop boards.

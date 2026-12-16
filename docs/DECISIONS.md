@@ -35,3 +35,5 @@
 - Keep immediate in-app messages and minimal outbound references in one transaction. Lease outbound events before adapter I/O and reuse a stable key.
 
 - Only the original customer can cancel before payment initiation. The conditional payment claim competes with cancellation. main.ts polls 50 due holds every 30 seconds.
+
+- Calendar dates inclusive in Asia/Kolkata based on order creation. Gross includes tax and delivery on paid non-cancelled online INR orders only. Exports contain numeric aggregates and ISO dates. Dashboard labels queue limits. Retain the detected Next-generated workspace instructions.

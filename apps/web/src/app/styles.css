@@ -732,3 +732,131 @@ html {
 .quote .offer .gold {
   font-size: 20px;
 }
+.metrics,
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.metrics .panel {
+  padding: 16px;
+}
+.metrics strong {
+  font-size: clamp(20px, 1.6vw, 28px);
+  display: block;
+  margin-top: 12px;
+}
+.filters {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+.bars {
+  display: flex;
+  align-items: end;
+  height: 180px;
+  gap: 1px;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--border),
+    var(--border) 1px,
+    transparent 1px,
+    transparent 25%
+  );
+  border-bottom: 1px solid var(--control);
+}
+.bars > div {
+  flex: 1;
+  background: linear-gradient(var(--hover), #8d7144);
+  max-width: 64px;
+  margin-inline: auto;
+}
+.data-grid {
+  max-height: 360px;
+  overflow: auto;
+}
+.data-grid table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  white-space: nowrap;
+}
+.data-grid th,
+.data-grid td {
+  font-weight: 500;
+  padding: 12px;
+}
+.data-grid th:first-child {
+  text-align: left;
+}
+.data-grid caption {
+  text-align: left;
+  color: var(--muted);
+  padding-block: 12px;
+}
+.data-grid thead {
+  position: sticky;
+  top: 0;
+  background: var(--elevated);
+  color: var(--gold);
+}
+.data-grid tr,
+.dashboard-row {
+  border-bottom: 1px solid var(--border);
+}
+.dashboard-row {
+  padding-block: 8px;
+}
+body:has(.workspace) > .mobile {
+  display: none;
+}
+.workspace aside a {
+  padding: 8px;
+  border-radius: 8px;
+}
+.workspace aside svg {
+  color: var(--gold);
+}
+.workspace aside a:hover {
+  background: var(--elevated);
+}
+@media (max-width: 1150px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .filters {
+    grid-template-columns: 1fr;
+  }
+  .metrics {
+    gap: 8px;
+  }
+  .metrics .row {
+    gap: 6px;
+  }
+  .workspace aside {
+    gap: 6px;
+  }
+  .workspace aside a {
+    font-size: 14px;
+  }
+  .staff-mobile a {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .data-grid th,
+  .data-grid td {
+    padding: 10px;
+  }
+  .data-grid {
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .staff-mobile a {
+    font-size: 10px;
+  }
+  .metrics .panel .row {
+    flex-wrap: wrap;
+  }
+}

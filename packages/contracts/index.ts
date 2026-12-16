@@ -247,3 +247,28 @@ export type ReturnQueue = {
     refunds: { amount: string; status: string }[];
   }[];
 };
+const istDay = (offset: number) =>
+  new Date(Date.now() + 19800000 + offset * 86400000).toISOString().slice(0, 10);
+const reportDate = z.iso.date().refine((d) => d >= '1900-01-01');
+export const range = z.strictObject({
+  from: reportDate.default(() => istDay(-29)),
+  to: reportDate.default(() => istDay(0)),
+});
+export type Metrics = {
+  from: string;
+  to: string;
+  orders: number;
+  count: number;
+  cancelled: number;
+  gross: string;
+  average: string;
+  days: { date: string; orders: number; paid: number; cancelled: number; gross: string }[];
+};
+export type AuditEntry = {
+  id: string;
+  entityType: string;
+  action: string;
+  createdAt: string;
+  actorUserId: string | null;
+  entityId: string | null;
+};

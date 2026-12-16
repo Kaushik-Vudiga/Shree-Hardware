@@ -51,14 +51,6 @@ export class Operations {
       },
     });
   }
-  async metrics() {
-    const orders = await this.db.order.aggregate({
-      where: { paymentStatus: 'PAID', currencyCode: 'INR', status: { not: 'CANCELLED' } },
-      _count: true,
-      _sum: { grandTotal: true },
-    });
-    return { count: orders._count, gross: orders._sum.grandTotal?.toFixed(2) ?? '0.00' };
-  }
   async advance(actor: Member, key: string, body: unknown) {
     requireStaff(actor, 'orders.manage');
     requireStaff(actor, 'delivery.manage');
@@ -285,10 +277,6 @@ class OperationsController {
     @Body() body: unknown,
   ) {
     return this.service.advance(member(r, 'orders.manage', 'delivery.manage'), id.parse(key), body);
-  }
-  @Get('admin/reports') report(@Req() r: Context) {
-    member(r, 'reports.read');
-    return this.service.metrics();
   }
   @Get('notifications') notifications(@Req() r: Context) {
     return this.db.notification.findMany({

@@ -1,54 +1,53 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Package, Warehouse, ChartColumn, Truck } from 'lucide-react';
+import {
+  Package,
+  Warehouse,
+  ChartColumn,
+  Truck,
+  BriefcaseBusiness,
+  FileText,
+  History,
+  LayoutDashboard,
+  Menu,
+} from 'lucide-react';
 import { me } from '../../lib/server';
+const links = [
+  ['Dashboard', '/admin', '', LayoutDashboard],
+  ['Products', '/admin/products', 'catalog.manage', Package],
+  ['Orders', '/admin/orders', 'orders.read', Truck],
+  ['Inventory', '/admin/inventory', 'inventory.read', Warehouse],
+  ['Wholesale', '/admin/wholesale', 'wholesale.read', BriefcaseBusiness],
+  ['Quotations', '/admin/quotations', 'quotations.manage', FileText],
+  ['Reports', '/admin/reports', 'reports.read', ChartColumn],
+  ['Audit', '/admin/audit', 'audit.read', History],
+] as const;
 export default async function Admin({ children }: { children: React.ReactNode }) {
   const u = await me();
   if (!u) redirect('/login');
   if (!u.permissions.length) return <h1>Staff access required</h1>;
+  const items = links.map(([name, href, permission, Icon]) =>
+    !permission || u.permissions.includes(permission) ? (
+      <Link href={href} key={name} className="row">
+        <Icon aria-hidden="true" size={20} />
+        {name}
+      </Link>
+    ) : null,
+  );
   return (
     <div className="workspace">
-      <aside className="panel stack">
+      <aside className="panel stack" id="tools">
         <small>Admin workspace</small>
-        {u.permissions.includes('catalog.manage') && (
-          <Link className="row" href="/admin/products">
-            <Package />
-            Products
-          </Link>
-        )}
-        {u.permissions.includes('inventory.read') && (
-          <Link className="row" href="/admin/inventory">
-            <Warehouse />
-            Inventory
-          </Link>
-        )}
-        {(u.permissions.includes('wholesale.read') ||
-          u.permissions.includes('quotations.manage')) && (
-          <Link href="/admin/wholesale" className="row">
-            <Package />
-            Wholesale
-          </Link>
-        )}
-        {u.permissions.includes('quotations.manage') && (
-          <Link className="row" href="/admin/quotations">
-            <Package />
-            Quotations
-          </Link>
-        )}
-        {u.permissions.includes('orders.read') && (
-          <Link className="row" href="/admin/orders">
-            <Truck />
-            Orders
-          </Link>
-        )}
-        {u.permissions.includes('reports.read') && (
-          <Link className="row" href="/admin/reports">
-            <ChartColumn />
-            Reports
-          </Link>
-        )}
+        {items}
       </aside>
       <section>{children}</section>
+      <nav className="mobile staff-mobile" aria-label="Staff navigation">
+        {items.slice(0, 4)}
+        <a href="#tools">
+          <Menu aria-hidden="true" />
+          More
+        </a>
+      </nav>
     </div>
   );
 }

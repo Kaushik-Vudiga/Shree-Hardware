@@ -31,3 +31,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next customer cancellation and expiry processing, then report filters.
 
 - Next dated reports, safe CSV, audit and role dashboard.
+
+- Next connect checkout submission to policy gate and add concurrency-limited coupon pricing.

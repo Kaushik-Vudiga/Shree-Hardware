@@ -427,7 +427,35 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         });
         assert.equal((await buyer.call('orders/' + orderId)).data.status, 'DELIVERED');
         assert.equal((await u.call('admin/reports')).status, 403);
-        assert.equal((await admin.call('admin/reports')).status, 200);
+        await t.test('restricted IST reporting, bounded ranges and safe CSV audit', async () => {
+          const report = await admin.call('admin/reports');
+          assert.equal(report.status, 200);
+          assert.equal(report.data.days.length, 30);
+          assert(report.data.count >= 1);
+          assert.equal(
+            (await admin.call('admin/reports?from=2024-02-29&to=2024-02-29')).data.gross,
+            '0.00',
+          );
+          assert.equal((await admin.call('admin/reports?from=2023-02-29')).status, 400);
+          assert.equal(
+            (await admin.call('admin/reports?from=2024-01-01&to=2026-01-01')).status,
+            400,
+          );
+          assert.equal((await u.call('admin/audit')).status, 403);
+          assert.equal((await u.call('admin/reports.csv')).status, 403);
+          const csv = await fetch(base + '/api/v1/admin/reports.csv', {
+            headers: { cookie: admin.cookie() },
+          });
+          assert.equal(csv.status, 200);
+          assert.match(csv.headers.get('content-disposition')!, /attachment/);
+          const rows = (await csv.text()).trim().split('\r\n');
+          assert.equal(rows.length, 31);
+          for (const row of rows.slice(1))
+            assert.match(row, /^\d{4}-\d{2}-\d{2},\d+,\d+,\d+,\d+\.\d{2}$/);
+          const entries = (await admin.call('admin/audit?action=reports.export')).data;
+          assert.equal(entries[0].actorUserId, staff.id);
+          assert(!('beforeData' in entries[0]));
+        });
         await t.test(
           'competing claims, inspection, line and capture caps and refund replay',
           async () => {
