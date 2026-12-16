@@ -22,3 +22,9 @@ npm run db:restore-test uses pg_dump on dev, writes a private .local/*.dump and 
 Register a disposable local account. Inspect GET /api/v1/me in that session, verify ID and email, then from the local operator shell run `node database/local.mjs first-admin USER_UUID` once with your own UUID. Confirm ownership before promoting. This revokes existing sessions and records the operator event. Sign in again. No bootstrap password. Never promote another person's account.
 
 Mutations require application/json, X-Shree: 1 and the exact WEB_ORIGIN. Use 127.0.0.1 consistently. Cross-origin access is disabled. Session cookies are Secure, HttpOnly, Lax, valid for 12 hours with 30 minutes idle. Browser support for secure loopback required. API route inventory at /openapi-json. Shared Zod request schemas in packages/contracts. Reset request fails closed until a trusted delivery adapter is installed. Local registration is active with unverified email, for synthetic users only.
+
+## Local catalogue and browser tests
+
+After migrations run `npm run demo` for six labelled development-only products, including an out-of-stock example. This creates no user, delivery zone or tax rate. Register a separate test shopper from /register and use the operator procedure above only for your own staff test account.
+
+After a production build, with ports 3000 and 4000 free, `npm run e2e` starts test-only servers and uses installed Chrome. It uses random synthetic accounts, including an operator-granted test admin, in shree_hardware_test only. Screenshots are written to test-results and ignored. CI uses Playwright Chromium if installed. Do not run concurrent suites on the same test database.

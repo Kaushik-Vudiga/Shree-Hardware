@@ -14,6 +14,8 @@ import { CatalogueModule } from './modules/catalogue.js';
 import { InventoryModule } from './modules/inventory.js';
 import { CustomersModule } from './modules/customers.js';
 import { WholesaleModule } from './modules/wholesale.js';
+import { CheckoutModule } from './modules/checkout.js';
+import { PaymentsModule } from './modules/payments.js';
 import helmet from 'helmet';
 import type { Health } from '@shree/contracts';
 @Controller()
@@ -38,7 +40,9 @@ class HealthController {
   ],
   imports: [
     CustomersModule,
+    CheckoutModule,
     WholesaleModule,
+    PaymentsModule,
     InventoryModule,
     CatalogueModule,
     DatabaseModule,

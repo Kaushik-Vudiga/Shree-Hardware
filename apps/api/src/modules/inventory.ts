@@ -140,3 +140,113 @@ class InventoryController {
 }
 @Module({ providers: [Inventory], controllers: [InventoryController] })
 export class InventoryModule {}
+
+type Demand = { variantId: string; quantityBase: string };
+type Movement = 'RESERVATION' | 'RESERVATION_RELEASE' | 'RESERVATION_COMMIT';
+async function move(
+  tx: Tx,
+  levelId: string,
+  locationId: string,
+  reservationId: string,
+  kind: Movement,
+  quantity: string,
+) {
+  await tx.$queryRaw`SELECT id FROM inventory_levels WHERE id=${levelId}::uuid FOR UPDATE`;
+  const level = await tx.inventoryLevel.findUniqueOrThrow({ where: { id: levelId, locationId } });
+  const qty = new D(quantity);
+  if (qty.lte(0) || qty.dp() > 6) throw new ConflictException('Invalid base quantity.');
+  const onHandDelta = kind === 'RESERVATION_COMMIT' ? qty.neg() : new D(0);
+  const reservedDelta = kind === 'RESERVATION' ? qty : qty.neg();
+  const onHandAfter = new D(level.onHandQuantity.toString()).plus(onHandDelta);
+  const reservedAfter = new D(level.reservedQuantity.toString()).plus(reservedDelta);
+  if (reservedAfter.lt(0) || onHandAfter.lt(reservedAfter))
+    throw new ConflictException('Stock changed. Review availability.');
+  await tx.inventoryLevel.update({
+    where: { id: level.id },
+    data: { onHandQuantity: onHandAfter.toFixed(), reservedQuantity: reservedAfter.toFixed() },
+  });
+  await tx.inventoryTransaction.create({
+    data: {
+      variantId: level.variantId,
+      locationId,
+      transactionType: kind,
+      onHandDelta: onHandDelta.toFixed(),
+      reservedDelta: reservedDelta.toFixed(),
+      onHandAfter: onHandAfter.toFixed(),
+      reservedAfter: reservedAfter.toFixed(),
+      referenceType: 'StockReservation',
+      referenceId: reservationId,
+    },
+  });
+}
+export async function reserve(tx: Tx, orderId: string, lines: Demand[], expiresAt: Date) {
+  if (!lines.length || expiresAt <= new Date()) throw new ConflictException('Invalid reservation.');
+  const location = await tx.inventoryLocation.findFirstOrThrow({ where: online });
+  const reservation = await tx.stockReservation.create({
+    data: { orderId, locationId: location.id, expiresAt },
+  });
+  const totals = new Map<string, InstanceType<typeof D>>();
+  for (const l of lines)
+    totals.set(l.variantId, (totals.get(l.variantId) ?? new D(0)).plus(l.quantityBase));
+  const levels = await tx.inventoryLevel.findMany({
+    where: { variantId: { in: [...totals.keys()] }, locationId: location.id },
+    orderBy: { id: 'asc' },
+  });
+  if (levels.length !== totals.size) throw new ConflictException('Stock location unavailable.');
+  for (const l of levels) {
+    const quantityBase = totals.get(l.variantId)!.toFixed();
+    await move(tx, l.id, location.id, reservation.id, 'RESERVATION', quantityBase);
+    await tx.stockReservationItem.create({
+      data: { reservationId: reservation.id, inventoryLevelId: l.id, quantityBase },
+    });
+  }
+  return reservation.id;
+}
+export async function finishReservation(
+  tx: Tx,
+  orderId: string,
+  mode: 'capture' | 'expire' | 'release',
+) {
+  const row = await tx.stockReservation.findFirst({
+    where: { orderId, status: 'ACTIVE' },
+    include: { items: { orderBy: { inventoryLevelId: 'asc' } } },
+  });
+  if (!row) return null;
+  const now = new Date(),
+    expired = row.expiresAt <= now;
+  if (mode === 'expire' && !expired) return null;
+  const commit = mode === 'capture' && !expired;
+  const status = commit ? 'COMMITTED' : expired ? 'EXPIRED' : 'RELEASED';
+  const claimed = await tx.stockReservation.updateMany({
+    where: { id: row.id, status: 'ACTIVE' },
+    data: { status, ...(commit ? { committedAt: now } : { releasedAt: now }) },
+  });
+  if (claimed.count !== 1) throw new ConflictException('Reservation already processed.');
+  for (const item of row.items)
+    await move(
+      tx,
+      item.inventoryLevelId,
+      row.locationId,
+      row.id,
+      commit ? 'RESERVATION_COMMIT' : 'RESERVATION_RELEASE',
+      item.quantityBase.toFixed(),
+    );
+  return status;
+}
+export async function checkBalance(tx: Tx, levelId: string) {
+  const row = await tx.inventoryLevel.findUniqueOrThrow({
+    where: { id: levelId },
+    include: {
+      reservationItems: {
+        where: { reservation: { status: 'ACTIVE' } },
+        include: { reservation: true },
+      },
+    },
+  });
+  return (
+    row.reservationItems.every((i) => i.reservation.locationId === row.locationId) &&
+    row.reservationItems
+      .reduce((sum, l) => sum.plus(l.quantityBase.toString()), new D(0))
+      .eq(row.reservedQuantity.toString())
+  );
+}

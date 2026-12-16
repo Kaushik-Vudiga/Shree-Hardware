@@ -26,7 +26,7 @@ function owner(req: Context): Owner | undefined {
   return req.actor ? { userId: req.actor.id } : raw ? guest(raw) : undefined;
 }
 const empty = (): Basket => ({ lines: [], subtotal: '0.00' });
-async function lock(t: Tx, who: Owner) {
+export async function lock(t: Tx, who: Owner) {
   await t.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${JSON.stringify(who)},0))`;
   return t.cart.findFirst({ where: { ...who, status: 'ACTIVE' } });
 }

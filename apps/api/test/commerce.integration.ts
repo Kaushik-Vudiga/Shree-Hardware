@@ -1,3 +1,7 @@
+import { Checkout } from '../src/modules/checkout.js';
+import { Payments } from '../src/modules/payments.js';
+import { checkBalance } from '../src/modules/inventory.js';
+import { createHmac, randomBytes } from 'node:crypto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -151,6 +155,162 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   await u.call('auth/login', { email, password });
   assert.deepEqual(await readTiers(), []);
   assert.equal((await u.call('rfqs')).status, 403);
+  await t.test(
+    'preview, final stock race, submit replay, signed webhook dedupe, expiry and late success',
+    async (t) => {
+      const checkout = app.get(Checkout),
+        payments = app.get(Payments);
+      const uid = (await u.call('me')).data.id;
+      const addressId = address.data.id;
+      assert.equal((await admin.call('checkout/preview', { addressId })).status, 404);
+      assert.equal((await u.call('checkout/preview', { addressId })).data.total, null);
+      const zone = randomUUID();
+      await operator.query(
+        "insert into delivery_zones(id,name,delivery_charge,updated_at) values($1,'Synthetic only',1.11,now())",
+        [zone],
+      );
+      t.after(async () => {
+        await operator.query('delete from delivery_zones where id=$1', [zone]);
+      });
+      await operator.query(
+        "insert into delivery_pin_codes(id,delivery_zone_id,pincode) values(gen_random_uuid(),$1,'999999')",
+        [zone],
+      );
+      const policy = {
+        holdMinutes: 15,
+        deliveryFee: () => '1.11',
+        rates: () => [{ componentType: 'CESS' as const, rate: '1.00' }],
+      };
+      const other = (await admin.call('addresses', details)).data.id;
+      assert.equal((await admin.call('cart/items', { unitId, quantity: '15' })).status, 201);
+      const before = await checkout.preview(uid, addressId, policy);
+      // 0.50 + 10.99 + 1.11 + per-line tax 0.01 + 0.11 + 0.01
+      assert.equal(before.tax, '0.13');
+      assert.equal(before.total, '12.73');
+      const first = { addressId, digest: before.digest!, submissionKey: randomUUID() };
+      const second = {
+        addressId: other,
+        digest: (await checkout.preview(aid, other, policy)).digest!,
+        submissionKey: randomUUID(),
+      };
+      await assert.rejects(checkout.place(uid, { ...first, digest: 'stale' }, policy));
+      const balance = () => db.inventoryLevel.findFirstOrThrow({ where: { variantId } });
+      assert.equal((await balance()).reservedQuantity.toFixed(), '0');
+      const race = await Promise.allSettled([
+        checkout.place(uid, first, policy),
+        checkout.place(aid, second, policy),
+      ]);
+      assert.equal(race.filter((r) => r.status === 'fulfilled').length, 1);
+      const buyer = race[0].status === 'fulfilled' ? u : admin;
+      const user = buyer === u ? uid : aid,
+        own = buyer === u ? first : second;
+      const orderId = await checkout.place(user, own, policy);
+      assert.equal((await balance()).reservedQuantity.toFixed(), '15');
+      assert(await checkBalance(db, (await balance()).id));
+      assert.equal((await (buyer === u ? admin : u).call('orders/' + orderId)).status, 404);
+      const secret = randomBytes(32).toString('hex');
+      async function eventFor(key: string) {
+        const providerOrderId = randomUUID();
+        const attempt = await db.paymentAttempt.update({
+          where: { idempotencyKey: key },
+          data: { providerOrderId, status: 'PENDING' },
+        });
+        const payload = Buffer.from(
+          JSON.stringify({
+            event: 'payment.captured',
+            payload: {
+              payment: {
+                entity: {
+                  id: randomUUID(),
+                  order_id: providerOrderId,
+                  amount: attempt.amount.mul(100).toNumber(),
+                  currency: 'INR',
+                  status: 'captured',
+                  captured: true,
+                },
+              },
+            },
+          }),
+        );
+        const signature = createHmac('sha256', secret).update(payload).digest('hex');
+        await assert.rejects(payments.receive(payload, 'invalid', randomUUID(), secret));
+        return (key: string) => payments.receive(payload, signature, key, secret);
+      }
+      const capture = await eventFor(orderId);
+      const event = randomUUID();
+      await Promise.all([capture(event), capture(event), capture(randomUUID())]);
+      assert.equal((await balance()).onHandQuantity.toFixed(), '6');
+      assert.equal((await balance()).reservedQuantity.toFixed(), '0');
+      assert.equal(
+        await db.paymentTransaction.count({ where: { paymentAttempt: { orderId } } }),
+        1,
+      );
+      assert.equal((await buyer.call('orders/' + orderId)).data.paymentStatus, 'PAID');
+      await move('30');
+      const again = async () => {
+        await buyer.call('cart/items', { unitId, quantity: '1' });
+        const input = {
+          addressId: own.addressId,
+          digest: (await checkout.preview(user, own.addressId, policy)).digest!,
+          submissionKey: randomUUID(),
+        };
+        const place = () => checkout.place(user, input, policy);
+        const [id, replay] = await Promise.all([place(), place()]);
+        assert.equal(id, replay);
+        await db.stockReservation.updateMany({
+          where: { orderId: id },
+          data: { expiresAt: new Date(0) },
+        });
+        return id;
+      };
+      const late = await again();
+      assert.equal((await (await eventFor(late))(randomUUID())).status, 'FAILED');
+      assert.equal(
+        (await db.paymentAttempt.findUniqueOrThrow({ where: { idempotencyKey: late } })).status,
+        'REQUIRES_REVIEW',
+      );
+      const expired = await again();
+      assert.equal(await payments.expire(expired), true);
+      assert.equal(await payments.expire(expired), false);
+      assert.equal((await balance()).onHandQuantity.toFixed(), '36');
+      const freeSlug = randomUUID();
+      const zeroItem = {
+        ...item,
+        slug: freeSlug,
+        variants: [{ ...item.variants[0], sku: randomUUID(), units: [{ ...pcs, price: '0.00' }] }],
+      };
+      assert.equal((await admin.call(endpoint, zeroItem)).status, 201);
+      const zeroProduct = (await buyer.call('products/' + freeSlug)).data;
+      const free = zeroProduct.variants[0];
+      await admin.call('admin/inventory/adjustments', {
+        variantId: free.id,
+        delta: '1',
+        reason: 'Synthetic fixture',
+        operationId: randomUUID(),
+      });
+      await buyer.call('cart/items', { unitId: free.units[0].id, quantity: '1' });
+      const noCharge = { ...policy, deliveryFee: () => '0.00' };
+      const zeroPreview = await checkout.preview(user, own.addressId, noCharge);
+      assert.equal(zeroPreview.total, '0.00');
+      const freeId = await checkout.place(
+        user,
+        { addressId: own.addressId, digest: zeroPreview.digest!, submissionKey: randomUUID() },
+        noCharge,
+      );
+      assert.equal((await buyer.call('orders/' + freeId)).data.paymentStatus, 'NOT_REQUIRED');
+      assert.equal(await db.paymentAttempt.count({ where: { orderId: freeId } }), 0);
+      assert.equal(
+        (
+          await db.inventoryLevel.findFirstOrThrow({ where: { variantId: free.id } })
+        ).onHandQuantity.toFixed(),
+        '0',
+      );
+      await admin.call(endpoint + '/' + zeroProduct.id, { archive: true }, 'PATCH');
+      assert.equal((await balance()).reservedQuantity.toFixed(), '0');
+      assert(await checkBalance(db, (await balance()).id));
+    },
+  );
+  if (!(await u.call('cart')).data.lines.length) await add('1');
   await admin.call(endpoint + '/' + found.items[0].id, { archive: true }, 'PATCH');
   assert.equal((await u.call('cart')).data.subtotal, null);
   assert.equal((await u.call('products/' + slug)).status, 404);

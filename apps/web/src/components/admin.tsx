@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Form, Field, value } from './forms';
 import { send } from '../lib/api';
 import type { Category, Product, Stock } from '@shree/contracts';
@@ -145,26 +145,24 @@ export function Edit({ item, pricing }: { item: Product; pricing: boolean }) {
   );
 }
 export function Adjustment({ item }: { item: Stock }) {
-  const [key, setKey] = useState('');
+  const [key, setKey] = useState(0);
+  const operation = useRef<string | null>(null);
   return (
-    <details
-      onToggle={(e) => {
-        if (e.currentTarget.open && !key) setKey(crypto.randomUUID());
-      }}
-    >
+    <details>
       <summary>Adjust stock</summary>
       <Form
         label="Apply adjustment"
         success="Stock adjusted."
-        disabled={!key}
         run={async (f) => {
+          operation.current ??= crypto.randomUUID();
           await send('admin/inventory/adjustments', {
             variantId: item.id,
             delta: value(f, 'delta'),
             reason: value(f, 'reason'),
-            operationId: key,
+            operationId: operation.current,
           });
-          setKey(crypto.randomUUID());
+          operation.current = null;
+          setKey(key + 1);
         }}
       >
         <div key={key} className="stack">

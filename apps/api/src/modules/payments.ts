@@ -1,0 +1,318 @@
+import {
+  Body,
+  ConflictException,
+  Controller,
+  ForbiddenException,
+  Injectable,
+  Module,
+  Post,
+  Req,
+  ServiceUnavailableException,
+  type RawBodyRequest,
+} from '@nestjs/common';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { z } from 'zod';
+import { Database, type Tx } from '../database.js';
+import { hash, member, type Context } from '../common.js';
+import { D } from './pricing.js';
+import { finishReservation } from './inventory.js';
+const ref = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/);
+const entity = z.object({
+  id: ref,
+  order_id: ref,
+  amount: z.int().positive(),
+  currency: z.literal('INR'),
+  status: z.literal('captured'),
+  captured: z.literal(true),
+});
+const capture = z.object({
+  event: z.literal('payment.captured'),
+  payload: z.object({ payment: z.object({ entity }) }),
+});
+export function verify(secret: string, raw: Buffer | string, signature: string) {
+  if (
+    !secret ||
+    !/^[a-f0-9]{64}$/.test(signature) ||
+    !timingSafeEqual(
+      createHmac('sha256', secret).update(raw).digest(),
+      Buffer.from(signature, 'hex'),
+    )
+  )
+    throw new ForbiddenException('Invalid signature.');
+}
+const asPaise = (value: string) => {
+  const minor = new D(value).mul(100);
+  if (!minor.isInteger() || minor.lte(0) || minor.gt(Number.MAX_SAFE_INTEGER))
+    throw new ConflictException('Invalid payable amount.');
+  return minor.toNumber();
+};
+function sandbox() {
+  const {
+    RAZORPAY_TEST_KEY_ID: key,
+    RAZORPAY_TEST_KEY_SECRET: secret,
+    RAZORPAY_TEST_WEBHOOK_SECRET: webhook,
+  } = process.env;
+  if (
+    !key?.startsWith('rzp_test_') ||
+    !secret ||
+    !webhook ||
+    process.env.ENABLE_RAZORPAY_SANDBOX !== 'yes'
+  )
+    throw new ServiceUnavailableException('Payment sandbox is disabled.');
+  return { key, secret, webhook };
+}
+async function log(t: Tx, orderId: string, action: string) {
+  await t.auditLog.create({ data: { entityType: 'Order', entityId: orderId, action } });
+}
+@Injectable()
+export class Payments {
+  constructor(private db: Database) {}
+  async start(customerId: string, orderId: string) {
+    const { key, secret } = sandbox();
+    const attempt = await this.db.paymentAttempt.findFirstOrThrow({
+      where: {
+        orderId,
+        provider: 'RAZORPAY',
+        order: {
+          customerId,
+          status: 'PENDING_PAYMENT',
+          inventoryReservations: { some: { status: 'ACTIVE', expiresAt: { gt: new Date() } } },
+        },
+      },
+    });
+    const amount = asPaise(attempt.amount.toString());
+    if (attempt.providerOrderId && attempt.status === 'PENDING')
+      return { key, amount, orderId: attempt.providerOrderId };
+    const claim = await this.db.paymentAttempt.updateMany({
+      where: { id: attempt.id, status: 'CREATED', providerOrderId: null },
+      data: { status: 'PENDING' },
+    });
+    if (!claim.count) throw new ConflictException('Verify existing payment first.');
+    try {
+      // Provider call is outside the claim and persistence transactions.
+      const response = await fetch('https://api.razorpay.com/v1/orders', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Basic ' + Buffer.from(key + ':' + secret).toString('base64'),
+          'Content-Type': 'application/json',
+        },
+        redirect: 'error',
+        body: JSON.stringify({
+          amount,
+          currency: 'INR',
+          receipt: attempt.id,
+          partial_payment: false,
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new Error();
+      const order = z
+        .object({
+          id: ref,
+          currency: z.literal('INR'),
+          amount: z.literal(amount),
+          receipt: z.literal(attempt.id),
+        })
+        .parse(await response.json());
+      await this.db.paymentAttempt.update({
+        where: { id: attempt.id, status: 'PENDING' },
+        data: { providerOrderId: order.id },
+      });
+      return { key, amount, orderId: order.id };
+    } catch {
+      await this.db.paymentAttempt.updateMany({
+        where: { id: attempt.id, status: 'PENDING' },
+        data: { status: 'REQUIRES_REVIEW' },
+      });
+      throw new ServiceUnavailableException('Payment order requires verification.');
+    }
+  }
+  async callback(customerId: string, input: unknown) {
+    const { secret } = sandbox();
+    const data = z
+      .strictObject({
+        razorpay_order_id: ref,
+        razorpay_payment_id: ref,
+        razorpay_signature: z.string(),
+      })
+      .parse(input);
+    const attempt = await this.db.paymentAttempt.findFirstOrThrow({
+      where: {
+        order: { customerId },
+        provider: 'RAZORPAY',
+        providerOrderId: data.razorpay_order_id,
+      },
+    });
+    verify(
+      secret,
+      attempt.providerOrderId + '|' + data.razorpay_payment_id,
+      data.razorpay_signature,
+    );
+    return { status: 'VERIFICATION_PENDING' };
+  }
+  async receive(raw: Buffer, signature: string, eventKey: string, secret: string) {
+    verify(secret, raw, signature);
+    const eventId = ref.parse(eventKey);
+    const body: unknown = JSON.parse(raw.toString('utf8'));
+    const kind = z.object({ event: z.string().max(100) }).parse(body).event;
+    const payment = kind === 'payment.captured' ? capture.parse(body).payload.payment.entity : null;
+    const fingerprint = hash(raw.toString('utf8'));
+    // Persist a minimal authenticated inbox record before financial effects.
+    const row = await this.db.webhookEvent.upsert({
+      where: { provider_providerEventId: { provider: 'RAZORPAY', providerEventId: eventId } },
+      create: {
+        provider: 'RAZORPAY',
+        providerEventId: eventId,
+        eventType: kind,
+        payload: { fingerprint, payment },
+      },
+      update: { providerEventId: eventId },
+    });
+    if (z.object({ fingerprint: z.string() }).parse(row.payload).fingerprint !== fingerprint)
+      throw new ConflictException('Event identifier reused.');
+    return this.process(row.id);
+  }
+  async process(eventId: string) {
+    return this.db.$transaction(async (t) => {
+      await t.$queryRaw`SELECT id FROM webhook_events WHERE id=${eventId}::uuid FOR UPDATE`;
+      const event = await t.webhookEvent.findUniqueOrThrow({
+        where: { id: eventId, provider: 'RAZORPAY' },
+      });
+      if (event.processedAt) return { status: event.processingStatus };
+      const finish = async (status: 'IGNORED' | 'PROCESSED' | 'FAILED') => {
+        await t.webhookEvent.update({
+          where: { id: event.id },
+          data: { processingStatus: status, processedAt: status === 'FAILED' ? null : new Date() },
+        });
+        return { status };
+      };
+      const payment = z.object({ payment: entity.nullable() }).parse(event.payload).payment;
+      if (!payment) return finish('IGNORED');
+      const match = await t.paymentAttempt.findUnique({
+        where: {
+          provider_providerOrderId: { provider: 'RAZORPAY', providerOrderId: payment.order_id },
+        },
+      });
+      if (!match) return finish('FAILED');
+      await t.$queryRaw`SELECT id FROM orders WHERE id=${match.orderId}::uuid FOR UPDATE`;
+      const attempt = await t.paymentAttempt.findUniqueOrThrow({
+        where: { id: match.id },
+        include: { order: true },
+      });
+      const { order } = attempt;
+      if (
+        attempt.status === 'CAPTURED' &&
+        attempt.providerPaymentId === payment.id &&
+        payment.amount === asPaise(attempt.amount.toString())
+      )
+        return finish('IGNORED');
+      if (
+        attempt.status !== 'PENDING' ||
+        order.status !== 'PENDING_PAYMENT' ||
+        order.paymentStatus !== 'PENDING' ||
+        attempt.currencyCode !== payment.currency ||
+        order.currencyCode !== payment.currency ||
+        payment.amount !== asPaise(attempt.amount.toString()) ||
+        !order.grandTotal.eq(attempt.amount)
+      ) {
+        await t.paymentAttempt.updateMany({
+          where: { id: attempt.id, status: { not: 'CAPTURED' } },
+          data: { status: 'REQUIRES_REVIEW' },
+        });
+        await log(t, order.id, 'payment.mismatch_or_late');
+        return finish('FAILED');
+      }
+      if ((await finishReservation(t, order.id, 'capture')) !== 'COMMITTED') {
+        await t.paymentAttempt.update({
+          where: { id: attempt.id },
+          data: { status: 'REQUIRES_REVIEW', providerPaymentId: payment.id },
+        });
+        await t.order.update({ where: { id: order.id }, data: { fulfillmentStatus: 'EXCEPTION' } });
+        await log(t, order.id, 'payment.late_review');
+        return finish('FAILED');
+      }
+      await t.paymentTransaction.create({
+        data: {
+          paymentAttemptId: attempt.id,
+          provider: 'RAZORPAY',
+          transactionType: 'CAPTURE',
+          providerReference: payment.id,
+          status: 'SUCCESS',
+          amount: attempt.amount,
+        },
+      });
+      await t.paymentAttempt.update({
+        where: { id: attempt.id },
+        data: { providerPaymentId: payment.id, status: 'CAPTURED' },
+      });
+      await t.order.update({
+        where: { id: order.id },
+        data: {
+          status: 'CONFIRMED',
+          paymentStatus: 'PAID',
+          statusHistory: { create: { previousStatus: 'PENDING_PAYMENT', newStatus: 'CONFIRMED' } },
+        },
+      });
+      await log(t, order.id, 'payment.captured');
+      return finish('PROCESSED');
+    });
+  }
+  async expire(orderId: string) {
+    return this.db.$transaction(async (t) => {
+      await t.$queryRaw`SELECT id FROM orders WHERE id=${orderId}::uuid FOR UPDATE`;
+      const order = await t.order.findUniqueOrThrow({ where: { id: orderId } });
+      if (
+        order.status !== 'PENDING_PAYMENT' ||
+        (await finishReservation(t, orderId, 'expire')) !== 'EXPIRED'
+      )
+        return false;
+      await t.paymentAttempt.updateMany({
+        where: { orderId, status: { in: ['CREATED', 'PENDING'] } },
+        data: { status: 'EXPIRED' },
+      });
+      await t.order.update({
+        where: { id: orderId },
+        data: {
+          status: 'CANCELLED',
+          statusHistory: {
+            create: {
+              previousStatus: 'PENDING_PAYMENT',
+              newStatus: 'CANCELLED',
+              note: 'Reservation expired',
+            },
+          },
+        },
+      });
+      await log(t, orderId, 'order.expired');
+      return true;
+    });
+  }
+}
+@Controller('payments/razorpay')
+class PaymentController {
+  constructor(private payments: Payments) {}
+  @Post('order') start(@Req() r: Context, @Body() body: unknown) {
+    return this.payments.start(
+      member(r).id,
+      z.strictObject({ orderId: z.uuid() }).parse(body).orderId,
+    );
+  }
+  @Post('callback') callback(@Req() r: Context, @Body() body: unknown) {
+    return this.payments.callback(member(r).id, body);
+  }
+  @Post('webhook') async webhook(@Req() r: RawBodyRequest<Context>) {
+    const { webhook } = sandbox();
+    if (!r.rawBody) throw new ForbiddenException();
+    const result = await this.payments.receive(
+      r.rawBody,
+      r.get('x-razorpay-signature') ?? '',
+      r.get('x-razorpay-event-id') ?? '',
+      webhook,
+    );
+    if (result.status === 'FAILED')
+      throw new ServiceUnavailableException('Reconciliation required.');
+    return result;
+  }
+}
+@Module({ providers: [Payments], controllers: [PaymentController] })
+export class PaymentsModule {}

@@ -134,6 +134,9 @@ if (action === 'up') {
       await c.query(readFileSync('database/grants.sql', 'utf8').replaceAll('RUNTIME_ROLE', user));
     });
   }
+} else if (action === 'demo') {
+  await owner(dev, (c) => c.query(readFileSync('database/demo.sql', 'utf8')));
+  console.log('Local development fixtures ready');
 } else if (action === 'first-admin') {
   const id = process.argv[3];
   assert.match(id, /^[0-9a-f-]{36}$/);

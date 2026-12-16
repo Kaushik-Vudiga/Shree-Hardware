@@ -54,15 +54,15 @@ export class Customers {
 @Injectable()
 export class DeliveryService {
   constructor(private db: Database) {}
-  async check(pin: string): Promise<Delivery> {
+  async check(pin: string, t: Tx = this.db): Promise<Delivery> {
     const zone = (
-      await this.db.deliveryPinCode.findUnique({
+      await t.deliveryPinCode.findUnique({
         where: { pincode: pin },
         include: { deliveryZone: true },
       })
     )?.deliveryZone;
     if (!zone?.isActive) {
-      const configured = await this.db.deliveryZone.count({
+      const configured = await t.deliveryZone.count({
         where: { isActive: true, pinCodes: { some: {} } },
       });
       return {

@@ -114,6 +114,9 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await shopper.getByLabel(label, { exact: true }).fill(val);
   await shopper.getByRole('button', { name: 'Save address' }).click();
   await expect(shopper.getByText('Delivery coverage not configured.')).toBeVisible();
+  await shopper.goto('/checkout')
+  await shopper.getByRole('button',{name:'Check delivery'}).click()
+  await expect(shopper.getByText('Delivery zones and charges have not been configured.')).toBeVisible()
   await shopper.goto('/wholesale');
   await shopper.getByLabel('Business name').fill(code);
   shopper.on('dialog', (dialog) => dialog.accept());

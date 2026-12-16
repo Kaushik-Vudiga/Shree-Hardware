@@ -17,3 +17,5 @@
 - Decorative generated workshop banner optimized by Next Image. Category glyphs where photography unavailable. No generated SKU photos. Distinct cart count from backend.
 
 - Local review permits synthetic approval only, requires independent actor and reason. Status and ownership in approved account determine entitlement. Privilege changes revoke sessions. No public document storage.
+
+- See PAYMENTS.md. No live provider or guessed settlement settings. Five migrations and local fixture seed, with development labels. Next consumes a non-committing eligibility preview.

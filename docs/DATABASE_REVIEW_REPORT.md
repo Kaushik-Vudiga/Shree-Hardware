@@ -9,3 +9,10 @@ Original review preserved. DB01/DB02 executed on Windows with Node 24.19.0 and T
 - `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script --output prisma/baseline.sql` produced 75 tables and 37 enums. Reviewed SQL was moved to 202612160001_init. Followed by reviewed SQL 202612160002_hardening. No db push, reset, shadow privileges or database creation rights for migrator. Use schema-to-schema diff on reviewed changes and replay on isolated databases.
 - `node database/local.mjs migrate` ran migrate deploy for shree_hardware_dev and shree_hardware_test. Both reported “All migrations have been successfully applied.” Then reference_seed.sql and grants.sql. No bootstrap admin user or tax rates.
 - `node database/local.mjs restore-test` reported “Restored and verified shree_restore_193c2d1ff38d”. Compares public table, migration and permission counts. Small local restore only. No PITR or production recovery claim.
+
+## Additions after baseline
+
+- 0003 adds single-use hashed password reset state and a fixed retail grant trigger.
+- 0004 uses btree_gist to enforce non-overlapping prices, wholesale bands and tax periods. Adds uniqueness for adjustment keys and open applications. Check extension support before staging.
+- 0005 implements per-customer order submission keys, calculation hash, NOT_REQUIRED payment status, and a partial index against multiple successful captures. Application services lock stock levels in ID order and maintain append-only ledgers.
+- The operator script applies grants explicitly after migrations. Order snapshot rows, stock movements, financial transactions and audit entries have no runtime update/delete grant. The local classification sentinel is inactive and rate-free. No automatic migration at API boot.

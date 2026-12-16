@@ -26,6 +26,9 @@ export default async function Cart() {
               Subtotal <strong>{basket.subtotal ? '₹' + basket.subtotal : 'Review items'}</strong>
             </div>
             <p>Review current prices. Items are not reserved.</p>
+            <Link className="outline" href="/checkout">
+              Review delivery
+            </Link>
             <Button disabled>Checkout unavailable</Button>
             <p>Tax and local delivery rules are awaiting confirmation.</p>
           </aside>

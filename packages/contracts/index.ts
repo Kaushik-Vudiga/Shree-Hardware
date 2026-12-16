@@ -163,3 +163,13 @@ export type RFQ = {
   customerNotes: string | null;
   items: { skuSnapshot: string; requestedQuantity: string; sellingUnitCodeSnapshot: string }[];
 };
+export const previewInput = z.strictObject({ addressId: id });
+export type Preview = {
+  basket: Basket;
+  delivery: Delivery;
+  fee: string | null;
+  tax: string | null;
+  total: string | null;
+  blocked: string | null;
+  digest: string | null;
+};

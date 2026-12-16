@@ -30,6 +30,8 @@ export class Access implements CanActivate {
   constructor(private db: Database) {}
   async canActivate(ctx: ExecutionContext) {
     const req = ctx.switchToHttp().getRequest<Context>();
+    // Only a signed raw provider event may use the machine-to-machine endpoint.
+    if (req.method === 'POST' && req.path === '/api/v1/payments/razorpay/webhook') return true;
     if (
       !['GET', 'HEAD'].includes(req.method) &&
       (req.headers.origin !== origin || req.get('x-shree') !== '1' || !req.is('application/json'))

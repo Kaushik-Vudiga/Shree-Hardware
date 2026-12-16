@@ -13,3 +13,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - Chrome only. Full screen reader, zoom and performance reviews NOT RUN. Desktop admin layout simplified. CI browser run NOT RUN.
 
 - Proof collection, notification delivery and quote issuance/conversion outstanding. One page of wholesale requests. No real service areas configured.
+
+- DB-V19 NOT RUN. Real sandbox unconfigured. Order creation internal only. Need approved tax, delivery policy, payment reconciliation and expiry worker. Downstream operations NOT RUN.

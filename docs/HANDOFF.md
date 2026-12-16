@@ -13,3 +13,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next FR-04 address/profile and FR-07–09 wholesale. Rebuild before npm run e2e with both ports free.
 
 - Next FR-11–15 fail-closed checkout and stock reservation race tests. Complete private verification and formal quote lifecycle separately before enabling real wholesale.
+
+- Next verify clean install and final checks, then address RFQ conversion with owner-aware idempotency.
