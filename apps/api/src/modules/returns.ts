@@ -2,6 +2,7 @@ import { notify } from './notifications.js';
 import { RefundSettlement } from './refunds.js';
 import { Policies } from '../policies.js';
 import {
+  Query,
   Body,
   Controller,
   Get,
@@ -13,7 +14,7 @@ import {
   Module,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { id, qty, money, type Member } from '@shree/contracts';
+import { refundFilter, id, qty, money, type Member } from '@shree/contracts';
 import { z } from 'zod';
 import { Database } from '../database.js';
 import { audit, member, type Context } from '../common.js';
@@ -223,7 +224,7 @@ class ReturnController {
     private service: Returns,
     private policies: Policies,
   ) {}
-  private async list(where: { orderId?: string; customerId?: string }) {
+  private async list(where: { orderId?: string; customerId?: string }, financial = true) {
     const rows = await this.db.returnRequest.findMany({
       where,
       orderBy: { requestedAt: 'desc' },
@@ -241,17 +242,39 @@ class ReturnController {
             orderItem: { select: { skuSnapshot: true, baseUnitCodeSnapshot: true } },
           },
         },
-        refunds: { select: { amount: true, status: true } },
+        refunds: financial ? { select: { amount: true, status: true } } : false,
       },
     });
-    return { enabled: !!this.policies.returns, rows };
+    return {
+      enabled: !!this.policies.returns,
+      rows: rows.map((row) => ({ ...row, refunds: row.refunds ?? [] })),
+    };
   }
   @Get('orders/:id/returns') own(@Req() r: Context, @Param('id') key: string) {
     return this.list({ customerId: member(r).id, orderId: id.parse(key) });
   }
   @Get('admin/returns') staff(@Req() r: Context) {
-    member(r, 'orders.read');
-    return this.list({});
+    const staff = member(r, 'orders.read');
+    return this.list({}, staff.permissions.includes('payments.read'));
+  }
+  @Get('admin/refunds') async refunds(@Req() r: Context, @Query() q: unknown) {
+    member(r, 'payments.read');
+    const { status, page } = refundFilter.parse(q);
+    const rows = await this.db.refund.findMany({
+      where: { status: status === 'OPEN' ? { in: ['PENDING', 'PROCESSING', 'FAILED'] } : status },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * 25,
+      take: 26,
+      select: {
+        id: true,
+        status: true,
+        amount: true,
+        updatedAt: true,
+        returnRequest: { select: { requestNumber: true } },
+        paymentAttempt: { select: { order: { select: { orderNumber: true } } } },
+      },
+    });
+    return { rows: rows.slice(0, 25), more: rows.length > 25 };
   }
   @Post('returns') submit(@Req() r: Context, @Body() body: unknown) {
     return this.service.request(member(r).id, body, this.policies.requireReturns());

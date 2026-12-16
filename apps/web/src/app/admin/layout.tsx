@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
+  Receipt,
   Package,
   Warehouse,
   ChartColumn,
@@ -20,6 +21,7 @@ const links = [
   ['Wholesale', '/admin/wholesale', 'wholesale.read', BriefcaseBusiness],
   ['Quotations', '/admin/quotations', 'quotations.manage', FileText],
   ['Reports', '/admin/reports', 'reports.read', ChartColumn],
+  ['Refunds', '/admin/refunds', 'payments.read', Receipt],
   ['Audit', '/admin/audit', 'audit.read', History],
 ] as const;
 export default async function Admin({ children }: { children: React.ReactNode }) {

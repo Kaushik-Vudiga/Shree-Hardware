@@ -287,3 +287,17 @@ export type AuditEntry = {
   actorUserId: string | null;
   entityId: string | null;
 };
+export const refundFilter = z.strictObject({
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  status: z
+    .enum(['OPEN', 'PENDING', 'PROCESSING', 'FAILED', 'SUCCEEDED', 'CANCELLED'])
+    .default('OPEN'),
+});
+export type RefundReview = {
+  id: string;
+  status: string;
+  amount: string;
+  updatedAt: string;
+  returnRequest: { requestNumber: string } | null;
+  paymentAttempt: { order: { orderNumber: string } };
+};

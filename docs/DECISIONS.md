@@ -18,7 +18,7 @@
 
 - Local review permits synthetic approval only, requires independent actor and reason. Status and ownership in approved account determine entitlement. Privilege changes revoke sessions. No public document storage.
 
-- See PAYMENTS.md. No live provider or guessed settlement settings. Five migrations and local fixture seed, with development labels. Next consumes a non-committing eligibility preview.
+- See PAYMENTS.md. No live provider or guessed settlement settings. Nine migrations and local fixture seed, with development labels. Next consumes a non-committing eligibility preview.
 
 - Only tests supply a settlement policy. Quotation and cart orders share the same settlement implementation. Quotation issue queues an outbox event. No provider calls during settlement.
 
@@ -42,3 +42,4 @@
 
 - A timeout retains the processing hold. Further attempts only reconcile. Authenticated result is an adapter contract. No public status setter or live adapter.
 - axe Playwright 4.14.1 checks selected WCAG A/AA rules. Names derive from visible text. Replay uses a fresh random local database without overwriting or deleting any database.
+- Separate payments.read from orders.read for staff return balances and the refund queue. No provider references, account identifiers or full payment records in the queue. Tests use one rejected claim, one definitively failed partial refund, and one lookup after an interrupted initiation.

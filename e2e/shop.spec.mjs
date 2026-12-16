@@ -287,6 +287,11 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await expect(shopper.getByText('Refund · ₹302.85 · PENDING')).toBeVisible();
     await auditPage(shopper, 'Returns');
     await shopper.screenshot({ path: info.outputPath('return.png'), fullPage: true });
+    await page.goto('/admin/refunds');
+    await page.getByLabel('Refund status').selectOption('PENDING');
+    await page.getByRole('button', { name: 'Show refunds' }).click();
+    await expect(page.locator('article').first()).toContainText('₹302.85');
+    await auditPage(page, 'Refund review');
   } finally {
     await fixture.query('delete from delivery_zones where id=$1', [zone]);
     await fixture.end();

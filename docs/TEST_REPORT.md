@@ -1,5 +1,9 @@
 # Execution evidence
 
+The following log is chronological. Later tests supersede earlier NOT RUN and failure entries. Local tests run on the isolated PostgreSQL database with synthetic fixtures. Browser screenshots are local and ignored.
+
+## Gate history
+
 2026-12-16 Windows PowerShell. PASS git ls-remote returned no refs, GitHub metadata private main size zero. Original database ZIP compared with Python zipfile, all ten payloads byte equal. Extracts match master plus DB addendum. Reviewed manifest and boards 01,04,09,15,17,23,26,30,34,43,45,46. 77 source files, largest 2,023,728 bytes. Credential pattern scan identified only inert supplied examples. Docker missing from inherited PATH, direct per-user binary verified engine, Compose and cached digest. No pre-existing Shree volumes or running containers seen. Remaining gates NOT RUN.
 
 - npm install PASS. Initial format failed on future database directory and next build failed on absent Inter latin.css. Fixed script scope and used shipped index.css. npm run lint, npm run typecheck, npm test (1 HTTP health test) and npm run build PASS. npm audit initially FAIL through Prisma config dependency Effect.
@@ -39,3 +43,10 @@
 
 - First nested refund test hung due to parent test context. Stopped only that process and cleaned its identified synthetic test zone. Fixed nesting. Node 16/16, typecheck, lint, Next build and Chrome 2/2 PASS including synthetic capture and pending ₹302.85 refund. npm run db:restore-test PASS shree_restore_c16ad30c3eb7, npm audit 0.
 - DB-V21 PASS `npm run db:replay` clean migration replay per DATABASE_REVIEW_REPORT. Accessibility scan initially FAIL for visible names on logo, account and cart. Fixed all three, then removed the desktop cart aria-label after a second mismatch. Reran `npm run check`, `npm run integration`, `npm run e2e`, `npm audit` PASS. 3 unit/health tests, 13 integration including nested cases, 2 Chrome journeys. axe WCAG A/AA tags on reports, product, cart, offer, return, home and sign-in PASS. Delayed/aborted login verifies pending disabled state and visible error. No full WCAG conformance claim.
+
+## Latest local regression
+
+- PASS after refund queue changes. `npm run api` followed by `node --env-file=.local/db.env --import ./database/test-env.mjs --test apps/api/dist/test/*.integration.js apps/api/dist/test/*.test.js` ran 17 tests including nested cases. Definitive refund failure, duplicate prevention, reference conflict, restricted list and invalid status checks passed. The failure preserved PAID, the uncertain case retained PROCESSING until a matching result, and two competing lookups produced one ledger record.
+- PASS `npm run lint`, `npm run typecheck`, `npm run build -w @shree/web` and `npm run e2e` with 2/2 Chrome journeys. The refund queue is the eighth axe scan. Reports were checked for horizontal overflow at 320/390/768/1440 and home at all ten specified widths. Disability accommodations beyond the tested checks need manual evaluation.
+- BLOCKED real refund/payment, notifications, document handling and tax/serviceability configuration. NOT RUN remote CI, DBeaver, cross-browser, load tests, independent security assessment and production signoff.
+- PASS `npm run dev` smoke test. HTTP /api/v1/health and /api/v1/ready returned ok. Six synthetic demo products appeared. Early screenshot capture changed the caret style before hydration and Chrome attempted a missing favicon. Waited for network idle, retained the native caret and added app/icon.svg from the existing brand mark. Final Playwright development run at 390 and 1440 returned six results for demo with zero page or console errors. Stopped both dev processes after testing.

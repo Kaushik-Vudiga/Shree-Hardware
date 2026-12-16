@@ -464,8 +464,15 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
           'competing claims, inspection, line and capture caps and refund replay',
           async (t) => {
             const returns = app.get(Returns);
-            const line = await db.orderItem.findFirstOrThrow({ where: { orderId } });
-            const policy = { eligible: () => true, refundable: () => line.lineTotal.toFixed(2) };
+            const line = await db.orderItem.findFirstOrThrow({
+              where: { orderId },
+              orderBy: { quantityBase: 'desc' },
+            });
+            const policy = {
+              eligible: () => true,
+              refundable: ({ returnedBase }: { returnedBase: string }) =>
+                line.lineTotal.times(returnedBase).div(line.quantityBase).toFixed(2),
+            };
             const claim = {
               orderId,
               itemId: line.id,
@@ -491,6 +498,44 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             assert.equal((await u.call('admin/returns')).status, 403);
             assert.equal((await u.call('admin/returns/' + denied + '/refund', {})).status, 403);
             await returns.advance(staff, denied, 'REJECTED', 'Test rejection');
+            await t.test(
+              'definitive refund failure requires review and never auto-reissues',
+              async () => {
+                const failedClaim = await returns.request(
+                  user,
+                  { ...claim, quantityBase: '1' },
+                  policy,
+                );
+                await returns.advance(staff, failedClaim, 'APPROVED', 'Synthetic approval');
+                await returns.advance(staff, failedClaim, 'RECEIVED', 'Synthetic receipt');
+                await returns.advance(staff, failedClaim, 'INSPECTED', 'Synthetic review', {
+                  condition: 'DAMAGED',
+                  note: 'Test only',
+                });
+                const key = await returns.stageRefund(staff, failedClaim, policy);
+                let sends = 0;
+                const run = () =>
+                  app.get(RefundSettlement).run(staff, key, {
+                    initiate: async (input) => {
+                      sends++;
+                      return { ...input, status: 'FAILED', reference: randomUUID() };
+                    },
+                    lookup: async () => {
+                      throw Error('Unexpected lookup');
+                    },
+                  });
+                assert.equal(await run(), 'FAILED');
+                assert.equal(await run(), 'FAILED');
+                assert.equal(sends, 1);
+                assert.equal(
+                  (await admin.call('admin/refunds?status=FAILED')).data.rows[0].id,
+                  key,
+                );
+                assert.equal((await buyer.call('orders/' + orderId)).data.paymentStatus, 'PAID');
+                await assert.rejects(request());
+              },
+            );
+            claim.quantityBase = line.quantityBase.minus(1).toFixed();
             const submissions = await Promise.allSettled([request(), request()]);
             assert.equal(submissions.filter((x) => x.status === 'fulfilled').length, 1);
             const row = await db.returnRequest.findFirstOrThrow({
@@ -573,7 +618,30 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
                   (await db.refund.findUniqueOrThrow({ where: { id: a } })).status,
                   'PROCESSING',
                 );
+                assert.equal((await u.call('admin/refunds')).status, 403);
+                assert.equal((await admin.call('admin/refunds?status=invalid')).status, 400);
+                const held = (await admin.call('admin/refunds?status=PROCESSING')).data.rows[0];
+                assert.equal(held.id, a);
+                assert(!('providerRefundId' in held));
+                assert(!('providerPaymentId' in held.paymentAttempt));
                 match = true;
+                const pending = await settlement.run(staff, a, {
+                  ...adapter,
+                  lookup: async (input) => ({ ...input, reference, status: 'PROCESSING' }),
+                });
+                assert.equal(pending, 'PROCESSING');
+                await assert.rejects(
+                  settlement.run(staff, a, {
+                    ...adapter,
+                    lookup: async (input) => ({
+                      ...input,
+                      reference: randomUUID(),
+                      status: 'SUCCEEDED',
+                    }),
+                  }),
+                  /reference mismatch/,
+                );
+
                 assert.deepEqual(await Promise.all([reconcile(), reconcile()]), [
                   'SUCCEEDED',
                   'SUCCEEDED',

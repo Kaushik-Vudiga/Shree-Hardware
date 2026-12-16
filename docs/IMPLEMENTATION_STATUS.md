@@ -26,3 +26,5 @@
 - `10e777d` policy-controlled cart orders and coupon race protection
 - `90606ab` refund reconciliation boundary and synthetic browser journey through inspection and pending refund
 - Recovery drill verified a fresh replay of nine migrations and a separate local backup restore.
+- `9957f78` clean migration replay, keyboard, network and accessibility coverage.
+- FR-18 review queue at /admin/refunds. Filtered and paginated current statuses under payments.read, including failure and uncertain holds. No external adapter.
