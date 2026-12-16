@@ -20,3 +20,5 @@
 - npm ci --prefer-offline --no-fund, npm audit (0), generate, db:up, db:migrate PASS. Migration 0006 stores calculation hashes and enforces one live version per RFQ. DB-V19 PASS in compiled 8/8 suite. Concurrent acceptance yielded one order and one reservation. Invalid prior version, past validity and wrong customer rejected. npm run lint PASS.
 
 - Prisma format, validate, generate, db:migrate PASS migration 0007. Fixed TS2353 Shipment.statusHistory mapping, compiled Node tests PASS 9/9 including racing invoice and fulfillment, user notifications, report denial. Lint, typecheck and Next production build PASS. Inspected boards 02/14/18/20/22/36.
+
+- Compiled Node unit + PostgreSQL integration suite PASS 10/10 and npm run lint PASS. Concurrent full claims produced one request. Rejection released capacity. Inspection rollback, unauthorized actions, over-limit pending, processing and successful refunds, parallel staging and unchanged stock verified.

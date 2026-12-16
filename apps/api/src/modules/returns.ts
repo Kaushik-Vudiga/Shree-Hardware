@@ -1,0 +1,195 @@
+import { ConflictException, Injectable, Module } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { id, qty, money, type Member } from '@shree/contracts';
+import { z } from 'zod';
+import { Database } from '../database.js';
+import { audit } from '../common.js';
+import { lockOrder, requireStaff } from './operations.js';
+import { D } from './pricing.js';
+const request = z.strictObject({
+  orderId: id,
+  itemId: id,
+  quantityBase: qty,
+  reason: z.string().trim().min(3).max(300),
+});
+const inspection = z.strictObject({
+  condition: z.enum(['SELLABLE', 'DAMAGED', 'DEFECTIVE', 'INCOMPLETE', 'NOT_RESTOCKABLE']),
+  note: z.string().trim().min(3).max(500),
+});
+// Policy supplied by application configuration only. No return window or amount inferred.
+export type ReturnPolicy = {
+  eligible: (deliveredAt: Date, sku: string, baseQuantity: string) => boolean;
+  refundable: (item: {
+    lineTotal: string;
+    orderedBase: string;
+    returnedBase: string;
+    condition: string;
+  }) => string;
+};
+@Injectable()
+export class Returns {
+  constructor(private db: Database) {}
+  request(customerId: string, body: unknown, policy: ReturnPolicy) {
+    const input = request.parse(body);
+    return this.db.$transaction(async (tx) => {
+      await lockOrder(tx, input.orderId);
+      const order = await tx.order.findUniqueOrThrow({
+        where: { id: input.orderId, customerId, status: 'DELIVERED' },
+        include: { shipments: { where: { status: 'DELIVERED' } } },
+      });
+      const item = await tx.orderItem.findFirstOrThrow({
+        where: { id: input.itemId, orderId: order.id },
+      });
+      const deliveredAt = order.shipments[0]?.deliveredAt;
+      const quantity = new D(input.quantityBase);
+      const base = await tx.unitOfMeasure.findUniqueOrThrow({
+        where: { code: item.baseUnitCodeSnapshot },
+      });
+      if (quantity.dp() > base.decimalPrecision)
+        throw new ConflictException('Invalid base quantity precision.');
+      const used = await tx.returnRequestItem.aggregate({
+        where: {
+          orderItemId: item.id,
+          returnRequest: { status: { notIn: ['CANCELLED', 'REJECTED'] } },
+        },
+        _sum: { quantityBase: true },
+      });
+      if (
+        !deliveredAt ||
+        quantity.lte(0) ||
+        quantity.plus(used._sum.quantityBase?.toString() ?? 0).gt(item.quantityBase.toString()) ||
+        !policy.eligible(deliveredAt, item.skuSnapshot, input.quantityBase)
+      )
+        throw new ConflictException('Return is not eligible.');
+      const row = await tx.returnRequest.create({
+        data: {
+          orderId: order.id,
+          customerId,
+          reason: input.reason,
+          requestNumber: 'RT-' + randomUUID(),
+          items: { create: { orderItemId: item.id, quantityBase: input.quantityBase } },
+          history: { create: { newStatus: 'REQUESTED' } },
+        },
+      });
+      await audit(tx, customerId, 'return.request', 'ReturnRequest', row.id);
+      return row.id;
+    });
+  }
+  advance(
+    actor: Member,
+    key: string,
+    to: 'APPROVED' | 'REJECTED' | 'RECEIVED' | 'INSPECTED',
+    reason: string,
+    check?: z.infer<typeof inspection>,
+  ) {
+    requireStaff(actor, 'orders.manage');
+    const note = z.string().trim().min(3).max(500).parse(reason);
+    const previous = {
+      APPROVED: 'REQUESTED',
+      REJECTED: 'REQUESTED',
+      RECEIVED: 'APPROVED',
+      INSPECTED: 'RECEIVED',
+    } as const;
+    return this.db.$transaction(async (tx) => {
+      const row = await tx.returnRequest.update({
+        where: { id: key, status: previous[to] },
+        data: {
+          status: to,
+          history: { create: { previousStatus: previous[to], newStatus: to, note } },
+        },
+      });
+      if (to === 'INSPECTED') {
+        const outcome = inspection.parse(check);
+        const result = await tx.returnRequestItem.updateMany({
+          where: { returnRequestId: key, condition: 'UNINSPECTED' },
+          data: { condition: outcome.condition, inspectionNotes: outcome.note },
+        });
+        if (result.count !== 1) throw new ConflictException('Inspect one return line at a time.');
+      }
+      await audit(tx, actor.id, 'return.' + to, 'ReturnRequest', row.id);
+    });
+  }
+  stageRefund(actor: Member, key: string, policy: ReturnPolicy) {
+    requireStaff(actor, 'payments.refund');
+    return this.db.$transaction(async (tx) => {
+      const target = await tx.returnRequest.findUniqueOrThrow({ where: { id: key } });
+      await lockOrder(tx, target.orderId);
+      const row = await tx.returnRequest.findUniqueOrThrow({
+        where: { id: key },
+        include: { refunds: true, items: { include: { orderItem: true } } },
+      });
+      if (row.status === 'REFUND_PENDING' && row.refunds.length === 1) return row.refunds[0].id;
+      if (row.status !== 'INSPECTED' || row.items.length !== 1 || row.refunds.length)
+        throw new ConflictException('Return must be inspected.');
+      const item = row.items[0];
+      if (item.orderItem.orderId !== row.orderId || item.condition === 'UNINSPECTED')
+        throw new ConflictException('Review return item.');
+      const captures = await tx.paymentAttempt.findMany({
+        where: { orderId: row.orderId, status: 'CAPTURED', provider: 'RAZORPAY' },
+        include: {
+          transactions: { where: { transactionType: 'CAPTURE', status: 'SUCCESS' } },
+          refunds: { where: { status: { in: ['PENDING', 'PROCESSING', 'SUCCEEDED'] } } },
+        },
+      });
+      const capture = captures[0];
+      if (
+        captures.length !== 1 ||
+        capture.currencyCode !== 'INR' ||
+        !capture.providerPaymentId ||
+        capture.transactions.length !== 1 ||
+        capture.transactions[0].provider !== capture.provider ||
+        capture.transactions[0].providerReference !== capture.providerPaymentId ||
+        !capture.amount.eq(capture.transactions[0].amount)
+      )
+        throw new ConflictException('Reconcile captured payment first.');
+      const amount = money.parse(
+        policy.refundable({
+          lineTotal: item.orderItem.lineTotal.toFixed(2),
+          orderedBase: item.orderItem.quantityBase.toFixed(),
+          returnedBase: item.quantityBase.toFixed(),
+          condition: item.condition,
+        }),
+      );
+      const total = capture.refunds.reduce(
+        (sum, r) => sum.plus(r.amount.toString()),
+        new D(amount),
+      );
+      const prior = await tx.refund.aggregate({
+        where: {
+          returnRequest: { items: { some: { orderItemId: item.orderItemId } } },
+          status: { in: ['PENDING', 'PROCESSING', 'SUCCEEDED'] },
+        },
+        _sum: { amount: true },
+      });
+      if (
+        new D(amount)
+          .plus(prior._sum.amount?.toString() ?? 0)
+          .gt(item.orderItem.lineTotal.toString()) ||
+        new D(amount).lte(0) ||
+        total.gt(capture.amount.toString()) ||
+        new D(amount).gt(item.orderItem.lineTotal.toString())
+      )
+        throw new ConflictException('Refund exceeds remaining balance.');
+      const refund = await tx.refund.create({
+        data: {
+          paymentAttemptId: capture.id,
+          returnRequestId: row.id,
+          provider: 'RAZORPAY',
+          amount,
+          status: 'PENDING',
+        },
+      });
+      await tx.returnRequest.update({
+        where: { id: key },
+        data: {
+          status: 'REFUND_PENDING',
+          history: { create: { previousStatus: 'INSPECTED', newStatus: 'REFUND_PENDING' } },
+        },
+      });
+      await audit(tx, actor.id, 'refund.stage', 'Refund', refund.id);
+      return refund.id;
+    });
+  }
+}
+@Module({ providers: [Returns] })
+export class ReturnsModule {}

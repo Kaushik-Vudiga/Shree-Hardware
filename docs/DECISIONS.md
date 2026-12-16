@@ -23,3 +23,5 @@
 - Only tests supply a settlement policy. Quotation and cart orders share the same settlement implementation. Quotation issue queues an outbox event. No provider calls during settlement.
 
 - Invoice counter and invoice written atomically with separate delivery tax lines. No seller or fiscal year assumed. Whole-order local shipments only, matched to committed inventory. Paid gross counts only non-cancelled INR PAID orders.
+
+- Serialize claims and financial holds by order. Require one matching INR capture and reserve pending funds. Inspection never changes stock automatically.

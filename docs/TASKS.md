@@ -29,3 +29,5 @@
 - FR-09 internal quotation service PASS for negotiated line snapshots, revision, withdrawal, expiry validation, and single-use order creation. Public UI covers RFQ submission and review only.
 
 - FR-15–17/20/22 operations slice PASS internal invoice issuance, single-shipment transitions, paid order metric and in-app updates. Order and report screens compiled.
+
+- FR-18 local return and refund domain PASS in apps/api/src/modules/returns.ts. Only stages pending refunds.

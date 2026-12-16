@@ -1,5 +1,6 @@
 import { Quotes } from '../src/modules/quotes.js';
 import { Invoicing } from '../src/modules/operations.js';
+import { Returns } from '../src/modules/returns.js';
 import { Checkout } from '../src/modules/checkout.js';
 import { Payments } from '../src/modules/payments.js';
 import { checkBalance } from '../src/modules/inventory.js';
@@ -299,7 +300,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         1,
       );
       assert.equal((await buyer.call('orders/' + orderId)).data.paymentStatus, 'PAID');
-      await t.test('invoice issuance, guarded fulfillment and in-app updates', async () => {
+      await t.test('invoice issuance, guarded fulfillment and in-app updates', async (t) => {
         const staff = (await admin.call('me')).data;
         const issue = () =>
           app.get(Invoicing).issue(staff, orderId, {
@@ -328,6 +329,68 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         assert.equal((await buyer.call('orders/' + orderId)).data.status, 'DELIVERED');
         assert.equal((await u.call('admin/reports')).status, 403);
         assert.equal((await admin.call('admin/reports')).status, 200);
+        await t.test(
+          'competing claims, inspection, line and capture caps and refund replay',
+          async () => {
+            const returns = app.get(Returns);
+            const line = await db.orderItem.findFirstOrThrow({ where: { orderId } });
+            const policy = { eligible: () => true, refundable: () => line.lineTotal.toFixed(2) };
+            const claim = {
+              orderId,
+              itemId: line.id,
+              quantityBase: line.quantityBase.toFixed(),
+              reason: 'Test case',
+            };
+            await assert.rejects(returns.request(user === uid ? aid : uid, claim, policy));
+            await assert.rejects(
+              returns.request(user, claim, { ...policy, eligible: () => false }),
+            );
+            for (const quantityBase of ['0', '0.1', '999'])
+              await assert.rejects(returns.request(user, { ...claim, quantityBase }, policy));
+            const request = () => returns.request(user, claim, policy);
+            const denied = await request();
+            await returns.advance(staff, denied, 'REJECTED', 'Test rejection');
+            const submissions = await Promise.allSettled([request(), request()]);
+            assert.equal(submissions.filter((x) => x.status === 'fulfilled').length, 1);
+            const row = await db.returnRequest.findFirstOrThrow({
+              where: { orderId, status: 'REQUESTED' },
+            });
+            const restricted = { ...staff, permissions: [] };
+            assert.throws(() => returns.advance(restricted, row.id, 'APPROVED', 'Test decision'));
+            assert.throws(() => returns.stageRefund(restricted, row.id, policy));
+            await assert.rejects(returns.stageRefund(staff, row.id, policy));
+            await returns.advance(staff, row.id, 'APPROVED', 'Test decision');
+            await returns.advance(staff, row.id, 'RECEIVED', 'Test receipt');
+            await assert.rejects(returns.advance(staff, row.id, 'INSPECTED', 'No condition'));
+            await returns.advance(staff, row.id, 'INSPECTED', 'Test review', {
+              condition: 'DEFECTIVE',
+              note: 'Fixture only',
+            });
+            await assert.rejects(
+              returns.stageRefund(staff, row.id, { ...policy, refundable: () => '9999.00' }),
+              /balance/,
+            );
+            const attempt = await db.paymentAttempt.findFirstOrThrow({
+              where: { orderId, status: 'CAPTURED' },
+            });
+            const prior = await db.refund.create({
+              data: { paymentAttemptId: attempt.id, provider: 'RAZORPAY', amount: attempt.amount },
+            });
+            const stage = () => returns.stageRefund(staff, row.id, policy);
+            for (const status of ['PENDING', 'PROCESSING', 'SUCCEEDED'] as const) {
+              await db.refund.update({ where: { id: prior.id }, data: { status } });
+              await assert.rejects(stage(), /balance/);
+            }
+            await db.refund.update({ where: { id: prior.id }, data: { status: 'FAILED' } });
+            const [a, b] = await Promise.all([stage(), stage()]);
+            assert.equal(a, b);
+            assert.equal(
+              await db.refund.count({ where: { returnRequestId: row.id, status: 'PENDING' } }),
+              1,
+            );
+            assert.equal((await balance()).onHandQuantity.toFixed(), '6');
+          },
+        );
       });
       await move('30');
       const again = async () => {

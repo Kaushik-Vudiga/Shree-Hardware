@@ -19,3 +19,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next issue reconciled invoice and test single-location fulfillment under an explicit offline policy.
 
 - Next FR-18 test ownership, quantity caps, inspection and pending refund limits.
+
+- Expose guarded operations, then connect quotes.
