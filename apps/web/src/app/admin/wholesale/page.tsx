@@ -1,0 +1,31 @@
+import { get, me } from '../../../lib/server';
+import type { Application, RFQ } from '@shree/contracts';
+import { Decision } from '../../../components/customer';
+import { Requests } from '../../../components/requests';
+export default async function Wholesale() {
+  const user = await me();
+  const list = user?.permissions.includes('wholesale.read')
+    ? await get<Application[]>('admin/wholesale')
+    : null;
+  return (
+    <div className="stack">
+      <h1>Wholesale review</h1>
+      <p>Local testing only. Verification document storage is disabled.</p>
+      {list?.length === 0 && <p>No active applications or accounts.</p>}
+      {list?.map((a) => (
+        <details key={a.id} className="panel">
+          <summary>
+            {a.businessName} · {a.account?.status ?? a.status}
+          </summary>
+          <p>
+            {a.businessType} · {a.city}
+          </p>
+          {user?.permissions.includes('wholesale.approve') && <Decision application={a} />}
+        </details>
+      ))}
+      {user?.permissions.includes('quotations.manage') && (
+        <Requests items={await get<RFQ[]>('admin/rfqs')} />
+      )}
+    </div>
+  );
+}

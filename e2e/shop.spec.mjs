@@ -95,11 +95,46 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(shopper.getByRole('status')).toContainText('Added');
   await shopper.getByText('View cart →').click();
   await expect(shopper.getByText('₹299.85').first()).toBeVisible();
-  await register(shopper);
+  const buyer = await register(shopper);
   await shopper.getByText('Review cart').click();
   await expect(shopper.getByText('₹299.85').first()).toBeVisible();
   await expect(shopper.getByRole('button', { name: 'Checkout unavailable' })).toBeDisabled();
   await shopper.screenshot({ path: info.outputPath('cart.png'), fullPage: true });
+  await shopper.goto('/account/addresses');
+  await shopper.getByText('Add address', { exact: true }).click();
+  for (const [label, val] of [
+    ['Recipient name', 'Synthetic'],
+    ['Phone', '0000000000'],
+    ['Street address', 'Fixture lane'],
+    ['City', 'Test'],
+    ['State', 'Test'],
+    ['State code', 'XX'],
+    ['PIN code', '999999'],
+  ])
+    await shopper.getByLabel(label, { exact: true }).fill(val);
+  await shopper.getByRole('button', { name: 'Save address' }).click();
+  await expect(shopper.getByText('Delivery coverage not configured.')).toBeVisible();
+  await shopper.goto('/wholesale');
+  await shopper.getByLabel('Business name').fill(code);
+  shopper.on('dialog', (dialog) => dialog.accept());
+  await shopper.getByRole('button', { name: 'Submit application' }).click();
+  await expect(shopper.getByText(/Account status.*SUBMITTED/)).toBeVisible();
+  await page.goto('/admin/wholesale');
+  await page.getByText(code + ' · SUBMITTED', { exact: true }).click();
+  const application = page.locator('details').filter({ hasText: code });
+  await application.getByLabel('Decision').selectOption('APPROVED');
+  await application.getByLabel('Reason').fill('Synthetic only');
+  page.on('dialog', (dialog) => dialog.accept());
+  await application.getByRole('button', { name: 'Record decision' }).click();
+  await expect(page.getByText(code + ' · ACTIVE', { exact: true })).toBeVisible();
+  await shopper.goto('/login');
+  await shopper.getByLabel('Email').fill(buyer.email);
+  await shopper.getByLabel('Password').fill(buyer.password);
+  await shopper.getByRole('button', { name: 'Sign in' }).click();
+  await expect(shopper.getByText(buyer.email)).toBeVisible();
+  await shopper.goto('/wholesale');
+  await shopper.getByRole('button', { name: 'Request a quotation' }).click();
+  await expect(shopper.getByText(/RFQ-/)).toBeVisible();
   await shopper.close();
 });
 test('responsive home, keyboard, empty, errors and reduced motion', async ({ page }, info) => {

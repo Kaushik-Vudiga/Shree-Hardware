@@ -11,3 +11,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - No Cloudinary credentials or product assets. Catalogue limited to creation, text edits and archive. Promotions, tax calculation and reservations pending. pg emits concurrent query deprecation under Prisma includes. Investigate before moving to pg 9.
 
 - Chrome only. Full screen reader, zoom and performance reviews NOT RUN. Desktop admin layout simplified. CI browser run NOT RUN.
+
+- Proof collection, notification delivery and quote issuance/conversion outstanding. One page of wholesale requests. No real service areas configured.

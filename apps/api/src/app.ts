@@ -12,6 +12,8 @@ import { Access, IdentityModule } from './modules/identity.js';
 import { Envelope, Errors, type Context } from './common.js';
 import { CatalogueModule } from './modules/catalogue.js';
 import { InventoryModule } from './modules/inventory.js';
+import { CustomersModule } from './modules/customers.js';
+import { WholesaleModule } from './modules/wholesale.js';
 import helmet from 'helmet';
 import type { Health } from '@shree/contracts';
 @Controller()
@@ -35,6 +37,8 @@ class HealthController {
     { provide: APP_GUARD, useClass: Access },
   ],
   imports: [
+    CustomersModule,
+    WholesaleModule,
     InventoryModule,
     CatalogueModule,
     DatabaseModule,

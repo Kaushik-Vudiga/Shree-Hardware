@@ -11,3 +11,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next finish mobile and desktop shopping, account and administration routes against these endpoints and verify in Chromium.
 
 - Next FR-04 address/profile and FR-07–09 wholesale. Rebuild before npm run e2e with both ports free.
+
+- Next FR-11–15 fail-closed checkout and stock reservation race tests. Complete private verification and formal quote lifecycle separately before enabling real wholesale.

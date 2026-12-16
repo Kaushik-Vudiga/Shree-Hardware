@@ -1,0 +1,113 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Injectable,
+  Module,
+  Param,
+  Patch,
+  Post,
+  Req,
+} from '@nestjs/common';
+import { address, profile, id, type Delivery } from '@shree/contracts';
+import type { z } from 'zod';
+import { member, type Context } from '../common.js';
+import { Database, type Tx } from '../database.js';
+const fields = {
+  id: true,
+  recipientName: true,
+  phone: true,
+  addressLine1: true,
+  city: true,
+  state: true,
+  stateCode: true,
+  pincode: true,
+};
+export const ownedAddress = (tx: Tx, userId: string, key: string) =>
+  tx.customerAddress.findUniqueOrThrow({ where: { id: key, userId }, select: fields });
+@Injectable()
+export class Customers {
+  constructor(private db: Database) {}
+  async profile(userId: string, data: z.infer<typeof profile>) {
+    await this.db.customerProfile.update({ where: { userId }, data });
+    return data;
+  }
+  addresses(userId: string) {
+    return this.db.customerAddress.findMany({
+      where: { userId },
+      select: fields,
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+  }
+  create(userId: string, data: z.infer<typeof address>) {
+    return this.db.customerAddress.create({ data: { ...data, userId }, select: fields });
+  }
+  edit(userId: string, key: string, data: z.infer<typeof address>) {
+    return this.db.customerAddress.update({ where: { userId, id: key }, data, select: fields });
+  }
+  remove(userId: string, key: string) {
+    return this.db.customerAddress.delete({ where: { userId, id: key }, select: { id: true } });
+  }
+}
+@Injectable()
+export class DeliveryService {
+  constructor(private db: Database) {}
+  async check(pin: string): Promise<Delivery> {
+    const zone = (
+      await this.db.deliveryPinCode.findUnique({
+        where: { pincode: pin },
+        include: { deliveryZone: true },
+      })
+    )?.deliveryZone;
+    if (!zone?.isActive) {
+      const configured = await this.db.deliveryZone.count({
+        where: { isActive: true, pinCodes: { some: {} } },
+      });
+      return {
+        status: configured ? 'OUTSIDE' : 'UNCONFIGURED',
+        fee: null,
+        minimum: null,
+        freeAbove: null,
+      };
+    }
+    return {
+      status: 'COVERED',
+      fee: zone.deliveryCharge.toFixed(2),
+      minimum: zone.minimumOrderAmount?.toFixed(2) ?? null,
+      freeAbove: zone.freeDeliveryThreshold?.toFixed(2) ?? null,
+    };
+  }
+}
+@Controller()
+class CustomerController {
+  constructor(
+    private customers: Customers,
+    private delivery: DeliveryService,
+  ) {}
+  @Patch('me') profile(@Req() r: Context, @Body() body: unknown) {
+    return this.customers.profile(member(r).id, profile.parse(body));
+  }
+  @Get('addresses') addresses(@Req() r: Context) {
+    return this.customers.addresses(member(r).id);
+  }
+  @Post('addresses') save(@Req() r: Context, @Body() body: unknown) {
+    return this.customers.create(member(r).id, address.parse(body));
+  }
+  @Patch('addresses/:id') edit(@Req() r: Context, @Param('id') key: string, @Body() body: unknown) {
+    return this.customers.edit(member(r).id, id.parse(key), address.parse(body));
+  }
+  @Delete('addresses/:id') remove(@Req() r: Context, @Param('id') key: string) {
+    return this.customers.remove(member(r).id, id.parse(key));
+  }
+  @Get('delivery/:pin') check(@Param('pin') pin: string) {
+    return this.delivery.check(address.shape.pincode.parse(pin));
+  }
+}
+@Module({
+  controllers: [CustomerController],
+  providers: [Customers, DeliveryService],
+  exports: [Customers, DeliveryService],
+})
+export class CustomersModule {}

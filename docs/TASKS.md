@@ -21,3 +21,5 @@
 - Gates 4–5 and cart API slice PASS local FR-01–03/05/06/10/11/19/21 for product publication, pricing, adjustments and merge. Partial requirements, UI pending.
 
 - Local browser slice PASS home/search/detail, login, admin products/inventory and cart. Desktop and mobile screenshots reviewed. Unimplemented routes remain open.
+
+- Gate 6 local slice PASS profile, owned addresses, PIN lookup, wholesale submit/review/suspend, tiers, RFQ intake and queue. FR-07/09 PARTIAL.

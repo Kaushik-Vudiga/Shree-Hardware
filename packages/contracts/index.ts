@@ -101,3 +101,65 @@ export type Basket = {
   }[];
   subtotal: string | null;
 };
+
+export const profile = z.strictObject({ firstName: name });
+export const address = z.strictObject({
+  recipientName: name,
+  phone: z.string().regex(/^\+?\d{7,15}$/),
+  addressLine1: name,
+  city: name,
+  state: name,
+  stateCode: name.max(10),
+  pincode: z.string().regex(/^[1-9]\d{5}$/),
+});
+export type Address = z.infer<typeof address> & { id: string };
+export const apply = z.strictObject({
+  businessName: name,
+  businessType: z.enum([
+    'RETAILER',
+    'CONTRACTOR',
+    'BUILDER',
+    'ELECTRICIAN',
+    'PLUMBER',
+    'INSTITUTION',
+    'OTHER',
+  ]),
+  addressId: id,
+});
+export const review = z.strictObject({
+  decision: z.enum(['APPROVED', 'REJECTED', 'SUSPENDED']),
+  reason: z.string().trim().min(3).max(400),
+});
+export const tiers = z.strictObject({
+  unitId: id,
+  bands: z
+    .array(z.strictObject({ minimum: qty, price: money }))
+    .min(1)
+    .max(12),
+});
+export type Application = {
+  id: string;
+  businessName: string;
+  businessType: string;
+  city: string;
+  status: string;
+  account: { status: string } | null;
+};
+export type Delivery = {
+  status: 'UNCONFIGURED' | 'OUTSIDE' | 'COVERED';
+  fee: string | null;
+  minimum: string | null;
+  freeAbove: string | null;
+};
+export const rfq = z.strictObject({
+  notes: z.string().trim().max(500),
+  lines: z.array(lineInput).min(1).max(50),
+});
+
+export type RFQ = {
+  id: string;
+  requestNumber: string;
+  status: string;
+  customerNotes: string | null;
+  items: { skuSnapshot: string; requestedQuantity: string; sellingUnitCodeSnapshot: string }[];
+};

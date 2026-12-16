@@ -15,3 +15,5 @@
 - Local-only inactive DEV_UNCLASSIFIED sentinel has no HSN or rate. No tax inference. PostgreSQL GiST exclusions enforce half-open validity and tier bands. Decimal precision 50, INR rounded half up per line to 2 places. Cart locks serialize by owner. Inventory locks by level.
 
 - Decorative generated workshop banner optimized by Next Image. Category glyphs where photography unavailable. No generated SKU photos. Distinct cart count from backend.
+
+- Local review permits synthetic approval only, requires independent actor and reason. Status and ownership in approved account determine entitlement. Privilege changes revoke sessions. No public document storage.

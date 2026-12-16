@@ -95,6 +95,62 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   const { email, password } = u.details;
   await u.call('auth/login', { email, password });
   assert.equal((await u.call('cart')).data.subtotal, '11.49');
+  const details = {
+    recipientName: 'Fixture',
+    phone: '0000000000',
+    addressLine1: 'Test',
+    city: 'Test',
+    state: 'Test',
+    stateCode: 'XX',
+    pincode: '999999',
+  };
+  const address = await u.call('addresses', details);
+  assert.equal(address.status, 201);
+  assert.equal((await admin.call('addresses/' + address.data.id, details, 'PATCH')).status, 404);
+  assert.equal((await admin.call('addresses/' + address.data.id, {}, 'DELETE')).status, 404);
+  assert.equal((await u.call('delivery/999999')).data.status, 'UNCONFIGURED');
+  const application = {
+    businessName: 'Fixture',
+    businessType: 'OTHER',
+    addressId: address.data.id,
+  };
+  assert.equal((await admin.call('wholesale', application)).status, 404);
+  const pending = await u.call('wholesale', application);
+  assert.equal(pending.status, 201);
+  const endpointReview = 'admin/wholesale/' + pending.data.id,
+    decision = { decision: 'APPROVED', reason: 'Test only' };
+  assert.equal((await u.call(endpointReview, decision)).status, 403);
+  const bands = [
+    { minimum: '4', price: '0.09' },
+    { minimum: '5', price: '0.08' },
+  ];
+  assert.equal(
+    (await admin.call('admin/tiers', { unitId, bands: [bands[1], bands[0]] })).status,
+    409,
+  );
+  assert.equal((await admin.call('admin/tiers', { unitId, bands })).status, 201);
+  const readTiers = async () => (await u.call('products/' + slug)).data.variants[0].units[0].tiers;
+  assert.deepEqual(await readTiers(), []);
+  const rfq = { lines: [{ unitId, quantity: '5' }], notes: 'Test RFQ' };
+  assert.equal((await u.call('rfqs', rfq)).status, 403);
+  const reviews = await Promise.all([
+    admin.call(endpointReview, decision),
+    admin.call(endpointReview, decision),
+  ]);
+  assert.deepEqual(reviews.map((x) => x.status).sort(), [201, 409]);
+  assert.equal((await u.call('me')).status, 401);
+  await u.call('auth/login', { email, password });
+  assert.equal((await readTiers()).length, 2);
+  assert.equal((await u.call('cart')).data.subtotal, '11.39');
+  assert.equal((await u.call('rfqs', rfq)).status, 201);
+  assert.equal((await u.call('rfqs')).data[0].items[0].skuSnapshot, sku);
+  assert.equal(
+    (await admin.call(endpointReview, { ...decision, decision: 'SUSPENDED' })).status,
+    201,
+  );
+  await u.call('auth/login', { email, password });
+  assert.deepEqual(await readTiers(), []);
+  assert.equal((await u.call('rfqs')).status, 403);
   await admin.call(endpoint + '/' + found.items[0].id, { archive: true }, 'PATCH');
   assert.equal((await u.call('cart')).data.subtotal, null);
   assert.equal((await u.call('products/' + slug)).status, 404);
