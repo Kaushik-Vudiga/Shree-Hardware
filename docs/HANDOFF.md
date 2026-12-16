@@ -9,3 +9,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next add catalogue product publication and unit tests, then pricing and ledger.
 
 - Next finish mobile and desktop shopping, account and administration routes against these endpoints and verify in Chromium.
+
+- Next FR-04 address/profile and FR-07–09 wholesale. Rebuild before npm run e2e with both ports free.

@@ -1,0 +1,180 @@
+'use client';
+import { useState } from 'react';
+import { Form, Field, value } from './forms';
+import { send } from '../lib/api';
+import type { Category, Product, Stock } from '@shree/contracts';
+export function Publish({
+  categories,
+  units,
+}: {
+  categories: Category[];
+  units: { code: string; dimension: string }[];
+}) {
+  const [key, reset] = useState(0);
+  const [base, change] = useState('PCS');
+  const [multi, setMulti] = useState(false);
+  return (
+    <div className="stack" key={key}>
+      <details className="panel">
+        <summary>New category</summary>
+        <Form
+          label="Create category"
+          run={async (f) => {
+            await send('admin/categories', { name: value(f, 'name'), slug: value(f, 'slug') });
+            reset(key + 1);
+          }}
+        >
+          <Field label="Category name" name="name" />
+          <Field label="URL slug" pattern="[a-z0-9]+(\-[a-z0-9]+)*" name="slug" />
+        </Form>
+      </details>
+      {categories.length > 0 && (
+        <details className="panel">
+          <summary>New product</summary>
+          <Form
+            label="Publish product"
+            run={async (f) => {
+              const selling = [{ code: base, price: value(f, 'price'), factor: '1' }];
+              if (multi)
+                selling.push({
+                  code: value(f, 'unit'),
+                  price: value(f, 'unitPrice'),
+                  factor: value(f, 'factor'),
+                });
+              await send('admin/products', {
+                name: value(f, 'name'),
+                slug: value(f, 'slug'),
+                description: value(f, 'description'),
+                categoryId: value(f, 'category'),
+                variants: [
+                  { sku: value(f, 'sku'), label: value(f, 'label'), base, units: selling },
+                ],
+              });
+              reset(key + 1);
+            }}
+          >
+            <Field label="Product name" name="name" />
+            <Field label="URL slug" name="slug" pattern="[a-z0-9]+(\-[a-z0-9]+)*" />
+            <Field label="Description" name="description" maxLength={500} />
+            <label>
+              Category
+              <select name="category">
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Field label="SKU" name="sku" />
+            <Field label="Variant name" name="label" />
+            <label>
+              Stock unit
+              <select value={base} onChange={(e) => change(e.target.value)}>
+                {units.map((u) => (
+                  <option key={u.code}>{u.code}</option>
+                ))}
+              </select>
+            </label>
+            <Field label="Retail price per stock unit (₹)" name="price" inputMode="decimal" />
+            <label className="row">
+              <input type="checkbox" checked={multi} onChange={() => setMulti(!multi)} />
+              Additional selling unit
+            </label>
+            {multi && (
+              <>
+                <label>
+                  Sell as
+                  <select name="unit" required>
+                    {units
+                      .filter(
+                        (u) =>
+                          u.code !== base &&
+                          u.dimension === units.find((b) => b.code === base)?.dimension,
+                      )
+                      .map((u) => (
+                        <option key={u.code}>{u.code}</option>
+                      ))}
+                  </select>
+                </label>
+                <Field label="Stock units per pack" name="factor" inputMode="decimal" />
+                <Field label="Pack price (₹)" name="unitPrice" inputMode="decimal" />
+              </>
+            )}
+            <p>Starts with zero stock. Tax classification pending.</p>
+          </Form>
+        </details>
+      )}
+    </div>
+  );
+}
+export function Edit({ item }: { item: Product }) {
+  return (
+    <details className="panel">
+      <summary>
+        {item.name} · {item.variants[0].sku}
+      </summary>
+      <Form
+        label="Save details"
+        success="Details saved."
+        run={(f) =>
+          send(
+            'admin/products/' + item.id,
+            { name: value(f, 'name'), description: value(f, 'description') },
+            'PATCH',
+          )
+        }
+      >
+        <Field label="Product name" name="name" defaultValue={item.name} />
+        <Field
+          label="Description"
+          name="description"
+          required={false}
+          defaultValue={item.description}
+        />
+      </Form>
+      <Form
+        label="Archive"
+        secondary
+        confirm="Archive this product and remove it from the storefront?"
+        run={() => send('admin/products/' + item.id, { archive: true }, 'PATCH')}
+      />
+    </details>
+  );
+}
+export function Adjustment({ item }: { item: Stock }) {
+  const [key, setKey] = useState('');
+  return (
+    <details
+      onToggle={(e) => {
+        if (e.currentTarget.open && !key) setKey(crypto.randomUUID());
+      }}
+    >
+      <summary>Adjust stock</summary>
+      <Form
+        label="Apply adjustment"
+        success="Stock adjusted."
+        disabled={!key}
+        run={async (f) => {
+          await send('admin/inventory/adjustments', {
+            variantId: item.id,
+            delta: value(f, 'delta'),
+            reason: value(f, 'reason'),
+            operationId: key,
+          });
+          setKey(crypto.randomUUID());
+        }}
+      >
+        <div key={key} className="stack">
+          <Field
+            name="delta"
+            label={'Change in ' + item.base + ' (+/−)'}
+            type="number"
+            step="any"
+          />
+          <Field name="reason" label="Reason" minLength={3} maxLength={300} />
+        </div>
+      </Form>
+    </details>
+  );
+}
