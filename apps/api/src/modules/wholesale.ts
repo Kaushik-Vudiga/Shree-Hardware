@@ -47,7 +47,9 @@ class Wholesale {
       orderBy: { submittedAt: 'desc' },
       select: fields,
     });
-    return app ? { ...app, proofEnabled: !!this.policies.proofKey } : null;
+    return app
+      ? { ...app, proofMaxBytes: this.policies.proofKey ? this.policies.proofMaxBytes : undefined }
+      : null;
   }
   queue() {
     return this.db.wholesaleApplication.findMany({

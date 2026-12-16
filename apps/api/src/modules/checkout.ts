@@ -11,7 +11,17 @@ import {
   Req,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { previewInput, id, money, type Preview, type Address, type Basket } from '@shree/contracts';
+import { Policies } from '../policies.js';
+import { allocate, resolveCoupon, type Applied } from './promotions.js';
+import {
+  orderInput,
+  previewInput,
+  id,
+  money,
+  type Preview,
+  type Address,
+  type Basket,
+} from '@shree/contracts';
 import { Database, type Tx } from '../database.js';
 import { audit, hash, type Context, member } from '../common.js';
 import { D, amount } from './pricing.js';
@@ -34,19 +44,31 @@ export class Checkout {
     private cart: Cart,
     private delivery: DeliveryService,
   ) {}
-  private async calculate(t: Tx, userId: string, addressId: string, policy?: SettlementPolicy) {
+  private async calculate(
+    t: Tx,
+    userId: string,
+    addressId: string,
+    policy?: SettlementPolicy,
+    coupon?: string,
+    commit = false,
+  ) {
     const address = await ownedAddress(t, userId, addressId);
     const cart = await lock(t, { userId });
     if (!cart) throw new ConflictException('Cart is empty.');
     const basket = await this.cart.summary(t, cart.id, userId);
     if (!basket.lines.length || !basket.subtotal)
       throw new ConflictException('Review your cart before checkout.');
+    if (coupon && !policy?.retailCoupon) throw new ConflictException('Coupons are unavailable.');
+    const applied = coupon
+      ? await resolveCoupon(t, userId, coupon, basket.subtotal, commit)
+      : undefined;
     return this.calculateLines(
       t,
       cart.id,
       address,
       { ...basket, subtotal: basket.subtotal },
       policy,
+      applied,
     );
   }
   async calculateLines(
@@ -55,10 +77,13 @@ export class Checkout {
     address: Address,
     basket: Basket & { subtotal: string },
     policy?: SettlementPolicy,
+    applied?: Applied,
   ) {
     const delivery = await this.delivery.check(address.pincode, t);
     const stop = (reason: string) => ({
       blocked: reason,
+      discount: null,
+      taxable: null,
       basket,
       delivery,
       fee: null,
@@ -70,7 +95,15 @@ export class Checkout {
       return stop('Delivery zones and charges have not been configured.');
     if (delivery.status === 'OUTSIDE') return stop('This PIN code is outside the delivery area.');
     if (!policy) return stop('Tax rules and delivery windows require approval.');
-    const fee = policy.deliveryFee(address, delivery, basket.subtotal);
+    const discount = applied?.discount ?? '0.00';
+    const taxable = amount(new D(basket.subtotal).minus(discount));
+    const shares = applied
+      ? allocate(
+          basket.lines.map((l) => l.total!),
+          discount,
+        )
+      : basket.lines.map(() => '0.00');
+    const fee = policy.deliveryFee(address, delivery, taxable);
     if (fee === null) return stop('No eligible delivery window or fee.');
     money.parse(fee);
     const units = await t.variantSalesUnit.findMany({
@@ -82,7 +115,7 @@ export class Checkout {
     });
     const charge = taxLines(fee, policy.rates(address, 'DELIVERY'));
     let tax = charge.total;
-    const snapshots = basket.lines.map((l) => {
+    const snapshots = basket.lines.map((l, i) => {
       const unit = units.find((u) => u.id === l.unitId);
       if (
         !unit ||
@@ -95,7 +128,8 @@ export class Checkout {
         throw new ConflictException('Product no longer available.');
       const variant = unit.variant;
       const code = variant.taxCategory.code;
-      const taxes = taxLines(l.total!, policy.rates(address, { code, hsn: variant.hsnCode }));
+      const net = amount(new D(l.total!).minus(shares[i]));
+      const taxes = taxLines(net, policy.rates(address, { code, hsn: variant.hsnCode }));
       tax = tax.plus(taxes.total);
       return {
         variantId: variant.id,
@@ -111,18 +145,32 @@ export class Checkout {
         hsnCodeSnapshot: variant.hsnCode,
         taxCategoryCodeSnapshot: code,
         unitPrice: l.price!,
-        taxableAmount: l.total!,
+        taxableAmount: net,
+        ...(applied ? { discountAmount: shares[i] } : {}),
         taxAmount: amount(taxes.total),
-        lineTotal: amount(taxes.total.plus(l.total!)),
+        lineTotal: amount(taxes.total.plus(net)),
         taxLines: { create: taxes.lines },
       };
     });
-    const total = amount(new D(basket.subtotal).plus(fee).plus(tax));
+    const total = amount(new D(taxable).plus(fee).plus(tax));
     if (new D(total).gte('1000000000000'))
       throw new ConflictException('Order value exceeds storage limits.');
-    const digest = hash(JSON.stringify([sourceId, address, snapshots, charge.lines, fee, total]));
+    const digest = hash(
+      JSON.stringify([
+        sourceId,
+        address,
+        snapshots,
+        charge.lines,
+        fee,
+        total,
+        ...(applied ? [applied] : []),
+      ]),
+    );
     return {
       blocked: null,
+      discount,
+      taxable,
+      applied,
       basket,
       delivery,
       fee,
@@ -136,24 +184,25 @@ export class Checkout {
       subtotal: basket.subtotal,
     };
   }
-  async preview(userId: string, addressId: string, policy?: SettlementPolicy): Promise<Preview> {
+  async preview(
+    userId: string,
+    addressId: string,
+    policy?: SettlementPolicy,
+    coupon?: string,
+  ): Promise<Preview> {
     return this.db.$transaction(
       async (t) => {
-        const { basket, delivery, fee, tax, total, digest, blocked } = await this.calculate(
-          t,
-          userId,
-          addressId,
-          policy,
-        );
-        return { basket, delivery, fee, tax, total, digest, blocked };
+        const { basket, delivery, fee, tax, total, digest, blocked, discount, taxable } =
+          await this.calculate(t, userId, addressId, policy, coupon);
+        return { basket, delivery, fee, tax, total, digest, blocked, discount, taxable };
       },
       { isolationLevel: 'RepeatableRead' },
     );
   }
-  // Deliberately internal until the owner approves a settlement policy and provider configuration.
+  // Public submission requires a trusted settlement policy.
   place(
     userId: string,
-    input: { addressId: string; digest: string; submissionKey: string },
+    input: { addressId: string; digest: string; submissionKey: string; coupon?: string },
     policy: SettlementPolicy,
   ) {
     return this.db
@@ -169,7 +218,7 @@ export class Checkout {
               throw new ConflictException('Submission key reused.');
             return prior.id;
           }
-          const data = await this.calculate(t, userId, addressId, policy);
+          const data = await this.calculate(t, userId, addressId, policy, input.coupon, true);
           if (data.blocked !== null || data.digest !== digest)
             throw new ConflictException('Review updated prices, delivery and availability.');
           return this.commit(t, userId, submissionKey, data, policy);
@@ -206,7 +255,19 @@ export class Checkout {
         submissionKey,
         calculationHash: digest,
         subtotalAmount: data.subtotal,
-        taxableAmount: data.subtotal,
+        taxableAmount: data.taxable,
+        discountAmount: data.discount,
+        ...(data.applied
+          ? {
+              couponRedemption: { create: { couponId: data.applied.couponId, userId } },
+              appliedPromotions: {
+                create: {
+                  promotionId: data.applied.promotionId,
+                  appliedDiscountAmount: data.discount,
+                },
+              },
+            }
+          : {}),
         taxAmount: data.tax,
         deliveryAmount: data.fee,
         grandTotal: data.total,
@@ -313,6 +374,7 @@ export class Checkout {
         },
         shipments: { select: { carrierName: true, status: true, deliveredAt: true } },
         subtotalAmount: true,
+        discountAmount: true,
         taxAmount: true,
         deliveryAmount: true,
         items: {
@@ -337,9 +399,21 @@ export class Checkout {
 }
 @Controller()
 class CheckoutController {
-  constructor(private checkout: Checkout) {}
+  constructor(
+    private checkout: Checkout,
+    private policies: Policies,
+  ) {}
   @Post('checkout/preview') preview(@Req() r: Context, @Body() input: unknown) {
-    return this.checkout.preview(member(r).id, previewInput.parse(input).addressId);
+    const actor = member(r);
+    const { addressId, coupon } = previewInput.parse(input);
+    return this.checkout.preview(actor.id, addressId, this.policies.settlement, coupon);
+  }
+  @Post('checkout/place') place(@Req() r: Context, @Body() input: unknown) {
+    return this.checkout.place(
+      member(r).id,
+      orderInput.parse(input),
+      this.policies.requireSettlement(),
+    );
   }
   @Post('orders/:id/cancel') cancel(@Req() r: Context, @Param('id') key: string) {
     return this.checkout.cancel(member(r).id, id.parse(key));

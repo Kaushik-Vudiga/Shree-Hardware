@@ -4,6 +4,7 @@ import { bootstrap } from '../src/app.js';
 import { Policies } from '../src/policies.js';
 if (process.env.NODE_ENV !== 'test') throw Error('Test server only');
 const app = await bootstrap();
+app.get(Policies).proofMaxBytes = 65536;
 app.get(Policies).proofKey = randomBytes(32);
 app.get(Policies).settlement = {
   holdMinutes: 10,

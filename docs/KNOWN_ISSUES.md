@@ -33,3 +33,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - No paid cancellation or delivery proof policy. Order payment enum lacks CANCELLED so inspect order and attempt together. Sweep method tested directly, timer cadence NOT RUN.
 
 - Operational reporting only. No tax ledger or net settlement report. Dashboard lists bounded queues. Admin header still shares storefront space.
+
+- No live checkout or coupon configuration. No campaign editor. Production proof limits must be supplied.

@@ -138,7 +138,7 @@ export const tiers = z.strictObject({
     .max(12),
 });
 export type Application = {
-  proofEnabled?: boolean;
+  proofMaxBytes?: number;
   documents: { id: string; documentType: string }[];
   id: string;
   businessName: string;
@@ -188,8 +188,22 @@ export type RFQ = {
     sellingUnitCodeSnapshot: string;
   }[];
 };
-export const previewInput = z.strictObject({ addressId: id });
+export const previewInput = z.strictObject({
+  addressId: id,
+  coupon: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9_-]{1,60}$/)
+    .optional(),
+});
+export const orderInput = previewInput.extend({
+  digest: z.string().regex(/^[a-f0-9]{64}$/),
+  submissionKey: id,
+});
 export type Preview = {
+  discount: string | null;
+  taxable: string | null;
   basket: Basket;
   delivery: Delivery;
   fee: string | null;
@@ -207,6 +221,7 @@ export type OrderSummary = {
   createdAt: string;
 };
 export type OrderDetail = OrderSummary & {
+  discountAmount: string;
   paymentAttempts: { status: string }[];
   inventoryReservations: { expiresAt: string }[];
   addresses: { recipientName: string; addressLine1: string; city: string; pincode: string }[];

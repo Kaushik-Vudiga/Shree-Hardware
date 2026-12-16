@@ -37,3 +37,5 @@
 - Only the original customer can cancel before payment initiation. The conditional payment claim competes with cancellation. main.ts polls 50 due holds every 30 seconds.
 
 - Calendar dates inclusive in Asia/Kolkata based on order creation. Gross includes tax and delivery on paid non-cancelled online INR orders only. Exports contain numeric aggregates and ISO dates. Dashboard labels queue limits. Retain the detected Next-generated workspace instructions.
+
+- Only test policies opt into net retail coupon rules. See PAYMENTS.md for rounding and eligibility.

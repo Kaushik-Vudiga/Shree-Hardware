@@ -6,6 +6,7 @@ import { D, amount } from './pricing.js';
 export type Rate = { componentType: TaxComponentType; rate: string };
 export type SettlementPolicy = {
   holdMinutes: number;
+  retailCoupon?: 'NET_BEFORE_TAX_CONSUME_ON_ORDER';
   deliveryFee: (address: Address, zone: Delivery, subtotal: string) => string | null;
   rates: (
     address: Address,

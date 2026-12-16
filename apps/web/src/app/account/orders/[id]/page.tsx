@@ -57,6 +57,9 @@ export default async function Order({ params }: { params: Promise<{ id: string }
             Subtotal <b>₹{order.subtotalAmount}</b>
           </div>
           <div className="between">
+            Discount<b>−₹{order.discountAmount}</b>
+          </div>
+          <div className="between">
             Delivery <b>₹{order.deliveryAmount}</b>
           </div>
           <div className="between">

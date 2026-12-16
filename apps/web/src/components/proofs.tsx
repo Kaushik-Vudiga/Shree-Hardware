@@ -4,7 +4,8 @@ import { Form, Field } from './forms';
 import { send } from '../lib/api';
 export function ProofUpload({ app }: { app: Application }) {
   if (app.status !== 'SUBMITTED') return null;
-  if (!app.proofEnabled)
+  const limit = app.proofMaxBytes;
+  if (!limit)
     return <p>Proof collection is disabled until the store confirms its document policy.</p>;
   if (app.documents.length) return <p role="status">Registration proof received for review.</p>;
   return (
@@ -12,8 +13,8 @@ export function ProofUpload({ app }: { app: Application }) {
       label="Upload proof"
       run={async (f) => {
         const file = f.get('proof');
-        if (!(file instanceof File) || file.size > 65536 || file.type !== 'image/png')
-          throw Error('Use a PNG file up to 64 KiB.');
+        if (!(file instanceof File) || file.size > limit || file.type !== 'image/png')
+          throw Error('Use a PNG file up to ' + limit + ' bytes.');
         const data = new Uint8Array(await file.arrayBuffer());
         let raw = '';
         for (const byte of data) raw += String.fromCharCode(byte);
@@ -24,7 +25,7 @@ export function ProofUpload({ app }: { app: Application }) {
       }}
     >
       <Field
-        label="Synthetic registration proof (PNG up to 64 KiB)"
+        label={'Synthetic registration proof (PNG up to ' + limit + ' bytes)'}
         type="file"
         name="proof"
         accept="image/png"

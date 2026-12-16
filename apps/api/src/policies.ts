@@ -7,6 +7,7 @@ import type { ReturnPolicy } from './modules/returns.js';
 export class Policies {
   settlement?: SettlementPolicy;
   proofKey?: Buffer;
+  proofMaxBytes?: number;
   returns?: ReturnPolicy;
   requireSettlement() {
     if (!this.settlement)

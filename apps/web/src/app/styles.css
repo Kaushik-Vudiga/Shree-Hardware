@@ -860,3 +860,36 @@ body:has(.workspace) > .mobile {
     flex-wrap: wrap;
   }
 }
+body:has(.workspace) header .sub,
+body:has(.workspace) header .search,
+body:has(.workspace) header .top [href='/cart'] {
+  display: none;
+}
+body:has(.workspace) header .top {
+  min-height: 72px;
+  justify-content: space-between;
+}
+body:has(.workspace) header .utility {
+  font-size: 12px;
+}
+header .sub a {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+header .sub {
+  overflow-x: auto;
+}
+body:has(.workspace) .staff-mobile {
+  z-index: 6;
+}
+@media (min-width: 921px) {
+  .workspace aside {
+    position: sticky;
+    top: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .staff-mobile a {
+    flex-direction: column;
+  }
+}

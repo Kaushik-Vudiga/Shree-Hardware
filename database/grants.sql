@@ -15,3 +15,6 @@ GRANT SELECT,INSERT,UPDATE ON invoice_sequences,shipments,return_requests,return
 GRANT SELECT,INSERT ON invoices,invoice_items,invoice_item_tax_lines,invoice_charges,invoice_charge_tax_lines,shipment_items,shipment_status_history,return_status_history TO RUNTIME_ROLE;
 GRANT SELECT,INSERT ON wholesale_documents TO RUNTIME_ROLE;
 GRANT UPDATE (status, attempt_count, available_at, processed_at, last_error) ON notification_outbox TO RUNTIME_ROLE;
+GRANT SELECT ON promotions, coupons, promotion_variants, promotion_categories TO RUNTIME_ROLE;
+GRANT UPDATE(updated_at) ON promotions TO RUNTIME_ROLE;
+GRANT SELECT, INSERT ON order_promotions,coupon_redemptions TO RUNTIME_ROLE;

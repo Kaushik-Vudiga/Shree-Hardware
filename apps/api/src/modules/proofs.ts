@@ -23,8 +23,8 @@ import { Policies } from '../policies.js';
 
 const input = z.strictObject({ content: z.base64().min(16).max(87384), consent: z.literal(true) });
 const magic = Buffer.from('89504e470d0a1a0a', 'hex');
-async function normalize(raw: Buffer) {
-  if (raw.length > 65536 || !raw.subarray(0, 8).equals(magic)) throw new BadRequestException();
+async function normalize(raw: Buffer, maxBytes: number) {
+  if (raw.length > maxBytes || !raw.subarray(0, 8).equals(magic)) throw new BadRequestException();
   try {
     const image = sharp(raw, { limitInputPixels: 2000000, failOn: 'warning' });
     const info = await image.metadata();
@@ -53,7 +53,10 @@ class Proofs {
     const { content } = input.parse(body);
     const where = { id: applicationId, userId, status: 'SUBMITTED' as const };
     await this.db.wholesaleApplication.findUniqueOrThrow({ where, select: { id: true } });
-    const data = await normalize(Buffer.from(content, 'base64'));
+    const limit = this.policies.proofMaxBytes;
+    if (!limit || !Number.isInteger(limit) || limit < 1 || limit > 65536)
+      throw new ServiceUnavailableException('Document size policy unavailable.');
+    const data = await normalize(Buffer.from(content, 'base64'), limit);
     const doc = randomUUID(),
       iv = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', key, iv);

@@ -1,6 +1,6 @@
 # Offline order and payment boundary
 
-The storefront can request a preview. With no local zone it returns an explicit block, and with a zone but no signed-off settlement policy it withholds the total. There is deliberately no public place-order action. The internal Checkout.place use case is exercised with synthetic rules only in tests. The exclusive-price calculator rounds each component on each line to paise, half up. This is a test convention awaiting accountant review. No live tax, seller, HSN, PIN, delivery-window or discount policy exists.
+The storefront can request a preview. With no local zone it returns an explicit block, and with a zone but no signed-off settlement policy it withholds the total. POST checkout/place requires a signed-in owner, matching preview digest and submission UUID. Without settlement configuration it returns 503. Only tests install synthetic settlement rules. The exclusive-price calculator rounds each component on each line to paise, half up. This is a test convention awaiting accountant review. No live tax, seller, HSN, PIN, delivery-window or discount policy exists.
 
 ## Provider boundary
 
@@ -10,4 +10,7 @@ A committed order has one attempt for a positive balance. Starting it claims the
 
 ## Operational gaps
 
-No scheduled expiry or reconciliation worker, provider-side lookup, customer payment widget, refund flow, or production secret handling yet. Payments.expire and Payments.process are internal operations. Before sandbox trials add a bounded worker to scan expired ACTIVE reservations and retry unresolved inbox records. Verify each review case with the provider, reconcile order, amount, currency, capture ID and inventory, and audit any recovery. Do not manually mark orders paid, fabricate a webhook or re-submit an uncertain payment. Private snapshots, alerts, notification delivery and the owner-approved refund process need separate review.
+The local main process polls up to 50 due reservations every 30 seconds. No provider-side lookup, customer payment widget, real refund adapter or production secret management yet. Before sandbox trials add bounded reconciliation for unresolved inbox records. Verify each review case with the provider, reconcile order, amount, currency, capture ID and inventory, and audit any recovery. Do not manually mark orders paid, fabricate a webhook or re-submit an uncertain payment. Private snapshots, alerts, notification delivery and the owner-approved refund process need separate review.
+## Synthetic promotion contract
+
+Only a policy explicitly selecting NET_BEFORE_TAX_CONSUME_ON_ORDER permits retail coupons. This test convention excludes wholesale, quotes, stacking and category or variant targeting. Coupons require a currently active promotion and positive total and per-user limits. Percentage and fixed discounts are capped at the lower of the specified cap and merchandise subtotal, allocated by largest paise remainder and deducted before tax. Delivery policy receives the discounted merchandise amount. Checkout takes a write lock on the promotion inside the serializable order transaction, rechecks limits and records both the redemption and discount. The test convention counts cancelled orders too. No store rules inferred. There is no public coupon provisioning or campaign editor.

@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { Dispatch } from '../src/modules/notifications.js';
+import { allocate } from '../src/modules/promotions.js';
 import { Quotes } from '../src/modules/quotes.js';
 import { Invoicing } from '../src/modules/operations.js';
 import { Policies } from '../src/policies.js';
@@ -141,6 +142,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     assert.equal((await u.call(path, body)).status, 503);
     const key = randomBytes(32);
     app.get(Policies).proofKey = key;
+    app.get(Policies).proofMaxBytes = 65536;
     assert.equal((await admin.call(path, body)).status, 404);
     assert.equal((await u.call(path, { ...body, consent: false })).status, 400);
     assert.equal(
@@ -158,6 +160,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     app.get(Policies).proofKey = randomBytes(32);
     assert.equal((await admin.call(route, {})).status, 409);
     app.get(Policies).proofKey = key;
+    app.get(Policies).proofMaxBytes = 65536;
     const file = await fetch(base + '/api/v1/' + route, {
       method: 'POST',
       headers: {
@@ -626,6 +629,56 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         ).onHandQuantity.toFixed(),
         '0',
       );
+      await t.test('retail coupon last use is atomic and line discounts reconcile', async () => {
+        assert.deepEqual(allocate(['1.00', '1.00', '1.00'], '0.05'), ['0.02', '0.02', '0.01']);
+        const promo = randomUUID(),
+          coupon = randomUUID().toUpperCase();
+        await operator.query(
+          "insert into promotions(id,name,type,status,value,usage_limit,per_customer_limit,starts_at,ends_at,updated_at) values($1,'Synthetic','PERCENTAGE','ACTIVE',10,1,1,now()-interval '1 hour',now()+interval '1 hour',now())",
+          [promo],
+        );
+        await operator.query(
+          'insert into coupons(id,promotion_id,code) values(gen_random_uuid(),$1,$2)',
+          [promo, coupon],
+        );
+        app.get(Policies).settlement = {
+          ...policy,
+          retailCoupon: 'NET_BEFORE_TAX_CONSUME_ON_ORDER',
+        };
+        assert.equal((await buyer.call('cart/items', { unitId, quantity: '5' })).status, 201);
+        const make = async (who: typeof u, addressId: string) => {
+          const p = await who.call('checkout/preview', { coupon, addressId });
+          assert.equal(p.status, 201);
+          assert(p.data.discount !== '0.00');
+          return { coupon, addressId, digest: p.data.digest, submissionKey: randomUUID() };
+        };
+        const left = await make(u, addressId),
+          right = await make(admin, other);
+        assert.equal((await u.call('checkout/place', { ...left, total: '0.00' })).status, 400);
+        const pair = await Promise.all([
+          u.call('checkout/place', left),
+          admin.call('checkout/place', right),
+        ]);
+        assert.deepEqual(pair.map((r) => r.status).sort(), [201, 409]);
+        const winner = pair[0].status === 201 ? u : admin;
+        const key = pair.find((r) => r.status === 201)!.data;
+        assert.equal((await winner.call('checkout/place', winner === u ? left : right)).data, key);
+        const saved = await db.order.findUniqueOrThrow({
+          where: { id: key },
+          include: { items: true },
+        });
+        assert(saved.discountAmount.gt(0));
+        assert(
+          saved.items
+            .reduce((n, item) => n.minus(item.discountAmount), saved.discountAmount)
+            .isZero(),
+        );
+        assert(
+          saved.taxableAmount.plus(saved.taxAmount).plus(saved.deliveryAmount).eq(saved.grandTotal),
+        );
+        assert.equal(await db.couponRedemption.count({ where: { coupon: { code: coupon } } }), 1);
+        assert.equal((await winner.call('orders/' + key + '/cancel', {})).status, 201);
+      });
       await admin.call(endpoint + '/' + zeroProduct.id, { archive: true }, 'PATCH');
       assert.equal((await balance()).reservedQuantity.toFixed(), '0');
       assert(await checkBalance(db, (await balance()).id));
