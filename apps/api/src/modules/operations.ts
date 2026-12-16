@@ -1,3 +1,4 @@
+import { notify } from './notifications.js';
 import {
   Body,
   ConflictException,
@@ -159,16 +160,7 @@ export class Operations {
           },
         },
       });
-      await t.notification.create({
-        data: {
-          userId: order.customerId,
-          channel: 'IN_APP',
-          subject: 'Order ' + order.orderNumber,
-          body: 'Order status changed to ' + to.replaceAll('_', ' ').toLowerCase() + '.',
-          status: 'DELIVERED',
-          sentAt: new Date(),
-        },
-      });
+      await notify(t, order.customerId, `order.${to}`, key, order.orderNumber);
       await audit(t, actor.id, 'order.' + to, 'Order', key);
       return { status: to };
     });

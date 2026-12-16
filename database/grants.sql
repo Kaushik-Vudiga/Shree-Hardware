@@ -14,3 +14,4 @@ GRANT SELECT,INSERT ON quotation_items,quotation_item_tax_lines,quotation_charge
 GRANT SELECT,INSERT,UPDATE ON invoice_sequences,shipments,return_requests,return_request_items,refunds,notifications TO RUNTIME_ROLE;
 GRANT SELECT,INSERT ON invoices,invoice_items,invoice_item_tax_lines,invoice_charges,invoice_charge_tax_lines,shipment_items,shipment_status_history,return_status_history TO RUNTIME_ROLE;
 GRANT SELECT,INSERT ON wholesale_documents TO RUNTIME_ROLE;
+GRANT UPDATE (status, attempt_count, available_at, processed_at, last_error) ON notification_outbox TO RUNTIME_ROLE;

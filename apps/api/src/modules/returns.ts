@@ -1,3 +1,4 @@
+import { notify } from './notifications.js';
 import { Policies } from '../policies.js';
 import {
   Body,
@@ -82,6 +83,7 @@ export class Returns {
           history: { create: { newStatus: 'REQUESTED' } },
         },
       });
+      await notify(tx, customerId, 'return.request', row.id, row.requestNumber);
       await audit(tx, customerId, 'return.request', 'ReturnRequest', row.id);
       return row.id;
     });
@@ -117,6 +119,7 @@ export class Returns {
         });
         if (result.count !== 1) throw new ConflictException('Inspect one return line at a time.');
       }
+      await notify(tx, row.customerId, `return.${to}`, row.id, row.requestNumber);
       await audit(tx, actor.id, 'return.' + to, 'ReturnRequest', row.id);
     });
   }
@@ -197,6 +200,7 @@ export class Returns {
           history: { create: { previousStatus: 'INSPECTED', newStatus: 'REFUND_PENDING' } },
         },
       });
+      await notify(tx, row.customerId, 'refund.stage', refund.id, row.requestNumber);
       await audit(tx, actor.id, 'refund.stage', 'Refund', refund.id);
       return refund.id;
     });

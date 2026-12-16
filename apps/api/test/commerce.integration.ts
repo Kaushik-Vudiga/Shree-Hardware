@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { Dispatch } from '../src/modules/notifications.js';
 import { Quotes } from '../src/modules/quotes.js';
 import { Invoicing } from '../src/modules/operations.js';
 import { Policies } from '../src/policies.js';
@@ -391,7 +392,39 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         for (const stage of ['PACKED', 'OUT_FOR_DELIVERY', 'DELIVERED'])
           assert.equal((await advance(stage)).status, 201);
         assert.equal(await db.shipment.count({ where: { orderId } }), 1);
-        assert.equal((await buyer.call('notifications')).data.length, 4);
+        const alerts = (await buyer.call('notifications')).data as {
+          id: string;
+          subject: string;
+        }[];
+
+        const number = (await buyer.call('orders/' + orderId)).data.orderNumber;
+        assert.equal(alerts.filter((a) => a.subject === number).length, 6);
+        const read = 'notifications/' + alerts[0].id + '/read';
+        assert.equal((await (buyer === u ? admin : u).call(read, {})).data.count, 0);
+        assert.equal((await buyer.call(read, {})).data.count, 1);
+        assert.equal((await buyer.call(read, {})).data.count, 0);
+        await t.test('delivery leases, backoff and provider replay', async () => {
+          const queue = app.get(Dispatch),
+            key = 'payment.captured.' + orderId;
+          let calls = 0;
+          const adapter = {
+            send: async (input: { key: string }) => {
+              assert.equal(input.key, key);
+              if (++calls === 1) throw Error('sensitive provider detail');
+            },
+          };
+          const run = () => queue.deliver(key, adapter);
+          assert.deepEqual((await Promise.all([run(), run()])).sort(), ['PENDING', 'SKIPPED']);
+          assert.equal(await run(), 'SKIPPED');
+          const job = await db.notificationOutbox.update({
+            where: { idempotencyKey: key },
+            data: { availableAt: new Date(0) },
+          });
+          assert.equal(job.lastError, 'Delivery unavailable');
+          assert.equal(await run(), 'PROCESSED');
+          assert.equal(await run(), 'SKIPPED');
+          assert.equal(calls, 2);
+        });
         assert.equal((await buyer.call('orders/' + orderId)).data.status, 'DELIVERED');
         assert.equal((await u.call('admin/reports')).status, 403);
         assert.equal((await admin.call('admin/reports')).status, 200);

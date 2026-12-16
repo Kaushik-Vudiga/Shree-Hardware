@@ -1,3 +1,4 @@
+import { notify } from './notifications.js';
 import {
   Body,
   ConflictException,
@@ -77,6 +78,7 @@ class Wholesale {
         },
         select: fields,
       });
+      await notify(t, userId, 'application.submit', row.id, 'Wholesale application');
       await audit(t, userId, 'wholesale.submit', 'WholesaleApplication', row.id);
       return row;
     });
@@ -131,6 +133,7 @@ class Wholesale {
           });
       }
       if (input.decision !== 'REJECTED') await revoke(tx, app.userId);
+      await notify(tx, app.userId, `application.${input.decision}`, app.id, 'Wholesale account');
       await audit(tx, actor, 'wholesale.' + input.decision, 'WholesaleApplication', key);
       return { decision: input.decision };
     });

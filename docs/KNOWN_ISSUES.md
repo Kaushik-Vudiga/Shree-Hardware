@@ -27,3 +27,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - Legacy requests missing a destination require resubmission. Expiry enforced at access, no timed job. Sending and acceptance unavailable without approved rules.
 
 - Real uploads BLOCKED by policy, key management and retention. Test-only key has process lifetime.
+
+- No external provider configured or scheduled. Prior quote-only outbox payloads lack notice IDs. Do not replay these as new external events.

@@ -29,3 +29,5 @@
 - FR-09 customer and staff quotations connected through revision, review, withdrawal, decline, conversion and order history. Migration 0008 adds nullable destination.
 
 - FR-07 proof upload, protected download and approval gate PASS with synthetic fixtures. See PRIVATE_PROOFS.md.
+
+- FR-22 transactional notifications across accounts, wholesale, offers, orders, payment, delivery, returns and pending refunds. Dispatch adapter in modules/notifications.ts.

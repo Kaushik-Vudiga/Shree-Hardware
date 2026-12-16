@@ -1,3 +1,4 @@
+import { notify } from './notifications.js';
 import {
   Body,
   ConflictException,
@@ -253,6 +254,7 @@ export class Payments {
           statusHistory: { create: { previousStatus: 'PENDING_PAYMENT', newStatus: 'CONFIRMED' } },
         },
       });
+      await notify(t, order.customerId, 'payment.captured', order.id, order.orderNumber);
       await log(t, order.id, 'payment.captured');
       return finish('PROCESSED');
     });
@@ -283,6 +285,7 @@ export class Payments {
           },
         },
       });
+      await notify(t, order.customerId, 'order.expired', order.id, order.orderNumber);
       await log(t, orderId, 'order.expired');
       return true;
     });

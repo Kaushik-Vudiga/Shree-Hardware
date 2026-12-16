@@ -1,3 +1,4 @@
+import { notify } from './notifications.js';
 import {
   Body,
   ConflictException,
@@ -248,6 +249,7 @@ export class Checkout {
       });
     if (!quotationId)
       await t.cart.update({ where: { id: data.cartId }, data: { status: 'CONVERTED' } });
+    await notify(t, userId, 'order.create', order.id, order.orderNumber);
     await audit(t, userId, 'order.create', 'Order', order.id);
     return order.id;
   }

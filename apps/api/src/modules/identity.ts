@@ -1,3 +1,5 @@
+import { notify } from './notifications.js';
+import { randomUUID } from 'node:crypto';
 import {
   Body,
   Controller,
@@ -143,6 +145,8 @@ export class Identity {
           expiresAt: new Date(Date.now() + lifetime),
         },
       });
+      if (register)
+        await notify(tx, user.id, 'account.register', user.id, 'Welcome to Shree Hardware');
       await audit(tx, user.id, register ? 'account.register' : 'account.login', 'User', user.id);
     });
     res.clearCookie('sh_cart', cookie);
@@ -182,6 +186,7 @@ export class Identity {
         where: { userId: row.user_id, revokedAt: null },
         data: { revokedAt: new Date() },
       });
+      await notify(tx, row.user_id, 'account.reset', randomUUID(), 'Account security');
       await audit(tx, row.user_id, 'account.reset', 'User', row.user_id);
       return { changed: true };
     });

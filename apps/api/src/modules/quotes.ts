@@ -1,3 +1,4 @@
+import { notify } from './notifications.js';
 import { Policies } from '../policies.js';
 import {
   Body,
@@ -190,15 +191,7 @@ export class Quotes {
         },
       });
       await t.quotationRequest.update({ where: { id: request.id }, data: { status: 'QUOTED' } });
-      await t.notificationOutbox.create({
-        data: {
-          idempotencyKey: 'quote.sent.' + quote.id,
-          eventType: 'quote.sent',
-          aggregateType: 'Quotation',
-          aggregateId: quote.id,
-          payload: { version: quote.version },
-        },
-      });
+      await notify(t, request.customerId, 'quote.sent', quote.id, request.requestNumber);
       await audit(t, actor.id, 'quote.issue', 'Quotation', quote.id);
       return { id: quote.id, version: quote.version };
     });
@@ -227,6 +220,7 @@ export class Quotes {
         where: { id: request.id },
         data: { status: staff ? 'UNDER_REVIEW' : 'CLOSED' },
       });
+      if (staff) await notify(t, request.customerId, 'quote.WITHDRAWN', key, request.requestNumber);
       await audit(t, actor.id, 'quote.' + to, 'Quotation', key);
       return { status: to };
     });

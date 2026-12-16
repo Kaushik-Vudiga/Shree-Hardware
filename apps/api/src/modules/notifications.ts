@@ -1,0 +1,119 @@
+import { Injectable, Module } from '@nestjs/common';
+import { z } from 'zod';
+import { Database, type Tx } from '../database.js';
+const templates = {
+  'account.register': 'Your account has been created.',
+  'account.reset': 'Your password was changed.',
+  'application.submit': 'Your application is awaiting review.',
+  'application.APPROVED': 'Wholesale access was approved. Sign in again to see your prices.',
+  'application.REJECTED': 'Your wholesale application was declined.',
+  'application.SUSPENDED': 'Your wholesale account was suspended.',
+  'quote.sent': 'A new offer is ready. Review its terms and expiry in Wholesale.',
+  'quote.WITHDRAWN': 'The offer was withdrawn.',
+  'order.create': 'Your order was created. Check the order for payment status.',
+  'order.expired': 'The reservation expired and the unpaid order was cancelled.',
+  'order.cancel': 'The unpaid order was cancelled and its stock released.',
+  'payment.captured': 'Your payment was confirmed.',
+  'order.PROCESSING': 'Your order is being prepared.',
+  'order.PACKED': 'Your order was packed.',
+  'order.OUT_FOR_DELIVERY': 'Your order is out for delivery.',
+  'order.DELIVERED': 'Your order was delivered.',
+  'return.request': 'Your return was submitted.',
+  'return.APPROVED': 'Your return was approved.',
+  'return.REJECTED': 'Your return was declined.',
+  'return.RECEIVED': 'Your return was received.',
+  'return.INSPECTED': 'Inspection is complete.',
+  'refund.stage': 'Your refund is pending. Funds have not been sent.',
+};
+export async function notify(
+  t: Tx,
+  userId: string,
+  event: keyof typeof templates,
+  aggregateId: string,
+  subject: string,
+) {
+  const [aggregateType] = event.split('.');
+  const notice = await t.notification.create({
+    data: {
+      userId,
+      channel: 'IN_APP',
+      status: 'DELIVERED',
+      subject,
+      body: templates[event],
+      templateKey: event,
+      sentAt: new Date(),
+    },
+  });
+  await t.notificationOutbox.create({
+    data: {
+      idempotencyKey: event + '.' + aggregateId,
+      eventType: event,
+      aggregateType,
+      aggregateId,
+      payload: { noticeId: notice.id },
+    },
+  });
+}
+// Adapters must honour a stable idempotency key, including after ambiguous timeouts.
+export interface DeliveryAdapter {
+  send(input: {
+    key: string;
+    userId: string;
+    subject: string;
+    body: string;
+    signal: AbortSignal;
+  }): Promise<void>;
+}
+@Injectable()
+export class Dispatch {
+  constructor(private db: Database) {}
+  async deliver(key: string, adapter: DeliveryAdapter) {
+    const now = new Date();
+    const lease = await this.db.notificationOutbox.updateManyAndReturn({
+      where: {
+        idempotencyKey: key,
+        status: { in: ['PENDING', 'PROCESSING'] },
+        availableAt: { lte: now },
+      },
+      data: {
+        status: 'PROCESSING',
+        attemptCount: { increment: 1 },
+        availableAt: new Date(+now + 60000),
+      },
+    });
+    const job = lease[0];
+    if (!job) return 'SKIPPED';
+    const where = { id: job.id, status: 'PROCESSING' as const, attemptCount: job.attemptCount };
+    try {
+      const { noticeId } = z.object({ noticeId: z.uuid() }).parse(job.payload);
+      const message = await this.db.notification.findUniqueOrThrow({
+        where: { id: noticeId, channel: 'IN_APP', templateKey: job.eventType },
+      });
+      await adapter.send({
+        key,
+        userId: message.userId,
+        subject: message.subject ?? 'Shree Hardware',
+        body: message.body,
+        signal: AbortSignal.timeout(10000),
+      });
+    } catch {
+      const status = job.attemptCount >= 5 ? 'FAILED' : 'PENDING';
+      const changed = await this.db.notificationOutbox.updateMany({
+        where,
+        data: {
+          status,
+          lastError: 'Delivery unavailable',
+          availableAt: new Date(Date.now() + 30000 * 2 ** Math.min(5, job.attemptCount - 1)),
+        },
+      });
+      return changed.count ? status : 'SKIPPED';
+    }
+    const changed = await this.db.notificationOutbox.updateMany({
+      where,
+      data: { status: 'PROCESSED', processedAt: new Date(), lastError: null },
+    });
+    return changed.count ? 'PROCESSED' : 'SKIPPED';
+  }
+}
+@Module({ providers: [Dispatch] })
+export class NotificationModule {}
