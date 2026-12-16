@@ -76,6 +76,8 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   assert.equal((await admin.call(endpoint, { ...item, slug: randomUUID() })).status, 409);
   const found = (await u.call('products?q=' + sku)).data;
   assert.equal(found.count, 1);
+  const savePath = 'wishlist/' + found.items[0].id;
+  assert.equal((await u.call(savePath, {})).status, 401);
   const v = found.items[0].variants[0];
   assert.equal(v.units[0].available, false);
   const variantId = v.id,
@@ -104,6 +106,17 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   assert.equal((await add('1', v.units[1].id)).data.subtotal, '11.29');
   assert.equal((await u.register()).status, 201);
   assert.equal((await u.call('admin/inventory')).status, 403);
+  await t.test('private wishlist, idempotency and account boundaries', async () => {
+    assert.equal((await u.call(savePath, { userId: aid })).status, 400);
+    const saves = await Promise.all([u.call(savePath, {}), u.call(savePath, {})]);
+    assert(saves.every((s) => s.status === 201));
+    assert.equal((await u.call('wishlist')).data.count, 1);
+    assert.equal((await admin.call('wishlist')).data.count, 0);
+    await admin.call(savePath, {}, 'DELETE');
+    assert.equal((await u.call('products/' + slug)).data.saved, true);
+    await u.call(savePath, {}, 'DELETE');
+    assert.equal((await u.call('wishlist')).data.count, 0);
+  });
   assert.equal((await u.call('cart')).data.subtotal, '11.29');
   await u.call('auth/logout', {});
   assert.equal((await u.call('cart')).data.lines.length, 0);

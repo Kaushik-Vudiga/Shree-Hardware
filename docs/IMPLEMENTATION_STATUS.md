@@ -6,7 +6,7 @@
 
 | Gate              | Result       | Working scope                                                                                                                                                                                   |
 | ----------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0–2               | PASS locally | Original materials intact, locked workspaces, database roles, migrations 0001–0009, constraints, seed, test DB and recovery drill                                                               |
+| 0–2               | PASS locally | Original materials intact, locked workspaces, database roles, migrations 0001–0010, constraints, seed, test DB and recovery drill                                                               |
 | FR-04,21          | PARTIAL      | Argon2id, hashed revocable sessions, CSRF checks, rate limiting, reset consumption, profile, owned addresses, permission and audit controls                                                     |
 | FR-01–03,05,10,19 | PARTIAL      | Category, product and multi-unit SKU publication, search, inventory ledger, guest cart and authenticated merge                                                                                  |
 | FR-06,08,11       | PARTIAL      | Effective retail and approved quantity tiers, cart repricing and policy-gated net coupon pricing with atomic limits                                                                             |
@@ -31,4 +31,5 @@
 
 - `2100a5c` FR-07–09/11–18/22 offline owner demo in apps/api/src/demo.ts, database/demo-*, database/local.mjs and web order, checkout and refund screens. See SETUP.md for the isolated 3100/4100 procedure. No merchant or legal launch readiness.
 - `18f4cca` FR-09 customer RFQ composer and history, staff and owner request filters and version history, repeat-safe expiry worker. No schema change.
-- FR-07 dedicated proof access, version-aware encryption and retention policy evaluation in apps/api/src/modules/proof-keys.ts. Persistent custody, rotation and erasure remain disabled.
+- `64e2c9e` FR-07 dedicated proof access, version-aware encryption and retention policy evaluation in apps/api/src/modules/proof-keys.ts. Persistent custody, rotation and erasure remain disabled.
+- FR-01/02 and §4 wishlist. Migration 0010, apps/api/src/modules/catalogue.ts and /account/wishlist. Save/remove products, select selling units for cart, related products and category filtering.

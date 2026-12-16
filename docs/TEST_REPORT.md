@@ -71,3 +71,8 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 ## Phase 3 · FR-07
 
 - PASS npm run db:migrate, npm run api, 18/18 compiled Node and PostgreSQL tests and npm run lint. An actor with both general wholesale permissions was denied proof download and approval. Verified tamper rejection, different active and retained keys, retiring an old key, context binding and hold/approval checks. No real files, persistent key operations or deletions.
+
+## Phase 3 · FR-01/02 and wishlist
+
+- PASS CI at 64e2c9e (49878281756). PASS Prisma validate, npm run generate, db:migrate, db:replay (10 migrations, shree_replay_e0b7f2f7635c), db:restore-test (shree_restore_a89875838ac0), demo:setup. PASS 19/19 compiled tests with concurrent saves and ownership checks. PASS lint, type checks and web production build.
+- PASS npm run e2e, 2/2 Chrome journeys including save, remove, empty wishlist, new mobile composer navigation assertion, ten selected axe screens and full settlement. Reviewed 390px wishlist and composer screenshots after the navigation fix.

@@ -138,6 +138,15 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(shopper.getByRole('button', { name: 'Checkout unavailable' })).toBeDisabled();
   await auditPage(shopper, 'Cart');
   await shopper.screenshot({ path: info.outputPath('cart.png'), fullPage: true });
+  await shopper.goto('/products/' + code);
+  await shopper.getByRole('button', { name: 'Save to wishlist' }).click();
+  await expect(shopper.getByRole('button', { name: 'Remove from wishlist' })).toBeVisible();
+  await shopper.goto('/account/wishlist');
+  await expect(shopper.getByRole('heading', { name: /Fixture hammer/ })).toBeVisible();
+  await auditPage(shopper, 'Wishlist');
+  await shopper.screenshot({ path: info.outputPath('wishlist.png'), fullPage: true });
+  await shopper.getByRole('button', { name: 'Remove from wishlist' }).click();
+  await expect(shopper.getByText('No saved products yet')).toBeVisible();
   await shopper.goto('/account/addresses');
   await shopper.getByText('Add address', { exact: true }).click();
   for (const [label, val] of [
@@ -203,7 +212,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     .first()
     .click();
   await shopper.getByLabel(/quantity in PCS/).fill('3');
-  await expect(shopper.getByRole('navigation',{name:'Mobile navigation'})).toBeHidden();
+  await expect(shopper.getByRole('navigation', { name: 'Mobile navigation' })).toBeHidden();
   await auditPage(shopper, 'RFQ composer');
   await shopper.screenshot({ path: info.outputPath('rfq-composer.png'), fullPage: true });
   await shopper.getByRole('button', { name: 'Submit quotation request' }).click();

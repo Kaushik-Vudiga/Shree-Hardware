@@ -18,3 +18,4 @@ GRANT UPDATE (status, attempt_count, available_at, processed_at, last_error) ON 
 GRANT SELECT ON promotions, coupons, promotion_variants, promotion_categories TO RUNTIME_ROLE;
 GRANT UPDATE(updated_at) ON promotions TO RUNTIME_ROLE;
 GRANT SELECT, INSERT ON order_promotions,coupon_redemptions TO RUNTIME_ROLE;
+GRANT SELECT,INSERT,DELETE ON wishlist_items TO RUNTIME_ROLE;

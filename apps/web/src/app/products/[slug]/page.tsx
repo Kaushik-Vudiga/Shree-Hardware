@@ -1,10 +1,18 @@
 import { Purchase } from '../../../components/purchase';
 import { Glyph } from '../../../components/shell';
-import { get } from '../../../lib/server';
+import { SaveProduct } from '../../../components/wishlist';
+import { Cards } from '../../../components/catalogue';
+import type { Listing } from '@shree/contracts';
+import { me, get } from '../../../lib/server';
 import { slug, type Product } from '@shree/contracts';
 import Link from 'next/link';
 export default async function Detail({ params }: { params: Promise<{ slug: string }> }) {
   const p = await get<Product>('products/' + slug.parse((await params).slug));
+  const [viewer, related] = await Promise.all([
+    me(),
+    get<Listing>('products?category=' + encodeURIComponent(p.categorySlug)),
+  ]);
+  const similar = related.items.filter((r) => r.id !== p.id).slice(0, 4);
   return (
     <>
       <Link href="/search" className="gold">
@@ -17,8 +25,21 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
         </div>
         <section className="panel">
           <Purchase product={p} />
+          {viewer ? (
+            <SaveProduct product={p} />
+          ) : (
+            <Link className="gold" href="/login">
+              Sign in to save this product
+            </Link>
+          )}
         </section>
       </div>
+      {similar.length > 0 && (
+        <section className="stack">
+          <h2>More in {p.category}</h2>
+          <Cards items={similar} />
+        </section>
+      )}
     </>
   );
 }

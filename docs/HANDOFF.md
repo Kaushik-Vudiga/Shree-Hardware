@@ -19,4 +19,4 @@ For local development use `npm run demo` once if desired, then `npm run dev`. Op
 
 ## Next task
 
-FR-05. Add authenticated, persistent saved products as a separate additive migration, verify cross-owner access and current prices on cart addition. Run migrate, clean replay, restore test and both Chrome journeys. Preserve original reviewed materials.
+FR-06, FR-11 and FR-19. Add authorized and audited effective retail price updates, then safe basic coupon drafts and activation under explicit settlement policy. Verify stale edits, policy refusal, checkout revalidation and last-use races before continuing.

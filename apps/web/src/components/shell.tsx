@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import {
+  Heart,
   ShoppingCart,
   UserRound,
   LayoutGrid,
@@ -119,6 +120,11 @@ export async function Header() {
             </Link>
           ))}
           <span className="grow" />
+          {user && (
+            <Link href="/account/wishlist">
+              <Heart size={18} /> Wishlist
+            </Link>
+          )}
           {!!user?.permissions.length && (
             <Link href="/admin">
               <Warehouse size={18} /> Admin

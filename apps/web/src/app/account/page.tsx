@@ -24,6 +24,9 @@ export default async function Account() {
       <Link href="/wholesale" className="outline">
         Wholesale account
       </Link>
+      <Link href="/account/wishlist" className="outline">
+        Wishlist
+      </Link>
       <Profile name={u.firstName} />
       <Link href="/account/addresses" className="outline">
         Saved addresses

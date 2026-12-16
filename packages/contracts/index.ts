@@ -77,7 +77,13 @@ export type Variant = {
   units: Unit[];
   specs: { name: string; value: string }[];
 };
-export type Product = Category & { description: string; variants: Variant[]; category: string };
+export type Product = Category & {
+  saved: boolean;
+  categorySlug: string;
+  description: string;
+  variants: Variant[];
+  category: string;
+};
 export type Listing = { items: Product[]; page: number; count: number; pages: number };
 export type Stock = {
   id: string;

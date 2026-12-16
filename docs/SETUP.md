@@ -25,7 +25,7 @@ Mutations require application/json, X-Shree: 1 and the exact WEB_ORIGIN. Use 127
 
 ## Local catalogue and browser tests
 
-After migrations run `npm run demo` for six labelled development-only products, including an out-of-stock example. This creates no user, delivery zone or tax rate. Register a separate test shopper from /register and use the operator procedure above only for your own staff test account.
+After schema updates run `npm run generate` and `npm run db:migrate`, then `npm run demo:setup` separately if using the opt-in demo. Migration 0010 adds authenticated saved products at /account/wishlist. After migrations run `npm run demo` for six labelled development-only products, including an out-of-stock example. This creates no user, delivery zone or tax rate. Register a separate test shopper from /register and use the operator procedure above only for your own staff test account.
 
 After a production build, with ports 3000 and 4000 free, `npm run e2e` starts test-only servers and uses installed Chrome. It uses random synthetic accounts, including an operator-granted test admin, in shree_hardware_test only. Screenshots are written to test-results and ignored. CI uses Playwright Chromium if installed. Do not run concurrent suites on the same test database.
 

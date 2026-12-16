@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   Controller,
+  Delete,
   Get,
   Injectable,
   Module,
@@ -96,10 +97,16 @@ export class Catalogue {
       orderBy: { code: 'asc' },
     });
   }
-  async list(params: z.infer<typeof browse>, userId?: string, detail?: string): Promise<Listing> {
+  async list(
+    params: z.infer<typeof browse>,
+    userId?: string,
+    detail?: string,
+    savedOnly = false,
+  ): Promise<Listing> {
     const { page, q } = params;
     const where: Prisma.ProductWhereInput = {
       slug: detail,
+      ...(savedOnly ? { wishlistItems: { some: { userId: id.parse(userId) } } } : {}),
       status: 'ACTIVE',
       categories: { some: { category: { slug: params.category, isActive: true } } },
       variants: {
@@ -127,6 +134,7 @@ export class Catalogue {
             { id: 'asc' },
           ],
           include: {
+            wishlistItems: { where: { userId: userId ?? { in: [] } }, select: { productId: true } },
             categories: { where: { category: { isActive: true } }, include: { category: true } },
             variants: {
               where: active,
@@ -146,6 +154,8 @@ export class Catalogue {
           name: p.name,
           description: p.description ?? '',
           category: p.categories[0].category.name,
+          categorySlug: p.categories[0].category.slug,
+          saved: p.wishlistItems.length > 0,
           variants: p.variants
             .map((v) => ({
               id: v.id,
@@ -164,6 +174,31 @@ export class Catalogue {
       },
       { isolationLevel: 'RepeatableRead' },
     );
+  }
+  async save(userId: string, productId: string, save: boolean) {
+    if (!save) {
+      await this.db.wishlistItem.deleteMany({ where: { userId, productId } });
+      return { saved: false };
+    }
+    await this.db.$transaction(async (tx) => {
+      await tx.product.findFirstOrThrow({
+        where: {
+          id: productId,
+          status: 'ACTIVE',
+          categories: { some: { category: { isActive: true } } },
+          variants: {
+            some: {
+              ...active,
+              isDefault: true,
+              salesUnits: { some: { ...listed, isDefault: true } },
+            },
+          },
+        },
+        select: { id: true },
+      });
+      await tx.wishlistItem.createMany({ data: [{ userId, productId }], skipDuplicates: true });
+    });
+    return { saved: true };
   }
   createCategory(actor: string, input: z.infer<typeof category>) {
     return this.db.$transaction(async (t) => {
@@ -283,6 +318,20 @@ export class Catalogue {
 @Controller()
 class CatalogueController {
   constructor(private service: Catalogue) {}
+  @Get('wishlist') saved(@Req() r: Context, @Query() query: unknown) {
+    const user = member(r);
+    return this.service.list(browse.parse(query), user.id, undefined, true);
+  }
+  @Post('wishlist/:id') add(@Req() r: Context, @Param('id') key: string, @Body() b: unknown) {
+    const user = member(r);
+    z.strictObject({}).parse(b);
+    return this.service.save(user.id, id.parse(key), true);
+  }
+  @Delete('wishlist/:id') remove(@Req() r: Context, @Param('id') key: string, @Body() b: unknown) {
+    const user = member(r);
+    z.strictObject({}).parse(b);
+    return this.service.save(user.id, id.parse(key), false);
+  }
   @Get('categories') categories() {
     return this.service.categories();
   }

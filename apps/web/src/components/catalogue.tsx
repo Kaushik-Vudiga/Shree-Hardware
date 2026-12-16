@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Glyph, Empty } from './shell';
-import type { Listing, Product } from '@shree/contracts';
+import { browse, type Category, type Listing, type Product } from '@shree/contracts';
 import { get } from '../lib/server';
 import { ArrowUpRight } from 'lucide-react';
 export function Cards({ items }: { items: Product[] }) {
@@ -42,7 +42,13 @@ export async function Browse({
   const params = new URLSearchParams();
   for (const k of ['q', 'sort', 'page']) if (query[k]) params.set(k, query[k]!);
   if (category) params.set('category', category);
-  const list = await get<Listing>('products?' + params);
+  if (!category && query.category) params.set('category', query.category);
+  if (!browse.safeParse(Object.fromEntries(params)).success)
+    return <Link href="/search">Reset invalid filters</Link>;
+  const [list, groups] = await Promise.all([
+    get<Listing>('products?' + params),
+    category ? [] : get<Category[]>('categories'),
+  ]);
   const path = category ? '/categories/' + category : '/search';
   function page(n: number) {
     const p = new URLSearchParams(params);
@@ -61,13 +67,26 @@ export async function Browse({
             : category?.replaceAll('-', ' ') || 'All products'}{' '}
           <small>({list.count})</small>
         </h1>
-        <form action={path} className="row">
+        <form action={path} className="filters">
+          {!category && (
+            <label>
+              Category
+              <select name="category" defaultValue={query.category ?? ''}>
+                <option value="">All categories</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.slug}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {query.q && <input type="hidden" name="q" value={query.q} />}
           <select name="sort" aria-label="Sort products" defaultValue={query.sort}>
             <option value="recent">Newest first</option>
             <option value="name">Name A–Z</option>
           </select>
-          <button className="outline">Sort</button>
+          <button className="outline">Apply filters</button>
         </form>
       </div>
       {list.items.length ? (

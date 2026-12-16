@@ -325,6 +325,7 @@ model PasswordReset {
 }
 
 model User {
+  wishlistItems WishlistItem[]
   passwordReset   PasswordReset?
   id              String         @id @default(uuid()) @db.Uuid
   email           String         @unique @db.VarChar(320)
@@ -583,6 +584,7 @@ model Category {
 }
 
 model Product {
+  wishlistItems WishlistItem[]
   id               String        @id @default(uuid()) @db.Uuid
   brandId          String?       @map("brand_id") @db.Uuid
   name             String        @db.VarChar(220)
@@ -1799,4 +1801,15 @@ model InvoiceSequence {
   lastNumber    Int    @map("last_number")
 
   @@map("invoice_sequences")
+}
+
+model WishlistItem {
+ userId String @map("user_id") @db.Uuid
+ productId String @map("product_id") @db.Uuid
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ user User @relation(fields:[userId], references:[id],onDelete:Cascade)
+ product Product @relation(fields:[productId], references:[id],onDelete:Cascade)
+ @@id([userId,productId])
+ @@index([productId])
+ @@map("wishlist_items")
 }

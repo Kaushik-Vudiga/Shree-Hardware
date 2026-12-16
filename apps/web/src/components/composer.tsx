@@ -35,7 +35,9 @@ export function Composer({ addresses, basket }: { addresses: Address[]; basket: 
               ? 'No matching products.'
               : found.pages > 1
                 ? 'First page shown. Narrow your search to find more.'
-                : found.count === 1 ? '1 product found.' : found.count + ' products found.'}
+                : found.count === 1
+                  ? '1 product found.'
+                  : found.count + ' products found.'}
           </p>
         )}
         {found?.items.flatMap((p) =>
