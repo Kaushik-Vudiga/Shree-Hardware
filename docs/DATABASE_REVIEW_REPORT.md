@@ -1,4 +1,5 @@
 # Local database review supplement
+
 Original review preserved. DB01/DB02 executed on Windows with Node 24.19.0 and TS 5.9.3. Local CLI from apps/api used ../../node_modules/.bin/prisma.cmd. Exit 0 for the following steps.
 
 - `prisma -v` reported prisma and @prisma/client 7.10.1. Loaded Prisma config from prisma7.config.ts. The CLI uses MIGRATION_DATABASE_URL only for deployment. There is no fallback to runtime credentials.

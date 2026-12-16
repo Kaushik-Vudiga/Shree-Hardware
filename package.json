@@ -16,7 +16,7 @@
     "db:migrate": "node database/local.mjs migrate",
     "db:restore-test": "node database/local.mjs restore-test",
     "generate": "npm run prisma -w @shree/api -- generate",
-    "integration": "npm run api && node --env-file=.local/db.env --test apps/api/dist/test/*.integration.js",
+    "integration": "npm run api && node --env-file=.local/db.env --import ./database/test-env.mjs --test apps/api/dist/test/*.integration.js",
     "contracts": "tsc -p packages/contracts",
     "dev": "npm run contracts && concurrently -k \"npm run dev -w @shree/api\" \"npm run dev -w @shree/web\"",
     "lint": "eslint apps packages --max-warnings=0",

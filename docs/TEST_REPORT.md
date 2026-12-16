@@ -6,3 +6,5 @@
 - Moved pinned CLI to root tooling. npm update effect --prefer-offline resolved the stale nested lock entry. npm ls effect PASS 3.22.6 overridden, npm audit PASS zero findings.
 
 - DB-V01–06 PASS node database/local.mjs up, docker compose restart postgres, up -d --wait, psql as shree_app confirmed 17.12, 20 permissions, no test connect or schema create. V07–13,20–21 PASS per supplement. V14–16,22 PASS npm run integration (23503,23505,23514,42501). V23 PASS git check-ignore and staged pattern scan. V24 PASS local only. V17–19 NOT RUN. npm test and npm run lint PASS.
+
+- npm run generate and db:migrate PASS identity migration on dev/test. TS2769 fixed with literal Argon2id options. npm run api and node --env-file=.local/db.env --import ./database/test-env.mjs --test apps/api/dist/test/_.integration.js apps/api/dist/test/_.test.js PASS 3/3 including parallel reset replay, expired and revoked cookies, role escalation, CSRF and rate limits. npm run lint PASS.

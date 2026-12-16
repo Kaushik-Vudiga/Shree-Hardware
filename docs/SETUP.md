@@ -16,3 +16,9 @@ npm run dev
 db:up generates ignored .local/db.env (operator URLs), .local/bootstrap (Docker secret) and apps/api/.env (runtime only) on first use. Set $env:PG_PORT before first run if 5432 is busy. Keep these files private with the named volume. No global installation. Do not replace local credentials with remote URLs. If this terminal lacks Docker use $env:Path="$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin;$env:Path". Stop with docker compose --env-file .local/db.env stop. Never delete the volume. Verify /api/v1/ready. DBeaver can use the shree_app development URL from apps/api/.env on 127.0.0.1 with the PostgreSQL driver. Do not share its password.
 
 npm run db:restore-test uses pg_dump on dev, writes a private .local/*.dump and uses pg_restore into a fresh random disposable DB owned by migrator. No overwrite, automatic deletion or production access. Keep dumps local. Monitor docker compose ps, pg_stat_activity, pg_locks, pg_stat_database and disk usage. See DATABASE_REVIEW_REPORT.md.
+
+## Identity
+
+Register a disposable local account. Inspect GET /api/v1/me in that session, verify ID and email, then from the local operator shell run `node database/local.mjs first-admin USER_UUID` once with your own UUID. Confirm ownership before promoting. This revokes existing sessions and records the operator event. Sign in again. No bootstrap password. Never promote another person's account.
+
+Mutations require application/json, X-Shree: 1 and the exact WEB_ORIGIN. Use 127.0.0.1 consistently. Cross-origin access is disabled. Session cookies are Secure, HttpOnly, Lax, valid for 12 hours with 30 minutes idle. Browser support for secure loopback required. API route inventory at /openapi-json. Shared Zod request schemas in packages/contracts. Reset request fails closed until a trusted delivery adapter is installed. Local registration is active with unverified email, for synthetic users only.

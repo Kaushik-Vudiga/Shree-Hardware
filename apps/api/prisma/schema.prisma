@@ -314,17 +314,27 @@ enum InvoiceStatus {
 // IDENTITY AND ACCESS CONTROL MODULE
 // -----------------------------------------------------------------------------
 
+model PasswordReset {
+  userId    String   @id @map("user_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_resets")
+}
+
 model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  email           String     @unique @db.VarChar(320)
-  phone           String?    @unique @db.VarChar(20)
-  passwordHash    String     @map("password_hash") @db.VarChar(255)
-  status          UserStatus @default(PENDING_VERIFICATION)
-  emailVerifiedAt DateTime?  @map("email_verified_at") @db.Timestamptz(3)
-  phoneVerifiedAt DateTime?  @map("phone_verified_at") @db.Timestamptz(3)
-  lastLoginAt     DateTime?  @map("last_login_at") @db.Timestamptz(3)
-  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  passwordReset   PasswordReset?
+  id              String         @id @default(uuid()) @db.Uuid
+  email           String         @unique @db.VarChar(320)
+  phone           String?        @unique @db.VarChar(20)
+  passwordHash    String         @map("password_hash") @db.VarChar(255)
+  status          UserStatus     @default(PENDING_VERIFICATION)
+  emailVerifiedAt DateTime?      @map("email_verified_at") @db.Timestamptz(3)
+  phoneVerifiedAt DateTime?      @map("phone_verified_at") @db.Timestamptz(3)
+  lastLoginAt     DateTime?      @map("last_login_at") @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   userRoles                     UserRole[]
   sessions                      UserSession[]

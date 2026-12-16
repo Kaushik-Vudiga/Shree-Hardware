@@ -5,3 +5,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - ESLint 9 deprecated. Verify lockfile with clean install and rerun dependency audit before release.
 
 - DBeaver UI NOT RUN. Keep local credential files with volume. Restore drill covers counts only. Domain application invariants require additional tests.
+
+- Password delivery, verification, complete OpenAPI schemas and production security review pending. Operator must verify administrator ownership. No permanent admin created.

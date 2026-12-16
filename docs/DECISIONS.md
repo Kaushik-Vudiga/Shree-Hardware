@@ -9,3 +9,5 @@
 - ESLint 9 compatible with Next plugins. Local scripts allow Prisma engines and Argon2, deny Scarf reporting.
 
 - DB01 local-only setup uses explicit table grants and default sequence permissions, no runtime migration access. Restore target generated exclusively.
+
+- Sessions use random token hashes, Argon2id, server permissions per request, no blanket role writes. DB trigger assigns retail. New reset table tracked separately. Same-origin proxy, no CORS.

@@ -15,3 +15,5 @@
 - Gate 1 PASS locally for workspaces, web/api builds, health, lint and types. CI configured, remote run NOT RUN.
 
 - Gate 2 PASS local PostgreSQL foundation. See DATABASE_REVIEW_REPORT.md. Domain concurrency gates pending.
+
+- Gate 3 local FR-04/21 PASS for registration, session guards, logout, reset consumption, service audit and administrator provisioning command. Email delivery BLOCKED.

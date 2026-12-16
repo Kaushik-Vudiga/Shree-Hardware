@@ -8,4 +8,4 @@ GRANT SELECT, INSERT, UPDATE ON users, customer_profiles, user_sessions, product
  categories, product_variants, variant_sales_units, retail_prices, wholesale_price_tiers,
  inventory_levels, carts TO RUNTIME_ROLE;
 GRANT SELECT, INSERT ON product_categories, inventory_transactions, audit_logs TO RUNTIME_ROLE;
-GRANT SELECT, INSERT, UPDATE, DELETE ON cart_items, customer_addresses TO RUNTIME_ROLE;
+GRANT SELECT, INSERT, UPDATE, DELETE ON password_resets, cart_items, customer_addresses TO RUNTIME_ROLE;

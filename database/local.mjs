@@ -133,6 +133,24 @@ if (action === 'up') {
       await c.query(readFileSync('database/grants.sql', 'utf8').replaceAll('RUNTIME_ROLE', user));
     });
   }
+} else if (action === 'first-admin') {
+  const id = process.argv[3];
+  assert.match(id, /^[0-9a-f-]{36}$/);
+  await owner(dev, async (c) => {
+    await c.query('begin');
+    await c.query('lock table user_roles in exclusive mode');
+    const result = await c.query(
+      "insert into user_roles(user_id,role_id) select u.id,r.id from users u,roles r where u.id=$1 and u.status='ACTIVE' and r.name='ADMIN' and not exists(select from user_roles where role_id=r.id)",
+      [id],
+    );
+    assert.equal(result.rowCount, 1, 'Active local user required and no admin may exist');
+    await c.query('update user_sessions set revoked_at=now() where user_id=$1', [id]);
+    await c.query(
+      "insert into audit_logs(id,action,entity_type,entity_id) values(gen_random_uuid(),'operator.first_admin','User',$1)",
+      [id],
+    );
+    await c.query('commit');
+  });
 } else if (action === 'restore-test') {
   const dest = 'shree_restore_' + random().slice(0, 12);
   const run = ['exec', '-T', 'postgres'];

@@ -8,5 +8,5 @@ test('Nest serves liveness', async (t) => {
   const response = await fetch((await app.getUrl()) + '/api/v1/health');
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal((await response.json()).status, 'ok');
+  assert.equal((await response.json()).data.status, 'ok');
 });

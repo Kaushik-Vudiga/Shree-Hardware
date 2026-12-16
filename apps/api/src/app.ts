@@ -2,6 +2,14 @@ import 'reflect-metadata';
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DatabaseModule, Database } from './database.js';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { randomUUID } from 'node:crypto';
+import cookieParser from 'cookie-parser';
+import type { Response, NextFunction } from 'express';
+import { Access, IdentityModule } from './modules/identity.js';
+import { Envelope, Errors, type Context } from './common.js';
 import helmet from 'helmet';
 import type { Health } from '@shree/contracts';
 @Controller()
@@ -19,12 +27,44 @@ class HealthController {
     return { status: 'ok' };
   }
 }
-@Module({ imports: [DatabaseModule], controllers: [HealthController] })
+@Module({
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: Access },
+  ],
+  imports: [DatabaseModule, IdentityModule, ThrottlerModule.forRoot([{ ttl: 60000, limit: 240 }])],
+  controllers: [HealthController],
+})
 class AppModule {}
 export async function bootstrap() {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'], rawBody: true });
   app.use(helmet());
   app.setGlobalPrefix('api/v1');
+  app.use(cookieParser());
+  app.use((req: Context, res: Response, next: NextFunction) => {
+    req.requestId = randomUUID();
+    res.set('X-Request-Id', req.requestId).set('Cache-Control', 'no-store');
+    const start = Date.now();
+    res.on('finish', () => {
+      if (!process.env.NODE_TEST_CONTEXT)
+        console.log(
+          JSON.stringify({
+            requestId: req.requestId,
+            method: req.method,
+            status: res.statusCode,
+            ms: Date.now() - start,
+          }),
+        );
+    });
+    next();
+  });
+  app.useGlobalFilters(new Errors());
+  app.useGlobalInterceptors(new Envelope());
+  const document = SwaggerModule.createDocument(
+    app,
+    new DocumentBuilder().setTitle('Shree Hardware local API').setVersion('1').build(),
+  );
+  SwaggerModule.setup('openapi', app, document, { ui: false });
   app.enableShutdownHooks();
   return app;
 }

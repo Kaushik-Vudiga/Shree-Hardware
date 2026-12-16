@@ -5,3 +5,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next run gate 2 from docs/SETUP.md. API 4000, Next 3000.
 
 - Next gate 3, add hashed reset state separately and exercise server sessions through HTTP.
+
+- Next add catalogue product publication and unit tests, then pricing and ledger.
