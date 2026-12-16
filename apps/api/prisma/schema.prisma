@@ -1345,6 +1345,7 @@ model QuotationRequestItem {
 }
 
 model Quotation {
+calculationHash String? @map("calculation_hash") @db.Char(64)
   id              String          @id @default(uuid()) @db.Uuid
   requestId       String          @map("request_id") @db.Uuid
   createdByUserId String          @map("created_by_user_id") @db.Uuid

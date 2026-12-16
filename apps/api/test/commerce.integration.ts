@@ -1,3 +1,4 @@
+import { Quotes } from '../src/modules/quotes.js';
 import { Checkout } from '../src/modules/checkout.js';
 import { Payments } from '../src/modules/payments.js';
 import { checkBalance } from '../src/modules/inventory.js';
@@ -148,6 +149,57 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   assert.equal((await u.call('cart')).data.subtotal, '11.39');
   assert.equal((await u.call('rfqs', rfq)).status, 201);
   assert.equal((await u.call('rfqs')).data[0].items[0].skuSnapshot, sku);
+  await t.test('staff revision, owner, expiry, concurrent single-use conversion', async (t) => {
+    const zone = randomUUID();
+    await operator.query(
+      "insert into delivery_zones(id,name,delivery_charge,updated_at) values($1,'Synthetic quote',1.11,now())",
+      [zone],
+    );
+    t.after(async () => {
+      await operator.query('delete from delivery_zones where id=$1', [zone]);
+    });
+    await operator.query(
+      "insert into delivery_pin_codes(id,delivery_zone_id,pincode) values(gen_random_uuid(),$1,'999999')",
+      [zone],
+    );
+    const policy = {
+      holdMinutes: 15,
+      deliveryFee: () => '1.11',
+      rates: () => [{ componentType: 'CESS' as const, rate: '1.00' }],
+    };
+    const user = (await u.call('me')).data,
+      staff = (await admin.call('me')).data;
+    const svc = app.get(Quotes);
+    const input = {
+      requestId: (await u.call('rfqs')).data[0].id,
+      addressId: address.data.id,
+      prices: [{ unitId, unitPrice: '0.07' }],
+      validUntil: new Date(Date.now() + 60000),
+      terms: 'Synthetic fixture',
+    };
+    assert.throws(() => svc.issue(user, input, policy));
+    await assert.rejects(svc.issue(staff, { ...input, validUntil: new Date(0) }, policy));
+    const prior = await svc.issue(staff, input, policy);
+    const revised = await svc.issue(staff, { ...input, terms: 'Revised test terms' }, policy);
+    assert.equal(revised.version, 2);
+    await assert.rejects(svc.accept(user.id, prior.id, input.addressId, policy));
+    await assert.rejects(svc.accept(staff.id, revised.id, input.addressId, policy));
+    const accept = () => svc.accept(user.id, revised.id, input.addressId, policy);
+    const [first, replay] = await Promise.all([accept(), accept()]);
+    assert.equal(first, replay);
+    assert.equal(await db.order.count({ where: { quotationId: revised.id } }), 1);
+    assert.equal(
+      (
+        await db.inventoryLevel.findFirstOrThrow({ where: { variantId } })
+      ).reservedQuantity.toFixed(),
+      '5',
+    );
+    await db.stockReservation.updateMany({
+      where: { orderId: first },
+      data: { expiresAt: new Date(0) },
+    });
+    assert(await app.get(Payments).expire(first));
+  });
   assert.equal(
     (await admin.call(endpointReview, { ...decision, decision: 'SUSPENDED' })).status,
     201,

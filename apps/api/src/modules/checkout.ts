@@ -10,7 +10,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { previewInput, id, money, type Preview } from '@shree/contracts';
+import { previewInput, id, money, type Preview, type Address, type Basket } from '@shree/contracts';
 import { Database, type Tx } from '../database.js';
 import { audit, hash, type Context, member } from '../common.js';
 import { D, amount } from './pricing.js';
@@ -40,6 +40,21 @@ export class Checkout {
     const basket = await this.cart.summary(t, cart.id, userId);
     if (!basket.lines.length || !basket.subtotal)
       throw new ConflictException('Review your cart before checkout.');
+    return this.calculateLines(
+      t,
+      cart.id,
+      address,
+      { ...basket, subtotal: basket.subtotal },
+      policy,
+    );
+  }
+  async calculateLines(
+    t: Tx,
+    sourceId: string,
+    address: Address,
+    basket: Basket & { subtotal: string },
+    policy?: SettlementPolicy,
+  ) {
     const delivery = await this.delivery.check(address.pincode, t);
     const stop = (reason: string) => ({
       blocked: reason,
@@ -59,12 +74,24 @@ export class Checkout {
     money.parse(fee);
     const units = await t.variantSalesUnit.findMany({
       where: { id: { in: basket.lines.map((l) => l.unitId) } },
-      include: { variant: { include: { baseUom: true, taxCategory: true } } },
+      include: {
+        sellingUom: true,
+        variant: { include: { product: true, baseUom: true, taxCategory: true } },
+      },
     });
     const charge = taxLines(fee, policy.rates(address, 'DELIVERY'));
     let tax = charge.total;
     const snapshots = basket.lines.map((l) => {
-      const unit = units.find((u) => u.id === l.unitId)!;
+      const unit = units.find((u) => u.id === l.unitId);
+      if (
+        !unit ||
+        !unit.isActive ||
+        unit.variant.status !== 'ACTIVE' ||
+        unit.variant.product.status !== 'ACTIVE' ||
+        !unit.sellingUom.isActive ||
+        !unit.variant.baseUom.isActive
+      )
+        throw new ConflictException('Product no longer available.');
       const variant = unit.variant;
       const code = variant.taxCategory.code;
       const taxes = taxLines(l.total!, policy.rates(address, { code, hsn: variant.hsnCode }));
@@ -92,7 +119,7 @@ export class Checkout {
     const total = amount(new D(basket.subtotal).plus(fee).plus(tax));
     if (new D(total).gte('1000000000000'))
       throw new ConflictException('Order value exceeds storage limits.');
-    const digest = hash(JSON.stringify([cart.id, address, snapshots, charge.lines, fee, total]));
+    const digest = hash(JSON.stringify([sourceId, address, snapshots, charge.lines, fee, total]));
     return {
       blocked: null,
       basket,
@@ -104,7 +131,7 @@ export class Checkout {
       address,
       snapshots,
       chargeLines: charge.lines,
-      cartId: cart.id,
+      cartId: sourceId,
       subtotal: basket.subtotal,
     };
   }
@@ -144,66 +171,7 @@ export class Checkout {
           const data = await this.calculate(t, userId, addressId, policy);
           if (data.blocked !== null || data.digest !== digest)
             throw new ConflictException('Review updated prices, delivery and availability.');
-          const zero = new D(data.total).isZero();
-          const { recipientName, phone, addressLine1, city, state, stateCode, pincode } =
-            data.address;
-          const status = zero ? 'CONFIRMED' : 'PENDING_PAYMENT';
-          const order = await t.order.create({
-            data: {
-              customerId: userId,
-              orderNumber: 'SH-' + randomUUID(),
-              submissionKey,
-              calculationHash: digest,
-              subtotalAmount: data.subtotal,
-              taxableAmount: data.subtotal,
-              taxAmount: data.tax,
-              deliveryAmount: data.fee,
-              grandTotal: data.total,
-              status,
-              paymentStatus: zero ? 'NOT_REQUIRED' : 'PENDING',
-              placedAt: new Date(),
-              addresses: {
-                create: {
-                  type: 'SHIPPING',
-                  recipientName,
-                  phone,
-                  addressLine1,
-                  city,
-                  state,
-                  stateCode,
-                  pincode,
-                },
-              },
-              items: { create: data.snapshots },
-              chargeTaxLines: {
-                create: data.chargeLines.map((l) => ({ ...l, chargeType: 'DELIVERY' })),
-              },
-              statusHistory: { create: { newStatus: status, changedByUserId: userId } },
-            },
-          });
-          if (!Number.isSafeInteger(policy.holdMinutes) || policy.holdMinutes <= 0)
-            throw new ConflictException('Reservation policy required.');
-          await reserve(
-            t,
-            order.id,
-            data.snapshots,
-            new Date(Date.now() + policy.holdMinutes * 60000),
-          );
-          if (zero) {
-            if ((await finishReservation(t, order.id, 'capture')) !== 'COMMITTED')
-              throw new ConflictException('Reservation failed.');
-          } else
-            await t.paymentAttempt.create({
-              data: {
-                orderId: order.id,
-                provider: 'RAZORPAY',
-                amount: data.total,
-                idempotencyKey: order.id,
-              },
-            });
-          await t.cart.update({ where: { id: data.cartId }, data: { status: 'CONVERTED' } });
-          await audit(t, userId, 'order.create', 'Order', order.id);
-          return order.id;
+          return this.commit(t, userId, submissionKey, data, policy);
         },
         { isolationLevel: 'Serializable' },
       )
@@ -216,6 +184,72 @@ export class Checkout {
         if (prior && prior.calculationHash === input.digest) return prior.id;
         throw error;
       });
+  }
+  async commit(
+    t: Tx,
+    userId: string,
+    submissionKey: string,
+    data: Extract<Awaited<ReturnType<Checkout['calculate']>>, { blocked: null }>,
+    policy: SettlementPolicy,
+    quotationId?: string,
+  ) {
+    const digest = data.digest;
+    const zero = new D(data.total).isZero();
+    const { recipientName, phone, addressLine1, city, state, stateCode, pincode } = data.address;
+    const status = zero ? 'CONFIRMED' : 'PENDING_PAYMENT';
+    const order = await t.order.create({
+      data: {
+        customerId: userId,
+        quotationId,
+        orderNumber: 'SH-' + randomUUID(),
+        submissionKey,
+        calculationHash: digest,
+        subtotalAmount: data.subtotal,
+        taxableAmount: data.subtotal,
+        taxAmount: data.tax,
+        deliveryAmount: data.fee,
+        grandTotal: data.total,
+        status,
+        paymentStatus: zero ? 'NOT_REQUIRED' : 'PENDING',
+        placedAt: new Date(),
+        addresses: {
+          create: {
+            type: 'SHIPPING',
+            recipientName,
+            phone,
+            addressLine1,
+            city,
+            state,
+            stateCode,
+            pincode,
+          },
+        },
+        items: { create: data.snapshots },
+        chargeTaxLines: {
+          create: data.chargeLines.map((l) => ({ ...l, chargeType: 'DELIVERY' })),
+        },
+        statusHistory: { create: { newStatus: status, changedByUserId: userId } },
+      },
+    });
+    if (!Number.isSafeInteger(policy.holdMinutes) || policy.holdMinutes <= 0)
+      throw new ConflictException('Reservation policy required.');
+    await reserve(t, order.id, data.snapshots, new Date(Date.now() + policy.holdMinutes * 60000));
+    if (zero) {
+      if ((await finishReservation(t, order.id, 'capture')) !== 'COMMITTED')
+        throw new ConflictException('Reservation failed.');
+    } else
+      await t.paymentAttempt.create({
+        data: {
+          orderId: order.id,
+          provider: 'RAZORPAY',
+          amount: data.total,
+          idempotencyKey: order.id,
+        },
+      });
+    if (!quotationId)
+      await t.cart.update({ where: { id: data.cartId }, data: { status: 'CONVERTED' } });
+    await audit(t, userId, 'order.create', 'Order', order.id);
+    return order.id;
   }
   list(customerId: string) {
     return this.db.order.findMany({

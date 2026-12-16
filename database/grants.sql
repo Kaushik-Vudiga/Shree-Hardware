@@ -9,5 +9,5 @@ GRANT SELECT, INSERT, UPDATE ON wholesale_applications, wholesale_accounts, user
  inventory_levels, carts TO RUNTIME_ROLE;
 GRANT SELECT, INSERT ON quotation_requests, quotation_request_items, product_attributes, attribute_values, variant_attribute_values, product_categories, inventory_transactions, audit_logs TO RUNTIME_ROLE;
 GRANT SELECT, INSERT, UPDATE, DELETE ON password_resets, cart_items, customer_addresses TO RUNTIME_ROLE;
-GRANT SELECT,INSERT,UPDATE ON stock_reservations,orders,payment_attempts,webhook_events TO RUNTIME_ROLE;
-GRANT SELECT,INSERT ON stock_reservation_items,order_items,order_addresses,order_item_tax_lines,order_charge_tax_lines,order_status_history,payment_transactions TO RUNTIME_ROLE;
+GRANT SELECT,INSERT,UPDATE ON quotations,quotation_requests,stock_reservations,orders,payment_attempts,webhook_events TO RUNTIME_ROLE;
+GRANT SELECT,INSERT ON quotation_items,quotation_item_tax_lines,quotation_charge_tax_lines,quotation_status_history,notification_outbox,stock_reservation_items,order_items,order_addresses,order_item_tax_lines,order_charge_tax_lines,order_status_history,payment_transactions TO RUNTIME_ROLE;

@@ -15,3 +15,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next FR-11–15 fail-closed checkout and stock reservation race tests. Complete private verification and formal quote lifecycle separately before enabling real wholesale.
 
 - Next verify clean install and final checks, then address RFQ conversion with owner-aware idempotency.
+
+- Next issue reconciled invoice and test single-location fulfillment under an explicit offline policy.
