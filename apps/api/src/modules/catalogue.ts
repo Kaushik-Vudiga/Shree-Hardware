@@ -1,0 +1,328 @@
+import {
+  Body,
+  NotFoundException,
+  ConflictException,
+  Controller,
+  Get,
+  Injectable,
+  Module,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
+import { z } from 'zod';
+import {
+  browse,
+  category,
+  productInput,
+  slug,
+  id,
+  name,
+  type Listing,
+  type Product,
+  type Unit,
+} from '@shree/contracts';
+import { audit, member, type Context } from '../common.js';
+import { Database, type Tx } from '../database.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { currentPrices, D, entitlement, initialPrice } from './pricing.js';
+import { available, online, openStock } from './inventory.js';
+export function validQuantity(
+  q: InstanceType<typeof D>,
+  unit: Pick<Unit, 'step' | 'minimum' | 'factor'>,
+  precision: number,
+  basePrecision: number,
+) {
+  const base = q.mul(unit.factor);
+  return (
+    q.gt(0) &&
+    q.dp() <= precision &&
+    q.gte(unit.minimum) &&
+    q.minus(unit.minimum).mod(unit.step).eq(0) &&
+    base.gt(0) &&
+    base.lt('1000000000000') &&
+    base.dp() <= basePrecision
+  );
+}
+export function offerInclude(approved: boolean, at: Date) {
+  return { sellingUom: true, ...currentPrices(at, approved) };
+}
+type Offer = Prisma.VariantSalesUnitGetPayload<{ include: ReturnType<typeof offerInclude> }>;
+export function offer(u: Offer, stock: InstanceType<typeof D>): Unit {
+  const price = u.retailPrices[0];
+  return {
+    id: u.id,
+    code: u.sellingUom.code,
+    minimum: u.minimumOrderQuantity.toFixed(),
+    step: u.orderQuantityStep.toFixed(),
+    factor: u.baseUnitsPerSellingUnit.toFixed(),
+    price:
+      price && !price.isTaxInclusive && u.retailPrices.length === 1
+        ? price.unitPrice.toFixed(2)
+        : null,
+    available: stock.gte(
+      new D(u.minimumOrderQuantity.toString()).times(u.baseUnitsPerSellingUnit.toString()),
+    ),
+    tiers: u.wholesaleTiers
+      .filter((t) => !t.isTaxInclusive)
+      .map((t) => ({
+        minimum: t.minimumQuantity.toFixed(),
+        maximum: t.maximumQuantity?.toFixed() ?? null,
+        price: t.unitPrice.toFixed(2),
+      })),
+  };
+}
+const selectCategory = { id: true, name: true, slug: true };
+const active = { status: 'ACTIVE' as const, baseUom: { isActive: true } };
+const listed = { isActive: true, sellingUom: { isActive: true } };
+const orderBy = [{ isDefault: 'desc' as const }, { id: 'asc' as const }];
+@Injectable()
+export class Catalogue {
+  constructor(private db: Database) {}
+  categories() {
+    return this.db.category.findMany({
+      where: { isActive: true },
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+      select: selectCategory,
+      take: 100,
+    });
+  }
+  units() {
+    return this.db.unitOfMeasure.findMany({
+      where: { isActive: true },
+      select: { code: true, dimension: true, decimalPrecision: true },
+      orderBy: { code: 'asc' },
+    });
+  }
+  async list(params: z.infer<typeof browse>, userId?: string, detail?: string): Promise<Listing> {
+    const { page, q } = params;
+    const where: Prisma.ProductWhereInput = {
+      slug: detail,
+      status: 'ACTIVE',
+      categories: { some: { category: { slug: params.category, isActive: true } } },
+      variants: {
+        some: { ...active, isDefault: true, salesUnits: { some: { ...listed, isDefault: true } } },
+      },
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: 'insensitive' } },
+              { variants: { some: { ...active, sku: { contains: q, mode: 'insensitive' } } } },
+            ],
+          }
+        : {}),
+    };
+    return this.db.$transaction(
+      async (tx) => {
+        const approved = await entitlement(tx, userId);
+        const count = await tx.product.count({ where });
+        const rows = await tx.product.findMany({
+          where,
+          take: 12,
+          skip: (page - 1) * 12,
+          orderBy: [
+            params.sort === 'name' ? { name: 'asc' } : { publishedAt: 'desc' },
+            { id: 'asc' },
+          ],
+          include: {
+            categories: { where: { category: { isActive: true } }, include: { category: true } },
+            variants: {
+              where: active,
+              orderBy,
+              include: {
+                baseUom: true,
+                inventoryLevels: { where: { location: online } },
+                salesUnits: { where: listed, orderBy, include: offerInclude(approved, new Date()) },
+                attributeValues: { include: { attributeValue: { include: { attribute: true } } } },
+              },
+            },
+          },
+        });
+        const items: Product[] = rows.map((p) => ({
+          id: p.id,
+          slug: p.slug,
+          name: p.name,
+          description: p.description ?? '',
+          category: p.categories[0].category.name,
+          variants: p.variants
+            .map((v) => ({
+              id: v.id,
+              label: v.variantName ?? v.sku,
+              sku: v.sku,
+              base: v.baseUom.code,
+              specs: v.attributeValues.map((a) => ({
+                name: a.attributeValue.attribute.name,
+                value: a.attributeValue.value,
+              })),
+              units: v.salesUnits.map((u) => offer(u, available(v.inventoryLevels[0]))),
+            }))
+            .filter((v) => v.units.length),
+        }));
+        return { items, count, page, pages: Math.ceil(count / 12) };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+  createCategory(actor: string, input: z.infer<typeof category>) {
+    return this.db.$transaction(async (t) => {
+      if (input.parentId)
+        await t.category.findUniqueOrThrow({ where: { id: input.parentId, isActive: true } });
+      const row = await t.category.create({ data: input, select: selectCategory });
+      await audit(t, actor, 'category.create', 'Category', row.id);
+      return row;
+    });
+  }
+  create(actor: string, p: z.infer<typeof productInput>) {
+    return this.db.$transaction(async (tx) => {
+      await tx.category.findUniqueOrThrow({ where: { id: p.categoryId, isActive: true } });
+      const tax = await tx.taxCategory.findUniqueOrThrow({
+        where: { code: 'DEV_UNCLASSIFIED', isActive: false },
+      });
+      const product = await tx.product.create({
+        data: {
+          name: p.name,
+          slug: p.slug,
+          description: p.description,
+          categories: { create: { categoryId: p.categoryId } },
+        },
+      });
+      for (const [i, v] of p.variants.entries())
+        await this.variant(tx, product.id, tax.id, v, i === 0);
+      await tx.product.update({
+        where: { id: product.id },
+        data: { status: 'ACTIVE', publishedAt: new Date() },
+      });
+      await audit(tx, actor, 'product.publish', 'Product', product.id);
+      return { id: product.id, slug: p.slug };
+    });
+  }
+  private async variant(
+    tx: Tx,
+    productId: string,
+    taxCategoryId: string,
+    input: z.infer<typeof productInput>['variants'][number],
+    isDefault: boolean,
+  ) {
+    const base = await tx.unitOfMeasure.findUniqueOrThrow({
+      where: { code: input.base, isActive: true },
+    });
+    const variant = await tx.productVariant.create({
+      data: {
+        productId,
+        taxCategoryId,
+        sku: input.sku,
+        isDefault,
+        baseUomId: base.id,
+        variantName: input.label,
+      },
+    });
+    if (new Set(input.specs.map((s) => s.name)).size !== input.specs.length)
+      throw new ConflictException('Duplicate specification.');
+    for (const spec of input.specs) {
+      const attr = await tx.productAttribute.upsert({
+        where: { productId_name: { productId, name: spec.name } },
+        create: { productId, name: spec.name },
+        update: {},
+      });
+      const value = await tx.attributeValue.upsert({
+        where: { attributeId_value: { attributeId: attr.id, value: spec.value } },
+        create: { attributeId: attr.id, value: spec.value },
+        update: {},
+      });
+      await tx.variantAttributeValue.create({
+        data: { variantId: variant.id, attributeValueId: value.id },
+      });
+    }
+    for (const [i, u] of input.units.entries()) {
+      const selling = await tx.unitOfMeasure.findUniqueOrThrow({
+        where: { code: u.code, isActive: true },
+      });
+      const factor = new D(u.factor);
+      if (
+        selling.dimension !== base.dimension ||
+        factor.lte(0) ||
+        (selling.id === base.id && !factor.eq(1)) ||
+        new D(u.step).lte(0) ||
+        new D(u.step).dp() > selling.decimalPrecision ||
+        factor.times(u.step).dp() > base.decimalPrecision ||
+        !validQuantity(new D(u.minimum), u, selling.decimalPrecision, base.decimalPrecision)
+      )
+        throw new ConflictException('Incompatible unit, quantity step or conversion.');
+      const unit = await tx.variantSalesUnit.create({
+        data: {
+          variantId: variant.id,
+          sellingUomId: selling.id,
+          baseUnitsPerSellingUnit: u.factor,
+          isDefault: i === 0,
+          minimumOrderQuantity: u.minimum,
+          orderQuantityStep: u.step,
+        },
+      });
+      await initialPrice(tx, unit.id, u.price);
+    }
+    await openStock(tx, variant.id);
+  }
+  edit(
+    actor: string,
+    key: string,
+    input: { name: string; description: string } | { archive: true },
+  ) {
+    return this.db.$transaction(async (tx) => {
+      const archive = 'archive' in input;
+      await tx.product.update({
+        where: { id: key, status: 'ACTIVE' },
+        data: archive ? { status: 'ARCHIVED', archivedAt: new Date() } : input,
+      });
+      await audit(tx, actor, archive ? 'product.archive' : 'product.edit', 'Product', key);
+      return { id: key };
+    });
+  }
+}
+@Controller()
+class CatalogueController {
+  constructor(private service: Catalogue) {}
+  @Get('categories') categories() {
+    return this.service.categories();
+  }
+  @Get('products') list(@Req() req: Context, @Query() query: unknown) {
+    return this.service.list(browse.parse(query), req.actor?.id);
+  }
+  @Get('products/:slug') async detail(@Req() req: Context, @Param('slug') key: string) {
+    const result = await this.service.list(browse.parse({}), req.actor?.id, slug.parse(key));
+    if (!result.items.length) throw new NotFoundException();
+    return result.items[0];
+  }
+  @Get('admin/units') units(@Req() req: Context) {
+    member(req, 'catalog.manage');
+    return this.service.units();
+  }
+  @Post('admin/categories') category(@Req() req: Context, @Body() body: unknown) {
+    return this.service.createCategory(member(req, 'catalog.manage').id, category.parse(body));
+  }
+  @Post('admin/products') publish(@Req() req: Context, @Body() body: unknown) {
+    return this.service.create(
+      member(req, 'catalog.manage', 'pricing.manage').id,
+      productInput.parse(body),
+    );
+  }
+  @Patch('admin/products/:id') edit(
+    @Req() req: Context,
+    @Param('id') key: string,
+    @Body() body: unknown,
+  ) {
+    return this.service.edit(
+      member(req, 'catalog.manage').id,
+      id.parse(key),
+      z
+        .union([
+          z.strictObject({ archive: z.literal(true) }),
+          z.strictObject({ name, description: z.string().max(500) }),
+        ])
+        .parse(body),
+    );
+  }
+}
+@Module({ controllers: [CatalogueController], providers: [Catalogue] })
+export class CatalogueModule {}

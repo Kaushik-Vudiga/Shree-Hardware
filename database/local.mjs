@@ -130,6 +130,7 @@ if (action === 'up') {
     assert.equal(r.status, 0);
     await owner(db, async (c) => {
       await c.query(readFileSync('database/reference_seed.sql', 'utf8'));
+      await c.query(readFileSync('database/local-only.sql', 'utf8'));
       await c.query(readFileSync('database/grants.sql', 'utf8').replaceAll('RUNTIME_ROLE', user));
     });
   }

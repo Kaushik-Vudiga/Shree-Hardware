@@ -7,3 +7,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next gate 3, add hashed reset state separately and exercise server sessions through HTTP.
 
 - Next add catalogue product publication and unit tests, then pricing and ledger.
+
+- Next finish mobile and desktop shopping, account and administration routes against these endpoints and verify in Chromium.

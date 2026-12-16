@@ -4,8 +4,8 @@ GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO RUNTIME_ROLE;
 GRANT SELECT ON roles, permissions, role_permissions, user_roles, units_of_measure,
  inventory_locations, tax_categories, tax_rates, brands, product_images,
  product_attributes, attribute_values, variant_attribute_values, delivery_zones, delivery_pin_codes TO RUNTIME_ROLE;
-GRANT SELECT, INSERT, UPDATE ON users, customer_profiles, user_sessions, products,
+GRANT SELECT, INSERT, UPDATE ON wholesale_applications, wholesale_accounts, users, customer_profiles, user_sessions, products,
  categories, product_variants, variant_sales_units, retail_prices, wholesale_price_tiers,
  inventory_levels, carts TO RUNTIME_ROLE;
-GRANT SELECT, INSERT ON product_categories, inventory_transactions, audit_logs TO RUNTIME_ROLE;
+GRANT SELECT, INSERT ON product_attributes, attribute_values, variant_attribute_values, product_categories, inventory_transactions, audit_logs TO RUNTIME_ROLE;
 GRANT SELECT, INSERT, UPDATE, DELETE ON password_resets, cart_items, customer_addresses TO RUNTIME_ROLE;

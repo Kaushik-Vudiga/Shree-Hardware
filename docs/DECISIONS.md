@@ -11,3 +11,5 @@
 - DB01 local-only setup uses explicit table grants and default sequence permissions, no runtime migration access. Restore target generated exclusively.
 
 - Sessions use random token hashes, Argon2id, server permissions per request, no blanket role writes. DB trigger assigns retail. New reset table tracked separately. Same-origin proxy, no CORS.
+
+- Local-only inactive DEV_UNCLASSIFIED sentinel has no HSN or rate. No tax inference. PostgreSQL GiST exclusions enforce half-open validity and tier bands. Decimal precision 50, INR rounded half up per line to 2 places. Cart locks serialize by owner. Inventory locks by level.

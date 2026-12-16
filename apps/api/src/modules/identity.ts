@@ -20,6 +20,7 @@ import argon2 from 'argon2';
 import { credentials, registration, email, password } from '@shree/contracts';
 import { Database, origin, type Tx } from '../database.js';
 import { audit, cookie, type Context, hash, member, readCookie, token } from '../common.js';
+import { Cart, CartModule } from './cart.js';
 const lifetime = 12 * 3600000;
 const options = { type: argon2.argon2id, memoryCost: 19456, timeCost: 3, parallelism: 1 } as const;
 const dummy = argon2.hash(token(), options);
@@ -90,7 +91,10 @@ export class Access implements CanActivate {
 }
 @Injectable()
 export class Identity {
-  constructor(private db: Database) {}
+  constructor(
+    private db: Database,
+    private cart: Cart,
+  ) {}
   async revoke(t: Tx, req: Context) {
     const raw = readCookie(req);
     if (raw)
@@ -127,6 +131,7 @@ export class Identity {
               where: { id: existing!.id, passwordHash: existing!.passwordHash, status: 'ACTIVE' },
               data: { lastLoginAt: new Date() },
             });
+      await this.cart.merge(tx, user.id, readCookie(req, 'sh_cart'));
       await this.revoke(tx, req);
       await tx.userSession.create({
         data: {
@@ -138,6 +143,7 @@ export class Identity {
       });
       await audit(tx, user.id, register ? 'account.register' : 'account.login', 'User', user.id);
     });
+    res.clearCookie('sh_cart', cookie);
     res.cookie('sh_session', raw, { ...cookie, maxAge: lifetime });
     return { signedIn: true };
   }
@@ -220,6 +226,7 @@ class ProfileController {
 }
 @Module({
   controllers: [AuthController, ProfileController],
+  imports: [CartModule],
   providers: [Identity],
   exports: [Identity],
 })

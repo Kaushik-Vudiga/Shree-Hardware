@@ -7,3 +7,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - DBeaver UI NOT RUN. Keep local credential files with volume. Restore drill covers counts only. Domain application invariants require additional tests.
 
 - Password delivery, verification, complete OpenAPI schemas and production security review pending. Operator must verify administrator ownership. No permanent admin created.
+
+- No Cloudinary credentials or product assets. Catalogue limited to creation, text edits and archive. Promotions, tax calculation and reservations pending. pg emits concurrent query deprecation under Prisma includes. Investigate before moving to pg 9.

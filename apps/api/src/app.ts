@@ -10,6 +10,8 @@ import cookieParser from 'cookie-parser';
 import type { Response, NextFunction } from 'express';
 import { Access, IdentityModule } from './modules/identity.js';
 import { Envelope, Errors, type Context } from './common.js';
+import { CatalogueModule } from './modules/catalogue.js';
+import { InventoryModule } from './modules/inventory.js';
 import helmet from 'helmet';
 import type { Health } from '@shree/contracts';
 @Controller()
@@ -32,7 +34,13 @@ class HealthController {
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: Access },
   ],
-  imports: [DatabaseModule, IdentityModule, ThrottlerModule.forRoot([{ ttl: 60000, limit: 240 }])],
+  imports: [
+    InventoryModule,
+    CatalogueModule,
+    DatabaseModule,
+    IdentityModule,
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 240 }]),
+  ],
   controllers: [HealthController],
 })
 class AppModule {}
