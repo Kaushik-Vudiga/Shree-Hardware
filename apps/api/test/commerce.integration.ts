@@ -4,6 +4,7 @@ import { allocate } from '../src/modules/promotions.js';
 import { Quotes } from '../src/modules/quotes.js';
 import { Invoicing } from '../src/modules/operations.js';
 import { Policies } from '../src/policies.js';
+import { RefundSettlement } from '../src/modules/refunds.js';
 import { Returns } from '../src/modules/returns.js';
 import { Checkout } from '../src/modules/checkout.js';
 import { Payments } from '../src/modules/payments.js';
@@ -461,7 +462,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         });
         await t.test(
           'competing claims, inspection, line and capture caps and refund replay',
-          async () => {
+          async (t) => {
             const returns = app.get(Returns);
             const line = await db.orderItem.findFirstOrThrow({ where: { orderId } });
             const policy = { eligible: () => true, refundable: () => line.lineTotal.toFixed(2) };
@@ -544,6 +545,51 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             assert.equal(
               await db.refund.count({ where: { returnRequestId: row.id, status: 'PENDING' } }),
               1,
+            );
+            await t.test(
+              'uncertain refund remains held and authenticated replay resolves once',
+              async () => {
+                const settlement = app.get(RefundSettlement);
+                const reference = randomUUID();
+                let calls = 0,
+                  match = false;
+                const adapter = {
+                  initiate: async () => {
+                    calls++;
+                    throw Error('Test timeout');
+                  },
+                  lookup: async (input: object) => ({
+                    ...input,
+                    reference,
+                    status: 'SUCCEEDED',
+                    ...(match ? {} : { amount: '9999.00' }),
+                  }),
+                };
+                const reconcile = () => settlement.run(staff, a, adapter);
+                await assert.rejects(settlement.run(restricted, a, adapter));
+                await assert.rejects(reconcile(), /Verify/);
+                await assert.rejects(reconcile(), /Verify/);
+                assert.equal(
+                  (await db.refund.findUniqueOrThrow({ where: { id: a } })).status,
+                  'PROCESSING',
+                );
+                match = true;
+                assert.deepEqual(await Promise.all([reconcile(), reconcile()]), [
+                  'SUCCEEDED',
+                  'SUCCEEDED',
+                ]);
+                assert.equal(calls, 1);
+                assert.equal(
+                  await db.paymentTransaction.count({
+                    where: { paymentAttemptId: attempt.id, transactionType: 'REFUND' },
+                  }),
+                  1,
+                );
+                const finished = (await buyer.call('orders/' + orderId)).data;
+                assert.equal(finished.paymentStatus, 'PARTIALLY_REFUNDED');
+                assert(['RETURNED', 'PARTIALLY_RETURNED'].includes(finished.status));
+                await assert.rejects(request());
+              },
             );
             assert.equal((await balance()).onHandQuantity.toFixed(), '6');
           },

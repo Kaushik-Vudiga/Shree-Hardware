@@ -39,3 +39,5 @@
 - Calendar dates inclusive in Asia/Kolkata based on order creation. Gross includes tax and delivery on paid non-cancelled online INR orders only. Exports contain numeric aggregates and ISO dates. Dashboard labels queue limits. Retain the detected Next-generated workspace instructions.
 
 - Only test policies opt into net retail coupon rules. See PAYMENTS.md for rounding and eligibility.
+
+- A timeout retains the processing hold. Further attempts only reconcile. Authenticated result is an adapter contract. No public status setter or live adapter.

@@ -1,4 +1,5 @@
 import { notify } from './notifications.js';
+import { RefundSettlement } from './refunds.js';
 import { Policies } from '../policies.js';
 import {
   Body,
@@ -46,7 +47,11 @@ export class Returns {
     return this.db.$transaction(async (tx) => {
       await lockOrder(tx, input.orderId);
       const order = await tx.order.findUniqueOrThrow({
-        where: { id: input.orderId, customerId, status: 'DELIVERED' },
+        where: {
+          id: input.orderId,
+          customerId,
+          status: { in: ['DELIVERED', 'PARTIALLY_RETURNED'] },
+        },
         include: { shipments: { where: { status: 'DELIVERED' } } },
       });
       const item = await tx.orderItem.findFirstOrThrow({
@@ -270,5 +275,5 @@ class ReturnController {
     return this.service.stageRefund(actor, id.parse(key), this.policies.requireReturns());
   }
 }
-@Module({ providers: [Returns], controllers: [ReturnController] })
+@Module({ providers: [Returns, RefundSettlement], controllers: [ReturnController] })
 export class ReturnsModule {}

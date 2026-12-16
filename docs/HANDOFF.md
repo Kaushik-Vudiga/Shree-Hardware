@@ -35,3 +35,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next connect checkout submission to policy gate and add concurrency-limited coupon pricing.
 
 - Next complete internal reconciliation of pending refunds with verified results, then final security and recovery checks.
+
+- Next automated accessibility scans and final handoff.

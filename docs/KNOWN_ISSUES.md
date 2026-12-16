@@ -35,3 +35,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - Operational reporting only. No tax ledger or net settlement report. Dashboard lists bounded queues. Admin header still shares storefront space.
 
 - No live checkout or coupon configuration. No campaign editor. Production proof limits must be supplied.
+
+- Definitive failure requires staff review. No automated reissue. No accounting credit note or restock policy.

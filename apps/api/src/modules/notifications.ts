@@ -23,6 +23,8 @@ const templates = {
   'return.REJECTED': 'Your return was declined.',
   'return.RECEIVED': 'Your return was received.',
   'return.INSPECTED': 'Inspection is complete.',
+  'refund.complete': 'The refund has been processed.',
+  'refund.failed': 'The refund failed and requires staff review.',
   'refund.stage': 'Your refund is pending. Funds have not been sent.',
 };
 export async function notify(

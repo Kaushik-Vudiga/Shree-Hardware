@@ -11,4 +11,8 @@ app.get(Policies).settlement = {
   deliveryFee: (_, zone) => zone.fee,
   rates: () => [{ componentType: 'CESS', rate: '1.00' }],
 };
+app.get(Policies).returns = {
+  eligible: () => true,
+  refundable: (line) => (line.orderedBase === line.returnedBase ? line.lineTotal : '0.00'),
+};
 await app.listen(4000, '127.0.0.1');

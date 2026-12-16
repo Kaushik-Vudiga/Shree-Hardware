@@ -37,3 +37,5 @@
 - FR-20/21 role dashboard, dated reports, daily gross table and chart, audited CSV and staff event filters implemented.
 
 - FR-06/11/13 policy-gated cart placement, net pricing and atomic coupon limit, plus configurable proof bytes and simplified admin header.
+
+- FR-18 settlement interface and synthetic replay PASS. Chrome now covers order through receipt, inspection and pending refund.

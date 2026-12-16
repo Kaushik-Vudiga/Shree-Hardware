@@ -36,3 +36,5 @@
 - 14/14 Node PASS including restricted export, dates, zero ranges, shape and audit. Lint, typecheck, Next build and Chrome 2/2 PASS. Report at 320, 390, 768, 1440 with no page overflow. Compared dashboard and reports to desktop boards.
 
 - DB grants PASS. Node 15/15 twice, lint, typecheck, web build, 2/2 Chrome PASS including ₹303.97 cart submission and cancellation. Last coupon race returned 201/409, one redemption, replay same order and reconciled paise.
+
+- First nested refund test hung due to parent test context. Stopped only that process and cleaned its identified synthetic test zone. Fixed nesting. Node 16/16, typecheck, lint, Next build and Chrome 2/2 PASS including synthetic capture and pending ₹302.85 refund. npm run db:restore-test PASS shree_restore_c16ad30c3eb7, npm audit 0.

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { parseEnv } from 'node:util';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
+import { execFileSync } from 'node:child_process';
 import pg from 'pg';
 async function register(page) {
   const email = randomUUID() + '@example.invalid',
@@ -223,8 +224,51 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await expect(shopper.getByText('₹303.97')).toBeVisible();
     await shopper.getByRole('button', { name: 'Place local test order' }).click();
     await expect(shopper.getByRole('heading', { name: 'Order details' })).toBeVisible();
-    await shopper.getByRole('button', { name: 'Cancel unpaid order' }).click();
-    await expect(shopper.getByRole('heading', { name: 'CANCELLED' })).toBeVisible();
+    const orderId = new URL(shopper.url()).pathname.split('/').at(-1);
+    execFileSync(
+      process.execPath,
+      [
+        '--env-file=.local/db.env',
+        '--import',
+        './database/test-env.mjs',
+        'apps/api/dist/test/captured.js',
+        orderId,
+        buyer.email,
+      ],
+      { windowsHide: true, timeout: 15000 },
+    );
+    await page.goto('/admin/orders');
+    const order = page.locator('details').filter({ hasText: code }).first();
+    await order.locator('summary').click();
+    for (const stage of ['processing', 'packed', 'out for delivery', 'delivered']) {
+      if (stage === 'out for delivery')
+        await order.getByLabel('Local courier').fill('Synthetic courier');
+      await order.getByRole('button', { name: 'Mark ' + stage, exact: true }).click();
+    }
+    await expect(order.locator('summary')).toContainText('DELIVERED');
+    await shopper.reload();
+    await shopper.getByText('Request a return').click();
+    await shopper.getByLabel(/Quantity in the base unit/).fill('3');
+    await shopper.getByLabel('Reason for return').fill('Test return ' + code);
+    await shopper.getByRole('button', { name: 'Submit return' }).click();
+    await expect(shopper.getByText(/RT-.*REQUESTED/)).toBeVisible();
+    await page.reload();
+    const request = page.locator('details').filter({ hasText: 'Test return ' + code });
+    await request.locator('summary').click();
+    for (const stage of ['APPROVED', 'RECEIVED', 'INSPECTED']) {
+      await request.getByLabel('Next status').selectOption(stage);
+      if (stage === 'INSPECTED')
+        await request.getByLabel('Physical condition').selectOption('DEFECTIVE');
+      await request.getByLabel('Review notes').fill('Synthetic review');
+      await request.getByRole('button', { name: 'Record decision' }).click();
+      await expect(request.locator('summary')).toContainText(stage);
+    }
+    await request.getByRole('button', { name: 'Stage refund' }).click();
+    await expect(request.locator('summary')).toContainText('REFUND PENDING');
+    await shopper.reload();
+    await shopper.getByText(/RT-.*REFUND PENDING/).click();
+    await expect(shopper.getByText('Refund · ₹302.85 · PENDING')).toBeVisible();
+    await shopper.screenshot({ path: info.outputPath('return.png'), fullPage: true });
   } finally {
     await fixture.query('delete from delivery_zones where id=$1', [zone]);
     await fixture.end();

@@ -81,7 +81,7 @@ export default async function Order({ params }: { params: Promise<{ id: string }
           ))}
         </section>
       </div>
-      {order.status === 'DELIVERED' && (
+      {['DELIVERED', 'PARTIALLY_RETURNED', 'RETURNED'].includes(order.status) && (
         <ReturnPanel
           queue={await get<ReturnQueue>('orders/' + order.id + '/returns')}
           order={order}
