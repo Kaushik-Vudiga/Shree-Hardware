@@ -31,3 +31,5 @@
 - FR-07 proof upload, protected download and approval gate PASS with synthetic fixtures. See PRIVATE_PROOFS.md.
 
 - FR-22 transactional notifications across accounts, wholesale, offers, orders, payment, delivery, returns and pending refunds. Dispatch adapter in modules/notifications.ts.
+
+- FR-15/16 customer tracking includes address snapshot, courier and active hold. Pre-payment cancellation, local expiry sweep and history implemented.

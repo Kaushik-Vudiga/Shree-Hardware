@@ -193,6 +193,13 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await expect(shopper.getByRole('heading', { name: 'Order details' })).toBeVisible();
     await expect(shopper.getByText('₹295.03')).toBeVisible();
     await shopper.screenshot({ path: info.outputPath('order.png'), fullPage: true });
+    await shopper.getByRole('button', { name: 'Cancel unpaid order' }).click();
+    await expect(shopper.getByRole('heading', { name: 'CANCELLED' })).toBeVisible();
+    await shopper.goto('/account/orders');
+    await expect(
+      shopper.getByText('The unpaid order was cancelled and its stock released.'),
+    ).toBeVisible();
+    await shopper.getByRole('button', { name: 'Mark as read' }).first().click();
   } finally {
     await fixture.query('delete from delivery_zones where id=$1', [zone]);
     await fixture.end();

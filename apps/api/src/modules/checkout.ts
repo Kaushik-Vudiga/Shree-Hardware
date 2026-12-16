@@ -253,6 +253,45 @@ export class Checkout {
     await audit(t, userId, 'order.create', 'Order', order.id);
     return order.id;
   }
+  cancel(customerId: string, key: string) {
+    return this.db.$transaction(async (t) => {
+      await t.$queryRaw`SELECT id FROM orders WHERE id=${key}::uuid AND customer_id=${customerId}::uuid FOR UPDATE`;
+      const order = await t.order.findUniqueOrThrow({
+        where: { id: key, customerId },
+        include: { paymentAttempts: true },
+      });
+      if (order.status === 'CANCELLED') return { status: order.status };
+      if (
+        order.status !== 'PENDING_PAYMENT' ||
+        order.paymentStatus !== 'PENDING' ||
+        order.paymentAttempts.length !== 1
+      )
+        throw new ConflictException('Order cannot be cancelled here.');
+      const changed = await t.paymentAttempt.updateMany({
+        where: { orderId: key, status: 'CREATED', providerOrderId: null, providerPaymentId: null },
+        data: { status: 'CANCELLED' },
+      });
+      if (changed.count !== 1 || !(await finishReservation(t, key, 'release')))
+        throw new ConflictException('Payment or reservation needs review.');
+      await t.order.update({
+        where: { id: key },
+        data: {
+          status: 'CANCELLED',
+          statusHistory: {
+            create: {
+              previousStatus: order.status,
+              newStatus: 'CANCELLED',
+              changedByUserId: customerId,
+              note: 'Cancelled before payment initiation',
+            },
+          },
+        },
+      });
+      await notify(t, customerId, 'order.cancel', key, order.orderNumber);
+      await audit(t, customerId, 'order.cancel', 'Order', key);
+      return { status: 'CANCELLED' };
+    });
+  }
   list(customerId: string) {
     return this.db.order.findMany({
       where: { customerId },
@@ -266,6 +305,13 @@ export class Checkout {
       where: { id: key, customerId },
       select: {
         ...summary,
+        paymentAttempts: { select: { status: true } },
+        inventoryReservations: { where: { status: 'ACTIVE' }, select: { expiresAt: true } },
+        addresses: {
+          where: { type: 'SHIPPING' },
+          select: { recipientName: true, addressLine1: true, city: true, pincode: true },
+        },
+        shipments: { select: { carrierName: true, status: true, deliveredAt: true } },
         subtotalAmount: true,
         taxAmount: true,
         deliveryAmount: true,
@@ -294,6 +340,9 @@ class CheckoutController {
   constructor(private checkout: Checkout) {}
   @Post('checkout/preview') preview(@Req() r: Context, @Body() input: unknown) {
     return this.checkout.preview(member(r).id, previewInput.parse(input).addressId);
+  }
+  @Post('orders/:id/cancel') cancel(@Req() r: Context, @Param('id') key: string) {
+    return this.checkout.cancel(member(r).id, id.parse(key));
   }
   @Get('orders') orders(@Req() r: Context) {
     return this.checkout.list(member(r).id);

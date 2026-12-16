@@ -259,6 +259,21 @@ export class Payments {
       return finish('PROCESSED');
     });
   }
+  async sweep() {
+    const rows = await this.db.stockReservation.findMany({
+      where: {
+        status: 'ACTIVE',
+        expiresAt: { lte: new Date() },
+        order: { status: 'PENDING_PAYMENT' },
+      },
+      orderBy: { expiresAt: 'asc' },
+      select: { orderId: true },
+      take: 50,
+    });
+    let expired = 0;
+    for (const row of rows) if (await this.expire(row.orderId)) expired++;
+    return expired;
+  }
   async expire(orderId: string) {
     return this.db.$transaction(async (t) => {
       await t.$queryRaw`SELECT id FROM orders WHERE id=${orderId}::uuid FOR UPDATE`;

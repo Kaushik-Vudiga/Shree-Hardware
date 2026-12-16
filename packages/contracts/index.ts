@@ -207,6 +207,10 @@ export type OrderSummary = {
   createdAt: string;
 };
 export type OrderDetail = OrderSummary & {
+  paymentAttempts: { status: string }[];
+  inventoryReservations: { expiresAt: string }[];
+  addresses: { recipientName: string; addressLine1: string; city: string; pincode: string }[];
+  shipments: { carrierName: string | null; status: string; deliveredAt: string | null }[];
   subtotalAmount: string;
   taxAmount: string;
   deliveryAmount: string;

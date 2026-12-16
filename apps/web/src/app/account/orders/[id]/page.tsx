@@ -1,3 +1,4 @@
+import { CancelOrder } from '../../../../components/order-actions';
 import { redirect } from 'next/navigation';
 import { id, type OrderDetail } from '@shree/contracts';
 import { me, get } from '../../../../lib/server';
@@ -13,7 +14,34 @@ export default async function Order({ params }: { params: Promise<{ id: string }
         <section className="panel stack">
           <small>{order.orderNumber}</small>
           <h2>{order.status.replaceAll('_', ' ')}</h2>
-          <p>Payment · {order.paymentStatus.replaceAll('_', ' ')}</p>
+          <p>
+            Payment ·{' '}
+            {order.status === 'CANCELLED'
+              ? 'Closed unpaid'
+              : order.paymentStatus.replaceAll('_', ' ')}
+          </p>
+          {order.inventoryReservations.map((hold, i) => (
+            <p key={i}>
+              Reserved until{' '}
+              {new Date(hold.expiresAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+            </p>
+          ))}
+          {order.status === 'PENDING_PAYMENT' &&
+            order.paymentAttempts.length === 1 &&
+            order.paymentAttempts[0].status === 'CREATED' && <CancelOrder id={order.id} />}
+          {order.addresses.map((a, i) => (
+            <div key={i}>
+              <b>Deliver to {a.recipientName}</b>
+              <p>
+                {a.addressLine1}, {a.city} {a.pincode}
+              </p>
+            </div>
+          ))}
+          {order.shipments.map((s, i) => (
+            <p key={i}>
+              Local delivery · {s.status.replaceAll('_', ' ')} {s.carrierName}
+            </p>
+          ))}
           {order.items.map((l, i) => (
             <div className="between" key={i}>
               <div>

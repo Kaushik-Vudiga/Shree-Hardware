@@ -30,3 +30,5 @@
 - Prisma validate/generate/migrate 0009 and npm install PASS. Initial test failed when trying a revoked session. Saved proof ID before review. Rerun 11/11 Node and 2/2 Chrome PASS including upload and attachment. Types, lint, web build PASS.
 
 - npm run db:migrate, API compile, Node tests 12/12 and lint PASS. Concurrent delivery claim, failure redaction, retry, backoff, processed replay and read ownership covered.
+
+- 13/13 Node PASS with duplicate cancellation, ownership, paid denial, exact release and expiry sweep. Lint, typecheck, web build and 2/2 Chrome PASS with quote order cancellation and visible notification.

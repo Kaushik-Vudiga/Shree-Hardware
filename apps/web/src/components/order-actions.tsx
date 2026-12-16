@@ -30,3 +30,13 @@ export function Advance({ order: o }: { order: QueueOrder }) {
     </Form>
   );
 }
+export function CancelOrder({ id }: { id: string }) {
+  return (
+    <Form
+      label="Cancel unpaid order"
+      secondary
+      confirm="Cancel this order and release all reserved items?"
+      run={() => send('orders/' + id + '/cancel')}
+    />
+  );
+}

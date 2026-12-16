@@ -542,9 +542,30 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         'REQUIRES_REVIEW',
       );
       const expired = await again();
-      assert.equal(await payments.expire(expired), true);
+      assert((await payments.sweep()) >= 1);
       assert.equal(await payments.expire(expired), false);
       assert.equal((await balance()).onHandQuantity.toFixed(), '36');
+      await t.test('unpaid order cancellation releases exactly once', async () => {
+        const key = await again();
+        await db.stockReservation.updateMany({
+          where: { orderId: key },
+          data: { expiresAt: new Date(Date.now() + 60000) },
+        });
+        const route = 'orders/' + key + '/cancel';
+        assert.equal((await (buyer === u ? admin : u).call(route, {})).status, 404);
+        assert.equal((await buyer.call('orders/' + orderId + '/cancel', {})).status, 409);
+        const runs = await Promise.all([buyer.call(route, {}), buyer.call(route, {})]);
+        assert(runs.every((r) => r.data.status === 'CANCELLED'));
+        assert.equal(
+          await db.stockReservation.count({ where: { orderId: key, status: 'RELEASED' } }),
+          1,
+        );
+        assert.equal(
+          await db.auditLog.count({ where: { action: 'order.cancel', entityId: key } }),
+          1,
+        );
+        assert.equal((await balance()).reservedQuantity.toFixed(), '0');
+      });
       const freeSlug = randomUUID();
       const zeroItem = {
         ...item,

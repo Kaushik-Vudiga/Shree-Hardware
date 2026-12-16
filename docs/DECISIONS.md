@@ -33,3 +33,5 @@
 - No public document routing. Encrypted DB payload, metadata-free PNG only. Both wholesale permissions and independent reviewer required.
 
 - Keep immediate in-app messages and minimal outbound references in one transaction. Lease outbound events before adapter I/O and reuse a stable key.
+
+- Only the original customer can cancel before payment initiation. The conditional payment claim competes with cancellation. main.ts polls 50 due holds every 30 seconds.

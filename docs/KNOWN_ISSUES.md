@@ -29,3 +29,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - Real uploads BLOCKED by policy, key management and retention. Test-only key has process lifetime.
 
 - No external provider configured or scheduled. Prior quote-only outbox payloads lack notice IDs. Do not replay these as new external events.
+
+- No paid cancellation or delivery proof policy. Order payment enum lacks CANCELLED so inspect order and attempt together. Sweep method tested directly, timer cadence NOT RUN.

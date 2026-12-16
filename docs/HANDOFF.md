@@ -29,3 +29,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next order cancellation, expiry and transactional alerts.
 
 - Next customer cancellation and expiry processing, then report filters.
+
+- Next dated reports, safe CSV, audit and role dashboard.
