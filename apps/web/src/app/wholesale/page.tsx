@@ -1,3 +1,4 @@
+import { ProofUpload } from '../../components/proofs';
 import Link from 'next/link';
 import { get, me } from '../../lib/server';
 import { ApplicationForm, QuoteRequest } from '../../components/customer';
@@ -24,10 +25,11 @@ export default async function Wholesale() {
         )}
         {!active && (
           <p>
-            Quantity pricing requires approval. This local workflow accepts test details only.
-            Document upload is disabled pending the verification policy.
+            Quantity pricing requires approval. This local workflow accepts test details only. Never
+            upload real documents.
           </p>
         )}
+        {application && <ProofUpload app={application} />}
         {active && (
           <>
             <p>

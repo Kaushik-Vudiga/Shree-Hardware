@@ -138,6 +138,8 @@ export const tiers = z.strictObject({
     .max(12),
 });
 export type Application = {
+  proofEnabled?: boolean;
+  documents: { id: string; documentType: string }[];
   id: string;
   businessName: string;
   businessType: string;

@@ -21,6 +21,7 @@ import { validQuantity } from './catalogue.js';
 import { D, entitlement, replaceTiers } from './pricing.js';
 const fields = {
   id: true,
+  documents: { select: { id: true, documentType: true } },
   businessName: true,
   businessType: true,
   status: true,
@@ -35,13 +36,17 @@ async function revoke(tx: Tx, userId: string) {
 }
 @Injectable()
 class Wholesale {
-  constructor(private db: Database) {}
-  current(userId: string) {
-    return this.db.wholesaleApplication.findFirst({
+  constructor(
+    private db: Database,
+    private policies: Policies,
+  ) {}
+  async current(userId: string) {
+    const app = await this.db.wholesaleApplication.findFirst({
       where: { userId },
       orderBy: { submittedAt: 'desc' },
       select: fields,
     });
+    return app ? { ...app, proofEnabled: !!this.policies.proofKey } : null;
   }
   queue() {
     return this.db.wholesaleApplication.findMany({
@@ -81,6 +86,23 @@ class Wholesale {
       const app = await tx.wholesaleApplication.findUniqueOrThrow({ where: { id: key } });
       if (actor === app.userId) throw new ForbiddenException('Independent review required.');
       await tx.$queryRaw`SELECT id FROM users WHERE id=${app.userId}::uuid FOR UPDATE`;
+      if (input.decision === 'APPROVED' && this.policies.proofKey) {
+        await tx.$queryRaw`SELECT id FROM wholesale_applications WHERE id=${key}::uuid FOR UPDATE`;
+        const proof = await tx.wholesaleDocument.findFirst({
+          where: {
+            applicationId: key,
+            documentType: 'BUSINESS_REGISTRATION',
+            sealedContent: { not: null },
+          },
+        });
+        if (
+          !proof ||
+          !(await tx.auditLog.findFirst({
+            where: { action: 'proof.review', entityId: proof.id, actorUserId: actor },
+          }))
+        )
+          throw new ConflictException('Review registration proof first.');
+      }
       const now = new Date();
       if (input.decision === 'SUSPENDED') {
         const result = await tx.wholesaleAccount.updateMany({

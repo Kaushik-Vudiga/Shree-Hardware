@@ -1,3 +1,4 @@
+import { ReviewProof } from '../../../components/proofs';
 import { get, me } from '../../../lib/server';
 import type { Application, RFQ } from '@shree/contracts';
 import { Decision } from '../../../components/customer';
@@ -10,7 +11,7 @@ export default async function Wholesale() {
   return (
     <div className="stack">
       <h1>Wholesale review</h1>
-      <p>Local testing only. Verification document storage is disabled.</p>
+      <p>Local testing only. Only use synthetic applications and documents.</p>
       {list?.length === 0 && <p>No active applications or accounts.</p>}
       {list?.map((a) => (
         <details key={a.id} className="panel">
@@ -20,6 +21,9 @@ export default async function Wholesale() {
           <p>
             {a.businessType} · {a.city}
           </p>
+          {user?.permissions.includes('wholesale.approve') &&
+            a.status === 'SUBMITTED' &&
+            a.documents.map((d) => <ReviewProof key={d.id} doc={d.id} />)}
           {user?.permissions.includes('wholesale.approve') && <Decision application={a} />}
         </details>
       ))}

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { parseEnv } from 'node:util';
 import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 import pg from 'pg';
 async function register(page) {
   const email = randomUUID() + '@example.invalid',
@@ -124,9 +125,23 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   shopper.on('dialog', (dialog) => dialog.accept());
   await shopper.getByRole('button', { name: 'Submit application' }).click();
   await expect(shopper.getByText(/Account status.*SUBMITTED/)).toBeVisible();
+  const buffer = await sharp({
+    create: { width: 40, height: 40, channels: 3, background: '#121212' },
+  })
+    .png()
+    .toBuffer();
+  await shopper
+    .getByLabel(/Synthetic registration proof/)
+    .setInputFiles({ name: 'fixture.png', mimeType: 'image/png', buffer });
+  await shopper.getByRole('checkbox').check();
+  await shopper.getByRole('button', { name: 'Upload proof' }).click();
+  await expect(shopper.getByText('Registration proof received for review.')).toBeVisible();
   await page.goto('/admin/wholesale');
   await page.getByText(code + ' · SUBMITTED', { exact: true }).click();
   const application = page.locator('details').filter({ hasText: code });
+  const download = page.waitForEvent('download');
+  await application.getByRole('button', { name: 'Download registration proof' }).click();
+  expect((await download).suggestedFilename()).toBe('registration.png');
   await application.getByLabel('Decision').selectOption('APPROVED');
   await application.getByLabel('Reason').fill('Synthetic only');
   page.on('dialog', (dialog) => dialog.accept());

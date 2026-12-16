@@ -35,3 +35,5 @@
 - FR-18 connected account and staff return panels, authenticated lists, review and pending holds.
 
 - FR-09 customer and staff quotations connected through revision, review, withdrawal, decline, conversion and order history. Migration 0008 adds nullable destination.
+
+- FR-07 proof upload, protected download and approval gate PASS with synthetic fixtures. See PRIVATE_PROOFS.md.

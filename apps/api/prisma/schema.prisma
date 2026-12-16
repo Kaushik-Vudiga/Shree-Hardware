@@ -507,6 +507,7 @@ model WholesaleApplication {
 }
 
 model WholesaleDocument {
+  sealedContent Bytes?                @map("sealed_content")
   id            String                @id @default(uuid()) @db.Uuid
   applicationId String                @map("application_id") @db.Uuid
   documentType  WholesaleDocumentType @map("document_type")

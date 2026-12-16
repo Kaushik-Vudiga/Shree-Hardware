@@ -26,3 +26,5 @@
 - HTTP ownership, 403, 503 without rules, 400 on client amount and refund replay PASS in 10/10 Node suite. Lint and typecheck PASS. Browser return path NOT RUN.
 
 - Prisma validate, generate and migrate PASS on both local DBs. Node 10/10 PASS with preview tamper, stale issue, wrong owner, withdrawal, decline and replay. Lint, types, build PASS. Chrome 2/2 PASS twice including ₹295.03 offer conversion under synthetic rules. Compared offer, builder and order screenshots to boards, fixed bottom bar overlap and reran.
+
+- Prisma validate/generate/migrate 0009 and npm install PASS. Initial test failed when trying a revoked session. Saved proof ID before review. Rerun 11/11 Node and 2/2 Chrome PASS including upload and attachment. Types, lint, web build PASS.

@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { Quotes } from '../src/modules/quotes.js';
 import { Invoicing } from '../src/modules/operations.js';
 import { Policies } from '../src/policies.js';
@@ -128,6 +129,49 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   const endpointReview = 'admin/wholesale/' + pending.data.id,
     decision = { decision: 'APPROVED', reason: 'Test only' };
   assert.equal((await u.call(endpointReview, decision)).status, 403);
+  await t.test('encrypted proof, review gate, privilege, tamper and duplicate denial', async () => {
+    const path = 'wholesale/' + pending.data.id + '/proof';
+    const png = await sharp({
+      create: { width: 10, height: 10, channels: 3, background: '#121212' },
+    })
+      .png()
+      .toBuffer();
+    const body = { content: png.toString('base64'), consent: true };
+    assert.equal((await u.call(path, body)).status, 503);
+    const key = randomBytes(32);
+    app.get(Policies).proofKey = key;
+    assert.equal((await admin.call(path, body)).status, 404);
+    assert.equal((await u.call(path, { ...body, consent: false })).status, 400);
+    assert.equal(
+      (await u.call(path, { ...body, content: randomBytes(48).toString('base64') })).status,
+      400,
+    );
+    const uploaded = await u.call(path, body);
+    assert.equal(uploaded.status, 201);
+    assert.equal((await u.call(path, body)).status, 409);
+    const proof = await db.wholesaleDocument.findUniqueOrThrow({ where: { id: uploaded.data.id } });
+    assert(!Buffer.from(proof.sealedContent!).includes(png));
+    const route = 'admin/proofs/' + proof.id;
+    assert.equal((await u.call(route, {})).status, 403);
+    assert.equal((await admin.call(endpointReview, decision)).status, 409);
+    app.get(Policies).proofKey = randomBytes(32);
+    assert.equal((await admin.call(route, {})).status, 409);
+    app.get(Policies).proofKey = key;
+    const file = await fetch(base + '/api/v1/' + route, {
+      method: 'POST',
+      headers: {
+        cookie: admin.cookie(),
+        origin: 'http://127.0.0.1:3000',
+        'x-shree': '1',
+        'content-type': 'application/json',
+      },
+      body: '{}',
+    });
+    assert.equal(file.status, 200);
+    assert.equal(file.headers.get('cache-control'), 'no-store');
+    assert.match(file.headers.get('content-disposition')!, /^attachment/);
+    assert.equal((await sharp(Buffer.from(await file.arrayBuffer())).metadata()).width, 10);
+  });
   const bands = [
     { minimum: '4', price: '0.09' },
     { minimum: '5', price: '0.08' },
@@ -141,10 +185,12 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   assert.deepEqual(await readTiers(), []);
   const rfq = { addressId: address.data.id, lines: [{ unitId, quantity: '5' }], notes: 'Test RFQ' };
   assert.equal((await u.call('rfqs', rfq)).status, 403);
+  const proofId = (await u.call('wholesale')).data.documents[0].id;
   const reviews = await Promise.all([
     admin.call(endpointReview, decision),
     admin.call(endpointReview, decision),
   ]);
+  assert.equal((await admin.call('admin/proofs/' + proofId, {})).status, 404);
   assert.deepEqual(reviews.map((x) => x.status).sort(), [201, 409]);
   assert.equal((await u.call('me')).status, 401);
   await u.call('auth/login', { email, password });

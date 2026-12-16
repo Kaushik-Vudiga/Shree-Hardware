@@ -29,3 +29,5 @@
 - Server policy injection only. Read, review and refund permissions are separate.
 
 - Tie RFQ to an owned address. Bind send to server totals, version and terms. Browser policy installed solely in test/browser.ts.
+
+- No public document routing. Encrypted DB payload, metadata-free PNG only. Both wholesale permissions and independent reviewer required.

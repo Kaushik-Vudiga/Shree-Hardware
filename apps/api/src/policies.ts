@@ -6,6 +6,7 @@ import type { ReturnPolicy } from './modules/returns.js';
 @Injectable()
 export class Policies {
   settlement?: SettlementPolicy;
+  proofKey?: Buffer;
   returns?: ReturnPolicy;
   requireSettlement() {
     if (!this.settlement)

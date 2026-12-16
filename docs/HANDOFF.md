@@ -25,3 +25,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Bind quote terms to verified delivery address and expose versions and decisions.
 
 - Next protect wholesale document intake and review.
+
+- Next order cancellation, expiry and transactional alerts.
