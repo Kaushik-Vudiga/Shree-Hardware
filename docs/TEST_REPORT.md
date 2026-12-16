@@ -80,3 +80,8 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 ## Phase 3 · FR-06/11/19
 
 - PASS CI e63215b (49879215591), db:migrate and demo:setup for scoped grants, 20/20 compiled tests including immediate and scheduled periods, write conflicts, gate checks, coupon drafts, stale edit refusal, pause and concurrent last redemption. PASS Next production build and Chrome 2/2 with staff price change, draft creation, disabled activation and 11 selected axe scans. Lint initially rejected reading the clock in render. Moved the timestamp to the API response. PASS npm run lint and npm run typecheck after correction.
+
+## Phase 3 · orders, inventory and staff alerts
+
+- PASS GitHub Actions at 5afd805 (49880035987). Initial Prisma union type mismatch fixed by sharing query shape. First inventory test used an anonymous client and expected 403. Split into 401 guest and 403 customer assertions. PASS 22/22 compiled tests covering stock counts, threshold precision, order search, ownership, staff-only inbox and mark-read. Lint passed.
+- PASS npm run typecheck, Next production build and npm run e2e 2/2. Chrome exercised threshold updates, stock alerts, customer and admin order filters, staff notice visibility and 12 selected axe screens.

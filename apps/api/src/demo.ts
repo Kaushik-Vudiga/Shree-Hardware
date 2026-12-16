@@ -16,14 +16,14 @@ import type { Response } from 'express';
 import { id } from '@shree/contracts';
 import { z } from 'zod';
 import { bootstrap, AppModule } from './app.js';
-import { Database, simulation, type Tx } from './database.js';
+import { Database, simulation } from './database.js';
 import { audit, member, type Context } from './common.js';
 import { Policies } from './policies.js';
 import { finishReservation } from './modules/inventory.js';
 import { Payments } from './modules/payments.js';
 import { RefundSettlement, type RefundLookup } from './modules/refunds.js';
 import { Invoicing, lockOrder } from './modules/operations.js';
-import { notify } from './modules/notifications.js';
+import { alertOperators, notify } from './modules/notifications.js';
 import { D } from './modules/pricing.js';
 if (
   !simulation ||
@@ -36,13 +36,6 @@ const reference = (key: string) => 'demo_refund_' + key;
 const adapter: RefundLookup = {
   lookup: async (input) => ({ ...input, reference: reference(input.key), status: 'SUCCEEDED' }),
 };
-async function alertStaff(t: Tx, key: string, subject: string) {
-  const users = await t.user.findMany({
-    where: { status: 'ACTIVE', userRoles: { some: { role: { name: 'ADMIN' } } } },
-    select: { id: true },
-  });
-  for (const user of users) await notify(t, user.id, 'demo.review', key, subject);
-}
 @Controller('demo')
 class Simulation {
   constructor(
@@ -118,7 +111,7 @@ class Simulation {
         });
         if (scenario === 'uncertain') {
           await notify(t, actor.id, 'demo.uncertain', key, row.order.orderNumber);
-          await alertStaff(t, key, row.order.orderNumber);
+          await alertOperators(t, 'demo.review', row.order.orderNumber);
           return null;
         }
       }

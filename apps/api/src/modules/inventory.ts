@@ -11,7 +11,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { adjust, id, type Stock } from '@shree/contracts';
+import { qty, adjust, id, type Stock, type StockAlerts } from '@shree/contracts';
 import { audit, member, type Context } from '../common.js';
 import { Database, type Tx } from '../database.js';
 import { D } from './pricing.js';
@@ -52,6 +52,59 @@ export class Inventory {
       reserved: l.reservedQuantity.toFixed(),
       available: available(l).toFixed(),
     }));
+  }
+  async alerts(page: number): Promise<StockAlerts> {
+    return this.db.$transaction(
+      async (tx) => {
+        const location = await tx.inventoryLocation.findFirstOrThrow({
+          where: online,
+          select: { id: true },
+        });
+        const [counts] = await tx.$queryRaw<{ low: number; out: number }[]>`
+     SELECT count(*) FILTER (WHERE on_hand_quantity > reserved_quantity AND on_hand_quantity - reserved_quantity <= reorder_level)::int AS low,
+     count(*) FILTER (WHERE on_hand_quantity <= reserved_quantity)::int AS out
+     FROM inventory_levels WHERE location_id=${location.id}::uuid`;
+        const keys = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM inventory_levels WHERE location_id=${location.id}::uuid
+      AND on_hand_quantity-reserved_quantity<=reorder_level
+      ORDER BY on_hand_quantity-reserved_quantity,id LIMIT 21 OFFSET ${(page - 1) * 20}`;
+        const rows = await tx.inventoryLevel.findMany({
+          where: { id: { in: keys.map((k) => k.id) } },
+          include: { variant: { include: { baseUom: true, product: true } } },
+        });
+        const items = keys.slice(0, 20).map((k) => {
+          const row = rows.find((r) => r.id === k.id)!;
+          return {
+            id: row.variantId,
+            name: row.variant.product.name,
+            sku: row.variant.sku,
+            base: row.variant.baseUom.code,
+            onHand: row.onHandQuantity.toFixed(),
+            reserved: row.reservedQuantity.toFixed(),
+            available: available(row).toFixed(),
+            reorder: row.reorderLevel.toFixed(),
+          };
+        });
+        return { ...counts, more: keys.length > 20, items };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+  async threshold(actor: string, variantId: string, raw: string) {
+    return this.db.$transaction(async (tx) => {
+      const level = await tx.inventoryLevel.findFirstOrThrow({
+        where: { variantId, location: online },
+        include: { variant: { include: { baseUom: true } } },
+      });
+      if (new D(raw).dp() > level.variant.baseUom.decimalPrecision)
+        throw new ConflictException('Check base unit precision.');
+      await tx.inventoryLevel.update({
+        where: { id: level.id, reorderLevel: level.reorderLevel },
+        data: { reorderLevel: raw },
+      });
+      await audit(tx, actor, 'inventory.reorder', 'InventoryLevel', level.id);
+      return { updated: true };
+    });
   }
   history(variantId: string) {
     return this.db.inventoryTransaction.findMany({
@@ -129,6 +182,23 @@ class InventoryController {
   @Get() list(@Req() req: Context, @Query('page') page: unknown) {
     member(req, 'inventory.read');
     return this.service.list(z.coerce.number().int().min(1).max(5000).default(1).parse(page));
+  }
+  @Get('alerts') alerts(@Req() req: Context, @Query() q: unknown) {
+    member(req, 'inventory.read');
+    return this.service.alerts(
+      z.strictObject({ page: z.coerce.number().int().min(1).max(10000).default(1) }).parse(q).page,
+    );
+  }
+  @Post(':id/reorder') reorder(
+    @Req() req: Context,
+    @Param('id') key: string,
+    @Body() input: unknown,
+  ) {
+    return this.service.threshold(
+      member(req, 'inventory.read', 'inventory.adjust').id,
+      id.parse(key),
+      z.strictObject({ level: qty }).parse(input).level,
+    );
   }
   @Get(':id') history(@Req() req: Context, @Param('id') key: string) {
     member(req, 'inventory.read');

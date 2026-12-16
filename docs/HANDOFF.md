@@ -19,4 +19,4 @@ For local development use `npm run demo` once if desired, then `npm run dev`. Op
 
 ## Next task
 
-FR-10/14/20. Add server-filtered order history for customers and staff with bounded pages and cross-account tests. Show low and out of stock against each recorded reorder level, using available stock after holds. Then continue the remaining gates in TASKS.md.
+FR-20 customer directory. Require customers.manage, keep list fields minimal and audit detail reads. Gate recent orders separately with orders.read and wholesale information with wholesale.read. Keep external reset delivery disabled. Continue remaining gate 5 in TASKS.md.

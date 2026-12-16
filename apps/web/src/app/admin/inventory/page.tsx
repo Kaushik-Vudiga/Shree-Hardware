@@ -1,5 +1,6 @@
 import { get, me } from '../../../lib/server';
 import { id, type Stock } from '@shree/contracts';
+import { Reorder } from '../../../components/reorder';
 import { Adjustment } from '../../../components/admin';
 import Link from 'next/link';
 export default async function Inventory({
@@ -15,6 +16,8 @@ export default async function Inventory({
     ? await get<
         {
           id: string;
+          transactionType: string;
+          reservedAfter: string;
           onHandDelta: string;
           onHandAfter: string;
           reason: string;
@@ -24,7 +27,12 @@ export default async function Inventory({
     : [];
   return (
     <div className="stack">
-      <h1>Inventory</h1>
+      <div className="between">
+        <h1>Inventory</h1>
+        <Link className="outline" href="/admin/inventory/alerts">
+          Stock alerts
+        </Link>
+      </div>
       {!stock.length && <p>No stock records on this page.</p>}
       {stock.map((s) => (
         <section key={s.id} className="panel stack">
@@ -39,7 +47,12 @@ export default async function Inventory({
           <p>
             On hand {s.onHand} · Reserved {s.reserved}
           </p>
-          {u.permissions.includes('inventory.adjust') && <Adjustment item={s} />}
+          {u.permissions.includes('inventory.adjust') && (
+            <>
+              <Adjustment item={s} />
+              <Reorder item={s} />
+            </>
+          )}
           <Link className="gold" href={'?page=' + Number(page) + '&item=' + s.id}>
             Movement history
           </Link>
@@ -47,7 +60,8 @@ export default async function Inventory({
             (movements.length ? (
               movements.map((m) => (
                 <p key={m.id}>
-                  {m.createdAt.slice(0, 10)} · Change {m.onHandDelta} → {m.onHandAfter} · {m.reason}
+                  {m.createdAt.slice(0, 10)} · {m.transactionType.replaceAll('_', ' ')} · Change{' '}
+                  {m.onHandDelta} → {m.onHandAfter} · Reserved {m.reservedAfter} · {m.reason}
                 </p>
               ))
             ) : (

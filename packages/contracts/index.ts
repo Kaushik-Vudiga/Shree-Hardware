@@ -356,3 +356,26 @@ export type CouponRow = Omit<
   updatedAt: string;
   coupon: { code: string; _count: { redemptions: number } };
 };
+
+export const orderFilters = z.strictObject({
+  q: z.string().trim().max(80).default(''),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  status: z
+    .enum([
+      'ALL',
+      'PENDING_PAYMENT',
+      'CONFIRMED',
+      'PROCESSING',
+      'PACKED',
+      'PARTIALLY_DISPATCHED',
+      'OUT_FOR_DELIVERY',
+      'DELIVERED',
+      'CANCELLED',
+      'PARTIALLY_RETURNED',
+      'RETURNED',
+    ])
+    .default('ALL'),
+});
+export type OrderFilters = z.infer<typeof orderFilters>;
+export type PageSlice<T> = { items: T[]; more: boolean };
+export type StockAlerts = PageSlice<Stock & { reorder: string }> & { low: number; out: number };

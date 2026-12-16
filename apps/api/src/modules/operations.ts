@@ -1,4 +1,5 @@
-import { notify } from './notifications.js';
+import { historyQuery, slice } from './order-history.js';
+import { staffEvents, notify } from './notifications.js';
 import {
   Body,
   ConflictException,
@@ -7,6 +8,7 @@ import {
   Get,
   Injectable,
   Module,
+  Query,
   Param,
   Post,
   Req,
@@ -36,10 +38,10 @@ const transition = z.strictObject({
 @Injectable()
 export class Operations {
   constructor(private db: Database) {}
-  async queue() {
+  async queue(query?: unknown) {
     return this.db.order.findMany({
-      take: 50,
-      orderBy: { createdAt: 'desc' },
+      ...historyQuery(query ?? {}),
+      take: query === undefined ? 50 : 21,
       select: {
         id: true,
         orderNumber: true,
@@ -269,6 +271,10 @@ class OperationsController {
     private service: Operations,
     private db: Database,
   ) {}
+  @Get('admin/order-history') async history(@Req() r: Context, @Query() q: unknown) {
+    member(r, 'orders.read');
+    return slice(await this.service.queue(q));
+  }
   @Get('admin/orders') queue(@Req() r: Context) {
     member(r, 'orders.read');
     return this.service.queue();
@@ -280,17 +286,69 @@ class OperationsController {
   ) {
     return this.service.advance(member(r, 'orders.manage', 'delivery.manage'), id.parse(key), body);
   }
+  @Get('admin/notifications') async staffInbox(@Req() r: Context, @Query() q: unknown) {
+    const actor = member(r);
+    const keys = Object.entries(staffEvents)
+      .filter(([, entry]) => actor.permissions.includes(entry.permission))
+      .map(([k]) => k);
+    if (!keys.length) throw new ForbiddenException('Operational access required.');
+    const { page, view } = z
+      .strictObject({
+        page: z.coerce.number().int().min(1).max(10000).default(1),
+        view: z.enum(['ALL', 'UNREAD', 'READ']).default('ALL'),
+      })
+      .parse(q);
+    const rows = await this.db.notification.findMany({
+      where: {
+        userId: actor.id,
+        channel: 'IN_APP',
+        templateKey: { in: keys },
+        readAt: view === 'ALL' ? undefined : view === 'UNREAD' ? null : { not: null },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: 21,
+      skip: (page - 1) * 20,
+      select: {
+        id: true,
+        subject: true,
+        body: true,
+        readAt: true,
+        createdAt: true,
+        templateKey: true,
+      },
+    });
+    return slice(
+      rows.map(({ templateKey, ...row }) => ({
+        ...row,
+        href: staffEvents[templateKey as keyof typeof staffEvents].path,
+      })),
+    );
+  }
   @Get('notifications') notifications(@Req() r: Context) {
     return this.db.notification.findMany({
-      where: { userId: member(r).id, channel: 'IN_APP' },
+      where: {
+        userId: member(r).id,
+        channel: 'IN_APP',
+        OR: [{ templateKey: null }, { templateKey: { notIn: Object.keys(staffEvents) } }],
+      },
       select: { id: true, subject: true, body: true, readAt: true },
       orderBy: { createdAt: 'desc' },
       take: 30,
     });
   }
   @Post('notifications/:id/read') read(@Req() r: Context, @Param('id') key: string) {
+    const actor = member(r);
+    const denied = Object.entries(staffEvents)
+      .filter(([, event]) => !actor.permissions.includes(event.permission))
+      .map(([key]) => key);
     return this.db.notification.updateMany({
-      where: { id: id.parse(key), userId: member(r).id, channel: 'IN_APP', readAt: null },
+      where: {
+        id: id.parse(key),
+        userId: actor.id,
+        channel: 'IN_APP',
+        readAt: null,
+        OR: [{ templateKey: null }, { templateKey: { notIn: denied } }],
+      },
       data: { status: 'READ', readAt: new Date() },
     });
   }

@@ -1,10 +1,65 @@
 import { Injectable, Module } from '@nestjs/common';
 import { z } from 'zod';
 import { Database, type Tx } from '../database.js';
+export const staffEvents = {
+  'staff.application': {
+    permission: 'wholesale.read',
+    path: '/admin/wholesale',
+    message: 'Wholesale application awaiting review.',
+  },
+  'staff.rfq': {
+    permission: 'quotations.manage',
+    path: '/admin/quotations',
+    message: 'New quotation request.',
+  },
+  'staff.order': {
+    permission: 'orders.read',
+    path: '/admin/orders',
+    message: 'Paid order ready for processing.',
+  },
+  'staff.return': {
+    permission: 'orders.read',
+    path: '/admin/orders',
+    message: 'Return request awaiting review.',
+  },
+  'staff.refund': {
+    permission: 'payments.read',
+    path: '/admin/refunds',
+    message: 'A refund needs manual review.',
+  },
+  'demo.review': {
+    permission: 'orders.read',
+    path: '/admin/orders',
+    message: 'Simulated payment needs verification.',
+  },
+} as const;
+export async function alertOperators(t: Tx, event: keyof typeof staffEvents, subject: string) {
+  const item = staffEvents[event];
+  const users = await t.user.findMany({
+    where: {
+      status: 'ACTIVE',
+      userRoles: {
+        some: { role: { rolePermissions: { some: { permission: { key: item.permission } } } } },
+      },
+    },
+    select: { id: true },
+  });
+  if (users.length)
+    await t.notification.createMany({
+      data: users.map(({ id }) => ({
+        userId: id,
+        channel: 'IN_APP' as const,
+        status: 'DELIVERED' as const,
+        subject,
+        body: item.message,
+        templateKey: event,
+        sentAt: new Date(),
+      })),
+    });
+}
 const templates = {
   'demo.failure': 'The simulated payment failed. Stock was released.',
   'demo.uncertain': 'This simulated payment is awaiting staff verification.',
-  'demo.review': 'A simulated payment needs review in Orders.',
 
   'account.register': 'Your account has been created.',
   'account.reset': 'Your password was changed.',
@@ -39,6 +94,10 @@ export async function notify(
   aggregateId: string,
   subject: string,
 ) {
+  if (event === 'payment.captured') await alertOperators(t, 'staff.order', subject);
+  if (event === 'return.request') await alertOperators(t, 'staff.return', subject);
+  if (event === 'application.submit') await alertOperators(t, 'staff.application', subject);
+  if (event === 'refund.failed') await alertOperators(t, 'staff.refund', subject);
   const [aggregateType] = event.split('.');
   const notice = await t.notification.create({
     data: {
@@ -53,7 +112,7 @@ export async function notify(
   });
   await t.notificationOutbox.create({
     data: {
-      idempotencyKey: event + '.' + aggregateId + (event === 'demo.review' ? '.' + userId : ''),
+      idempotencyKey: event + '.' + aggregateId,
       eventType: event,
       aggregateType,
       aggregateId,

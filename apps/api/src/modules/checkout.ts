@@ -1,3 +1,4 @@
+import { historyQuery, slice } from './order-history.js';
 import { notify } from './notifications.js';
 import {
   Body,
@@ -6,6 +7,7 @@ import {
   Get,
   Injectable,
   Module,
+  Query,
   Param,
   Post,
   Req,
@@ -354,6 +356,9 @@ export class Checkout {
       return { status: 'CANCELLED' };
     });
   }
+  async history(customerId: string, q: unknown) {
+    return slice(await this.db.order.findMany({ ...historyQuery(q, customerId), select: summary }));
+  }
   list(customerId: string) {
     return this.db.order.findMany({
       where: { customerId },
@@ -419,6 +424,9 @@ class CheckoutController {
   }
   @Post('orders/:id/cancel') cancel(@Req() r: Context, @Param('id') key: string) {
     return this.checkout.cancel(member(r).id, id.parse(key));
+  }
+  @Get('order-history') history(@Req() r: Context, @Query() q: unknown) {
+    return this.checkout.history(member(r).id, q);
   }
   @Get('orders') orders(@Req() r: Context) {
     return this.checkout.list(member(r).id);

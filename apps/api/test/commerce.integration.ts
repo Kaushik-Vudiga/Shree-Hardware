@@ -100,12 +100,32 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   );
   await move('16');
   assert.equal(await db.inventoryTransaction.count({ where: { variantId } }), 3);
+  await t.test('available stock alerts, authorization and threshold precision', async () => {
+    const limit = 'admin/inventory/' + variantId + '/reorder';
+    const report = () => admin.call('admin/inventory/alerts');
+    assert.equal((await u.call(limit, { level: '21' })).status, 401);
+    assert.equal((await u.call('admin/inventory/alerts')).status, 401);
+    assert.equal((await admin.call(limit, { level: '0.5' })).status, 409);
+    const start = (await report()).data;
+    assert.equal((await admin.call(limit, { level: '21' })).status, 201);
+    assert.equal((await report()).data.low, start.low + 1);
+    await move('-21');
+    assert.equal((await report()).data.out, start.out + 1);
+    await move('21');
+    await admin.call(limit, { level: '0' });
+    assert.equal((await report()).data.low, start.low);
+  });
   const add = (quantity: string, unit = unitId) => u.call('cart/items', { unitId: unit, quantity });
   assert.equal((await add('3')).data.subtotal, '0.30');
   assert.equal((await add('2', v.units[1].id)).status, 409);
   assert.equal((await add('1', v.units[1].id)).data.subtotal, '11.29');
   assert.equal((await u.register()).status, 201);
   assert.equal((await u.call('admin/inventory')).status, 403);
+  assert.equal((await u.call('admin/inventory/alerts')).status, 403);
+  assert.equal(
+    (await u.call('admin/inventory/' + variantId + '/reorder', { level: '1' })).status,
+    403,
+  );
   await t.test('private wishlist, idempotency and account boundaries', async () => {
     assert.equal((await u.call(savePath, { userId: aid })).status, 400);
     const saves = await Promise.all([u.call(savePath, {}), u.call(savePath, {})]);
@@ -459,6 +479,16 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
       const user = buyer === u ? uid : aid,
         own = buyer === u ? first : second;
       const orderId = await checkout.place(user, own, policy);
+      await t.test('order search and customer isolation', async () => {
+        const number = (await buyer.call('orders/' + orderId)).data.orderNumber;
+        const search = 'order-history?q=' + number + '&status=PENDING_PAYMENT';
+        assert.equal((await buyer.call(search)).data.items[0].id, orderId);
+        assert.equal((await (buyer === u ? admin : u).call(search)).data.items.length, 0);
+        assert.equal((await u.call('admin/' + search)).status, 403);
+        assert.equal((await admin.call('admin/' + search)).data.items[0].id, orderId);
+        assert.equal((await admin.call('admin/' + search + '&page=2')).data.items.length, 0);
+        assert.equal((await admin.call('admin/order-history?status=BAD')).status, 400);
+      });
       assert.equal((await balance()).reservedQuantity.toFixed(), '15');
       assert(await checkBalance(db, (await balance()).id));
       assert.equal((await (buyer === u ? admin : u).call('orders/' + orderId)).status, 404);
@@ -532,6 +562,20 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
 
         const number = (await buyer.call('orders/' + orderId)).data.orderNumber;
         assert.equal(alerts.filter((a) => a.subject === number).length, 6);
+        assert.equal((await u.call('admin/notifications')).status, 403);
+        const events = (await admin.call('admin/notifications?view=UNREAD')).data.items.filter(
+          (v: { subject: string }) => v.subject === number,
+        );
+        assert.equal(events.length, 1);
+        assert.equal((await u.call('notifications/' + events[0].id + '/read', {})).data.count, 0);
+        assert.equal(
+          (await admin.call('notifications/' + events[0].id + '/read', {})).data.count,
+          1,
+        );
+        assert.equal(
+          (await admin.call('admin/notifications?view=READ')).data.items[0].id,
+          events[0].id,
+        );
         const read = 'notifications/' + alerts[0].id + '/read';
         assert.equal((await (buyer === u ? admin : u).call(read, {})).data.count, 0);
         assert.equal((await buyer.call(read, {})).data.count, 1);

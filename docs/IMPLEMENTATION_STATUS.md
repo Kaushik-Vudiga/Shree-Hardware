@@ -33,4 +33,5 @@
 - `18f4cca` FR-09 customer RFQ composer and history, staff and owner request filters and version history, repeat-safe expiry worker. No schema change.
 - `64e2c9e` FR-07 dedicated proof access, version-aware encryption and retention policy evaluation in apps/api/src/modules/proof-keys.ts. Persistent custody, rotation and erasure remain disabled.
 - `e63215b` FR-01/02 and §4 wishlist. Migration 0010, apps/api/src/modules/catalogue.ts and /account/wishlist. Save/remove products, select selling units for cart, related products and category filtering.
-- FR-06/11/19 immediate and scheduled retail updates, coupon drafts, editing before use, limits, activation and pause in price-admin.ts and /admin/promotions. Live redemption remains disabled.
+- `5afd805` FR-06/11/19 immediate and scheduled retail updates, coupon drafts, editing before use, limits, activation and pause in price-admin.ts and /admin/promotions. Live redemption remains disabled.
+- FR-10/15/20/22 customer and staff order history filters and pagination, staff operational inbox, audited reorder levels, stock alerts and reserved balance in movement history.

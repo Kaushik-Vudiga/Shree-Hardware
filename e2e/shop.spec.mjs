@@ -141,6 +141,13 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await row.getByLabel('Reason').fill('Synthetic opening fixture');
   await row.getByRole('button', { name: 'Apply adjustment' }).click();
   await expect(row.getByText('10 PCS available')).toBeVisible();
+  await row.getByText('Set low-stock alert').click();
+  await row.getByLabel('Reorder level in PCS').fill('10');
+  await row.getByRole('button', { name: 'Update threshold' }).click();
+  await expect(row.getByText('Threshold saved.')).toBeVisible();
+  await page.getByRole('link', { name: 'Stock alerts', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Stock alerts' })).toBeVisible();
+  await auditPage(page, 'Stock alerts');
   const shopContext = await browser.newContext({
     baseURL: 'http://127.0.0.1:3000',
     viewport: { width: 390, height: 844 },
@@ -296,6 +303,10 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await shopper.getByRole('button', { name: 'Cancel unpaid order' }).click();
     await expect(shopper.getByRole('heading', { name: 'CANCELLED' })).toBeVisible();
     await shopper.goto('/account/orders');
+    await shopper.getByLabel('Order status').selectOption('CANCELLED');
+    await shopper.getByRole('button', { name: 'Filter orders' }).click();
+    await shopper.waitForURL(/status=CANCELLED/);
+    await expect(shopper.locator('main a.panel').first()).toContainText('CANCELLED');
     await expect(
       shopper.getByText('The unpaid order was cancelled and its stock released.'),
     ).toBeVisible();
@@ -318,7 +329,12 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
       ],
       { windowsHide: true, timeout: 15000 },
     );
+    await page.goto('/admin/notifications');
+    await expect(page.getByText('Paid order ready for processing.').first()).toBeVisible();
     await page.goto('/admin/orders');
+    await page.getByLabel('Order, product or SKU').fill(code);
+    await page.getByRole('button', { name: 'Filter orders' }).click();
+    await page.waitForURL(/status=ALL/);
     const order = page.locator('details').filter({ hasText: code }).first();
     await order.locator('summary').click();
     for (const stage of ['processing', 'packed', 'out for delivery', 'delivered']) {

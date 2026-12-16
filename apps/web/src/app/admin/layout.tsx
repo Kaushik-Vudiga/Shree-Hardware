@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
+  Bell,
   Ticket,
   Receipt,
   Package,
@@ -43,6 +44,14 @@ export default async function Admin({ children }: { children: React.ReactNode })
       <aside className="panel stack" id="tools">
         <small>Admin workspace</small>
         {items}
+        {u.permissions.some((p) =>
+          ['orders.read', 'wholesale.read', 'quotations.manage', 'payments.read'].includes(p),
+        ) && (
+          <Link className="row" href="/admin/notifications">
+            <Bell size={20} aria-hidden />
+            Notifications
+          </Link>
+        )}
       </aside>
       <section>{children}</section>
       <nav className="mobile staff-mobile" aria-label="Staff navigation">

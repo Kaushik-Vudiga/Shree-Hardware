@@ -1,4 +1,4 @@
-import { notify } from './notifications.js';
+import { alertOperators, notify } from './notifications.js';
 import {
   Body,
   ConflictException,
@@ -270,6 +270,7 @@ class Quotations {
           items: { create: items },
         },
       });
+      await alertOperators(tx, 'staff.rfq', request.requestNumber);
       await audit(tx, userId, 'rfq.submit', 'QuotationRequest', request.id);
       return { id: request.id };
     });

@@ -119,7 +119,7 @@ try {
   assert(await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await shopper.screenshot({ path: '.local/demo-order.png', fullPage: true });
   const orderNumber = (await read(shopper, 'orders/' + key)).orderNumber;
-  assert((await read(staff, 'notifications')).some((n) => n.subject === orderNumber));
+  assert((await read(staff, 'admin/notifications')).items.some((n) => n.subject === orderNumber));
   await staff.goto('/admin/orders');
   const order = staff.locator('details').filter({ hasText: orderNumber }).first();
   await order.locator('summary').click();
