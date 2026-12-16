@@ -1,49 +1,10 @@
-# Ordered gates
+# Remaining gates in priority order
 
-1. Install locked npm workspaces, validate lint, types, tests, build and health.
-2. DB-V01–24 PostgreSQL roles, parser, replay, hardening, seed, constraints and restore. V17–19 at respective domain gates.
-3. FR-04/21 identity, revocation, guards, audit and reset.
-4. FR-01–03/19 catalogue, publish, variants, units and media.
-5. FR-06/08/10/11 pricing, tax boundary, stock ledger and races. FR-05 guest cart + merge.
-6. FR-04/07–09 customer, private documents, wholesale approvals, tier visibility, RFQ and one-time conversion.
-7. FR-11–13 delivery configuration, owned address and authoritative checkout preview.
-8. FR-13–15/17 atomic reservations, orders, Razorpay sandbox inbox/reconciliation, invoice and retry tests.
-9. FR-16/18/22 shipment, returns, refunds, event delivery and concurrency tests.
-10. FR-20/21 operations, reports, route/state and accessibility review per §§4.3, 4.7 and 11.
-11. §12.3–4 recovery, monitoring, release review and owner signoff. Deployment outside assignment.
+See IMPLEMENTATION_STATUS.md for verified slices and TEST_REPORT.md for evidence. Work from the existing branch. Keep production and paid providers disabled.
 
-- Gate 1 PASS locally for workspaces, web/api builds, health, lint and types. CI configured, remote run NOT RUN.
-
-- Gate 2 PASS local PostgreSQL foundation. See DATABASE_REVIEW_REPORT.md. Domain concurrency gates pending.
-
-- Gate 3 local FR-04/21 PASS for registration, session guards, logout, reset consumption, service audit and administrator provisioning command. Email delivery BLOCKED.
-
-- Gates 4–5 and cart API slice PASS local FR-01–03/05/06/10/11/19/21 for product publication, pricing, adjustments and merge. Partial requirements, UI pending.
-
-- Local browser slice PASS home/search/detail, login, admin products/inventory and cart. Desktop and mobile screenshots reviewed. Unimplemented routes remain open.
-
-- Gate 6 local slice PASS profile, owned addresses, PIN lookup, wholesale submit/review/suspend, tiers, RFQ intake and queue. FR-07/09 PARTIAL.
-
-- Gates 7–8 PARTIAL. Local address preview and order reads, internal settlement transactions and disabled Razorpay sandbox adapter. FR-11–15. Demo seed available.
-
-- FR-09 internal quotation service PASS for negotiated line snapshots, revision, withdrawal, expiry validation, and single-use order creation. Public UI covers RFQ submission and review only.
-
-- FR-15–17/20/22 operations slice PASS internal invoice issuance, single-shipment transitions, paid order metric and in-app updates. Order and report screens compiled.
-
-- FR-18 local return and refund domain PASS in apps/api/src/modules/returns.ts. Only stages pending refunds.
-
-- FR-18 connected account and staff return panels, authenticated lists, review and pending holds.
-
-- FR-09 customer and staff quotations connected through revision, review, withdrawal, decline, conversion and order history. Migration 0008 adds nullable destination.
-
-- FR-07 proof upload, protected download and approval gate PASS with synthetic fixtures. See PRIVATE_PROOFS.md.
-
-- FR-22 transactional notifications across accounts, wholesale, offers, orders, payment, delivery, returns and pending refunds. Dispatch adapter in modules/notifications.ts.
-
-- FR-15/16 customer tracking includes address snapshot, courier and active hold. Pre-payment cancellation, local expiry sweep and history implemented.
-
-- FR-20/21 role dashboard, dated reports, daily gross table and chart, audited CSV and staff event filters implemented.
-
-- FR-06/11/13 policy-gated cart placement, net pricing and atomic coupon limit, plus configurable proof bytes and simplified admin header.
-
-- FR-18 settlement interface and synthetic replay PASS. Chrome now covers order through receipt, inspection and pending refund.
+1. **FR-18** Add the staff refund exception queue, failure and reference-conflict tests, and a test-only lookup adapter that exercises repeated failure. Require payments.refund. Never release a hold on an ambiguous result. Resolve definitive failure, partial allocation, return eligibility, disposition, credit-note rules and warranty with owner/accountant before real processing.
+2. **FR-07/09** Add request search and page navigation, a dedicated RFQ composer, expired-version housekeeping, proof-specific permission, key rotation, retention/deletion controls and required proof rules. Do not collect real files without approval. Acceptance currently requires a server settlement policy.
+3. **FR-12–17/22** Configure approved tax classes, service zones, cutoff, reservation rules and invoice settings. Add delivery evidence if required, invoice delivery and exception reconciliation. Verify sandbox credentials and authorization before any provider calls. Add authenticated read-back, timeouts and retries. Wire a configured notification worker only after consent and provider approval.
+4. **FR-01–06/08/10/11/19** Complete authorized product media, catalogue filters, related products, wishlist, price and promotion management, account verification and secure reset delivery. Confirm coupon retention on cancelled orders, tier rules, tax treatment and limits. Keep advanced campaigns excluded.
+5. **FR-20/21 and §4.3** Add order/return filters, pagination across queues, role-aware global search, delivery and access administration, customer support and policy screens, then additional approved reporting. Improve admin shell and reference fidelity on tablet and mobile.
+6. **§§4.7,11,12** Complete accessibility, performance and security review, CI evidence, monitoring, backup retention, restore and deployment rollback rehearsals. No production deployment or merge in this assignment.

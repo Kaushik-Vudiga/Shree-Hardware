@@ -1,41 +1,28 @@
-# Implementation status
+# Shree Hardware local implementation
 
-2026-12-16. Local development only. See TEST_REPORT for evidence, TASKS for outstanding phases and HANDOFF for setup.
+2026-12-16 · Branch `feat/initial-fullstack-build` · Baseline `9beafbb` · Resumed at verified `97c5a19`.
 
-- Phase 0 PASS. Read master §§1–15, extracts, DB01/02, reviewed v1.1 and manifest. Private origin empty. Baseline preserves original files. All implementation gates initially NOT RUN.
+**PARTIAL. Development and test only.** All external merchant and messaging behavior stays disabled. Local PASS refers to the stated subset. See TEST_REPORT.md for commands, KNOWN_ISSUES.md for gaps and SETUP.md to run.
 
-- Gate 1 PASS locally for workspaces, web/api builds, health, lint and types. CI configured, remote run NOT RUN.
+| Gate              | Result       | Working scope                                                                                                                                                                                   |
+| ----------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0–2               | PASS locally | Original materials intact, locked workspaces, database roles, migrations 0001–0009, constraints, seed, test DB and recovery drill                                                               |
+| FR-04,21          | PARTIAL      | Argon2id, hashed revocable sessions, CSRF checks, rate limiting, reset consumption, profile, owned addresses, permission and audit controls                                                     |
+| FR-01–03,05,10,19 | PARTIAL      | Category, product and multi-unit SKU publication, search, inventory ledger, guest cart and authenticated merge                                                                                  |
+| FR-06,08,11       | PARTIAL      | Effective retail and approved quantity tiers, cart repricing and policy-gated net coupon pricing with atomic limits                                                                             |
+| FR-07,09          | PARTIAL      | Application and independent approval, suspension, synthetic private registration proof, owned RFQ destination, admin preview and offer, revision, withdrawal, decline and single-use conversion |
+| FR-12–15          | PARTIAL      | Delivery checks, preview and conditional submission, reservations, cancellation and expiry, signed capture inbox, exceptions and order history                                                  |
+| FR-16–18          | PARTIAL      | Whole-order shipment controls, internal invoice issuance and reconciliation, inspected returns and locked refundable balance                                                                    |
+| FR-20–22          | PARTIAL      | Role-based dashboard, operational queues, inventory history, dated paid sales, restricted export, audit view, transactional messages and retry adapter                                          |
+| §§4,11,12         | PARTIAL      | Responsive dark storefront and admin, Chrome journeys and component states. Release, production monitoring and owner approvals outstanding                                                      |
 
-- Gate 2 PASS local PostgreSQL foundation. See DATABASE_REVIEW_REPORT.md. Domain concurrency gates pending.
+## Checkpoints after resuming
 
-- Gate 3 local FR-04/21 PASS for registration, session guards, logout, reset consumption, service audit and administrator provisioning command. Email delivery BLOCKED.
-
-- Gates 4–5 and cart API slice PASS local FR-01–03/05/06/10/11/19/21 for product publication, pricing, adjustments and merge. Partial requirements, UI pending.
-
-- Local browser slice PASS home/search/detail, login, admin products/inventory and cart. Desktop and mobile screenshots reviewed. Unimplemented routes remain open.
-
-- Gate 6 local slice PASS profile, owned addresses, PIN lookup, wholesale submit/review/suspend, tiers, RFQ intake and queue. FR-07/09 PARTIAL.
-
-- Gates 7–8 PARTIAL. Local address preview and order reads, internal settlement transactions and disabled Razorpay sandbox adapter. FR-11–15. Demo seed available.
-
-- FR-09 internal quotation service PASS for negotiated line snapshots, revision, withdrawal, expiry validation, and single-use order creation. Public UI covers RFQ submission and review only.
-
-- FR-15–17/20/22 operations slice PASS internal invoice issuance, single-shipment transitions, paid order metric and in-app updates. Order and report screens compiled.
-
-- FR-18 local return and refund domain PASS in apps/api/src/modules/returns.ts. Only stages pending refunds.
-
-- FR-18 connected account and staff return panels, authenticated lists, review and pending holds.
-
-- FR-09 customer and staff quotations connected through revision, review, withdrawal, decline, conversion and order history. Migration 0008 adds nullable destination.
-
-- FR-07 proof upload, protected download and approval gate PASS with synthetic fixtures. See PRIVATE_PROOFS.md.
-
-- FR-22 transactional notifications across accounts, wholesale, offers, orders, payment, delivery, returns and pending refunds. Dispatch adapter in modules/notifications.ts.
-
-- FR-15/16 customer tracking includes address snapshot, courier and active hold. Pre-payment cancellation, local expiry sweep and history implemented.
-
-- FR-20/21 role dashboard, dated reports, daily gross table and chart, audited CSV and staff event filters implemented.
-
-- FR-06/11/13 policy-gated cart placement, net pricing and atomic coupon limit, plus configurable proof bytes and simplified admin header.
-
-- FR-18 settlement interface and synthetic replay PASS. Chrome now covers order through receipt, inspection and pending refund.
+- `21b0aa1` and `2d37c3f` return quantities, financial limits and panels
+- `2c2e21b` customer and admin quotation lifecycle
+- `5201a4f` encrypted synthetic documents and reviewer gate
+- `685696f` and `6d15977` notification delivery contract, tracking and stock release
+- `0403cf0` dashboard, audit history and dated reports
+- `10e777d` policy-controlled cart orders and coupon race protection
+- `90606ab` refund reconciliation boundary and synthetic browser journey through inspection and pending refund
+- Recovery drill verified a fresh replay of nine migrations and a separate local backup restore.

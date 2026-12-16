@@ -15,6 +15,7 @@ export function ReturnPanel({
     <section className="stack">
       <h2>Returns</h2>
       {order &&
+        order.status !== 'RETURNED' &&
         (queue.enabled ? (
           <details className="panel">
             <summary>Request a return</summary>

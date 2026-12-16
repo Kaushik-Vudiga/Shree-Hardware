@@ -24,7 +24,12 @@ export default async function Orders() {
                 <b>
                   {o.status.replaceAll('_', ' ')} · ₹{o.grandTotal}
                 </b>
-                <p>Payment · {o.paymentStatus.replaceAll('_', ' ')}</p>
+                <p>
+                  Payment ·{' '}
+                  {o.status === 'CANCELLED'
+                    ? 'Closed unpaid'
+                    : o.paymentStatus.replaceAll('_', ' ')}
+                </p>
               </Link>
             ))
           ) : (

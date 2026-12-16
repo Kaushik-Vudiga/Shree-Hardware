@@ -1,39 +1,19 @@
-# Open risks
+# Open issues
 
-No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, delivery, returns/warranty, wholesale proof, catalogue assets and data, payment methods, messaging, reservation policy and hosting. Owner and accountant review required before launch. Private storage unresolved. Screenshots with alternate colors, marketing, pickup, totals or unsupported actions do not establish policy. See DECISIONS for model gaps.
+Development and test only. The original requirements, reviewed package and references remain authoritative. See master §15.1 and TASKS.md.
 
-- ESLint 9 deprecated. Verify lockfile with clean install and rerun dependency audit before release.
+## Blocked by configuration or signoff
 
-- DBeaver UI NOT RUN. Keep local credential files with volume. Restore drill covers counts only. Domain application invariants require additional tests.
+- No seller identity, approved tax/HSN rates, invoice numbering policy, delivery areas/windows, inventory hold duration, wholesale proof and pricing rules, merchant keys, notification service or signed returns policy. Normal checkout and offer issue/acceptance fail closed. Browser and integration policies only exist in tests.
+- Registration is local with unverified email. Local wholesale approval without proof is for synthetic accounts only. Real proof ingestion, secure reset delivery, product media uploads, real payments and external messages are disabled. No production secret or hosting configuration. No live accounting or disbursement claims.
+- No owner-supplied licensed catalogue images. Decorative banner and category glyphs serve as temporary visuals. Original boards may show conflicting branding, totals, policies or pickup.
 
-- Password delivery, verification, complete OpenAPI schemas and production security review pending. Operator must verify administrator ownership. No permanent admin created.
+## Implementation limits
 
-- No Cloudinary credentials or product assets. Catalogue limited to creation, text edits and archive. Promotions, tax calculation and reservations pending. pg emits concurrent query deprecation under Prisma includes. Investigate before moving to pg 9.
-
-- Chrome only. Full screen reader, zoom and performance reviews NOT RUN. Desktop admin layout simplified. CI browser run NOT RUN.
-
-- Proof collection, notification delivery and quote issuance/conversion outstanding. One page of wholesale requests. No real service areas configured.
-
-- DB-V19 NOT RUN. Real sandbox unconfigured. Order creation internal only. Need approved tax, delivery policy, payment reconciliation and expiry worker. Downstream operations NOT RUN.
-
-- No public negotiation/acceptance endpoints or real policy resolver. Quote issue queues an event but no worker dispatches it.
-
-- Invoice policy, issued PDF, delivery evidence, and expanded reports pending. No background outbox dispatcher.
-
-- Return rules and provider settlement unavailable. No gateway refund initiated.
-
-- No enabled store policy, credit note, stock disposition or provider disbursement.
-
-- Legacy requests missing a destination require resubmission. Expiry enforced at access, no timed job. Sending and acceptance unavailable without approved rules.
-
-- Real uploads BLOCKED by policy, key management and retention. Test-only key has process lifetime.
-
-- No external provider configured or scheduled. Prior quote-only outbox payloads lack notice IDs. Do not replay these as new external events.
-
-- No paid cancellation or delivery proof policy. Order payment enum lacks CANCELLED so inspect order and attempt together. Sweep method tested directly, timer cadence NOT RUN.
-
-- Operational reporting only. No tax ledger or net settlement report. Dashboard lists bounded queues. Admin header still shares storefront space.
-
-- No live checkout or coupon configuration. No campaign editor. Production proof limits must be supplied.
-
-- Definitive failure requires staff review. No automated reissue. No accounting credit note or restock policy.
+- Only one captured INR attempt and one line per return request. Repeated refund resolution cannot resubmit an uncertain initiation. No real adapter, provider authentication of refund results, failed-refund repair, credit note or stock disposition. No paid cancellation or partial shipment path.
+- Order cancellation before payment leaves the order payment enum PENDING while the order and attempt show cancellation. Inspect all state columns. Late captures require intervention. The expiry sweep is tested directly, timer cadence is unverified. Quote expiry checked on access. Old RFQs with no address need resubmission.
+- Document intake limited to small synthetic registration PNGs with ephemeral keys. Prior test-process images become unreadable by design. See PRIVATE_PROOFS.md. Local outbox has no external adapter or scheduler. Older quote events lack notice IDs.
+- Dashboard queues, lists and analytics are partial. No financial settlement report. No public coupon authoring. Verification links, support, wishlist, legal pages and multiple operational screens remain. See TASKS.md.
+- pg 8 warns about concurrent queries inside some Prisma operations. Resolve before upgrading to pg 9. ESLint 9 is deprecated. Production dependency and security posture requires separate review.
+- Browser coverage uses Chrome only. Accessibility automation covers selected states. Screen readers, zoom, cross-browser matrix, p75 Core Web Vitals, penetration review, DBeaver, external providers and production recovery targets have no passing evidence. Local restore checks table, migration and permission counts only.
+- Each automated run leaves synthetic test accounts and events. Replays and restores create private local databases intentionally. Stop test servers before rerunning and avoid concurrent test suites. Do not delete or reset the local volume.

@@ -41,3 +41,4 @@
 - Only test policies opt into net retail coupon rules. See PAYMENTS.md for rounding and eligibility.
 
 - A timeout retains the processing hold. Further attempts only reconcile. Authenticated result is an adapter contract. No public status setter or live adapter.
+- axe Playwright 4.14.1 checks selected WCAG A/AA rules. Names derive from visible text. Replay uses a fresh random local database without overwriting or deleting any database.

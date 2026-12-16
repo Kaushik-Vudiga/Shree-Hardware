@@ -475,7 +475,7 @@ details form {
   .wrap {
     padding-inline: 24px;
   }
-  .top a.row span {
+  .top a.row span:not(.cart-label, .sr-only) {
     display: none;
   }
   .hero > div {
@@ -530,6 +530,13 @@ details form {
   }
   .brand svg {
     width: 36px;
+  }
+  .top .cart-label {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
   .search {
     order: 4;
@@ -892,4 +899,14 @@ body:has(.workspace) .staff-mobile {
   .staff-mobile a {
     flex-direction: column;
   }
+}
+.skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+body:has(.workspace) .staff-mobile a {
+  min-width: 0;
+}
+body:has(.workspace) .staff-mobile a svg {
+  flex: none;
 }

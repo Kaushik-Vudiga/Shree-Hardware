@@ -4,6 +4,18 @@ import { parseEnv } from 'node:util';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { execFileSync } from 'node:child_process';
+import AxeBuilder from '@axe-core/playwright';
+async function auditPage(page, screen) {
+  const result = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect
+    .soft(
+      result.violations.map((v) => [v.id, v.nodes.slice(0, 2).map((n) => n.target)]),
+      screen,
+    )
+    .toEqual([]);
+}
 import pg from 'pg';
 async function register(page) {
   const email = randomUUID() + '@example.invalid',
@@ -56,6 +68,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.screenshot({ path: info.outputPath('dashboard.png') });
   await page.getByRole('link', { name: 'Reports', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Daily paid gross' })).toBeVisible();
+  await auditPage(page, 'Reports');
   const csv = page.waitForEvent('download');
   await page.getByText('Export daily CSV').click();
   expect((await csv).suggestedFilename()).toMatch(/^orders-.*\.csv$/);
@@ -98,11 +111,12 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await row.getByLabel('Reason').fill('Synthetic opening fixture');
   await row.getByRole('button', { name: 'Apply adjustment' }).click();
   await expect(row.getByText('10 PCS available')).toBeVisible();
-  const shopper = await browser.newPage({
+  const shopContext = await browser.newContext({
     baseURL: 'http://127.0.0.1:3000',
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',
   });
+  const shopper = await shopContext.newPage();
   await shopper.goto('/');
   await shopper.getByLabel('Search products or SKU').fill(code);
   await shopper.getByLabel('Search products or SKU').press('Enter');
@@ -110,6 +124,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     .getByRole('link', { name: /Fixture hammer/ })
     .first()
     .click();
+  await auditPage(shopper, 'Product detail');
   await shopper.getByLabel('Quantity').fill('3');
   await shopper.getByRole('button', { name: 'Add to cart' }).click();
   await expect(shopper.getByRole('status')).toContainText('Added');
@@ -119,6 +134,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.getByText('Review cart').click();
   await expect(shopper.getByText('₹299.85').first()).toBeVisible();
   await expect(shopper.getByRole('button', { name: 'Checkout unavailable' })).toBeDisabled();
+  await auditPage(shopper, 'Cart');
   await shopper.screenshot({ path: info.outputPath('cart.png'), fullPage: true });
   await shopper.goto('/account/addresses');
   await shopper.getByText('Add address', { exact: true }).click();
@@ -207,6 +223,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
       await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBeTruthy();
     await expect(shopper.getByRole('navigation', { name: 'Mobile navigation' })).toBeHidden();
+    await auditPage(shopper, 'Offer');
     await shopper.screenshot({ path: info.outputPath('offer.png'), fullPage: true });
     await shopper.getByRole('button', { name: 'Accept and create order' }).click();
     await expect(shopper.getByRole('heading', { name: 'Order details' })).toBeVisible();
@@ -268,12 +285,13 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await shopper.reload();
     await shopper.getByText(/RT-.*REFUND PENDING/).click();
     await expect(shopper.getByText('Refund · ₹302.85 · PENDING')).toBeVisible();
+    await auditPage(shopper, 'Returns');
     await shopper.screenshot({ path: info.outputPath('return.png'), fullPage: true });
   } finally {
     await fixture.query('delete from delivery_zones where id=$1', [zone]);
     await fixture.end();
   }
-  await shopper.close();
+  await shopContext.close();
 });
 test('responsive home, keyboard, empty, errors and reduced motion', async ({ page }, info) => {
   await page.goto('/');
@@ -297,15 +315,26 @@ test('responsive home, keyboard, empty, errors and reduced motion', async ({ pag
     if ([320, 390, 768, 1440].includes(width))
       await page.screenshot({ path: info.outputPath('home-' + width + '.png') });
   }
+  await auditPage(page, 'Home');
   await page.keyboard.press('Tab');
   await expect(page.getByText('Skip to content')).toBeFocused();
   await page.goto('/cart');
   await expect(page.getByText('Your cart is empty')).toBeVisible();
   await page.goto('/login');
-  await page.route('**/api/v1/auth/login', (r) => r.abort());
+  await auditPage(page, 'Sign in');
+  let unblock;
+  const delayed = new Promise((resolve) => {
+    unblock = resolve;
+  });
+  await page.route('**/api/v1/auth/login', async (r) => {
+    await delayed;
+    await r.abort();
+  });
   await page.getByLabel('Email').fill('test@example.invalid');
   await page.getByLabel('Password').fill(randomUUID());
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Working…' })).toBeDisabled();
+  unblock();
   await expect(page.getByRole('alert').filter({ hasText: 'Connection interrupted' })).toContainText(
     'Connection interrupted',
   );

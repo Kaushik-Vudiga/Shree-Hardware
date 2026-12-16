@@ -28,3 +28,10 @@ Mutations require application/json, X-Shree: 1 and the exact WEB_ORIGIN. Use 127
 After migrations run `npm run demo` for six labelled development-only products, including an out-of-stock example. This creates no user, delivery zone or tax rate. Register a separate test shopper from /register and use the operator procedure above only for your own staff test account.
 
 After a production build, with ports 3000 and 4000 free, `npm run e2e` starts test-only servers and uses installed Chrome. It uses random synthetic accounts, including an operator-granted test admin, in shree_hardware_test only. Screenshots are written to test-results and ignored. CI uses Playwright Chromium if installed. Do not run concurrent suites on the same test database.
+
+## Regression and recovery
+
+- Run `npm run check`, then `npm run integration`, then `npm run e2e` sequentially. Never run the browser and integration suites together. The browser suite starts an isolated server entry at apps/api/test/browser.ts, uses a synthetic delivery area in the test database and drives a signed synthetic capture from apps/api/test/captured.ts. No test HTTP bypass is installed. Do not start that entry for development.
+- Local Playwright expects installed Chrome. The CI workflow currently runs build and PostgreSQL checks. To run the browser suite on a CI host install Playwright Chromium first. Use only synthetic records. Generated screenshots and test reports are ignored.
+- Use `npm run db:replay` for a separate, fresh local migration and schema comparison. It creates a randomly named database owned by the migrator, restricts access, applies all migrations, reference seed and grants, and checks the database structure against development. No reset. Like restore-test it leaves the database in the local Docker volume.
+- Never use the test environment file for development. Normal development has no settlement, document or return policy. Use the tests to exercise those paths offline. No merchant connectivity is required.

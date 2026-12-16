@@ -46,13 +46,14 @@ export function Glyph({ label, size = 36 }: { label: string; size?: number }) {
 }
 export function Brand() {
   return (
-    <Link href="/" className="brand" aria-label="Shree Hardware home">
+    <Link href="/" className="brand">
       <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden>
         <path stroke="currentColor" strokeWidth="4" d="m2 21 20-17 20 17M9 19v19h26V19" />
         <path stroke="currentColor" strokeWidth="4" d="M22 36V20m-7 2v-3h11l4 3" />
       </svg>
       <span>
-        SHREE<small>HARDWARE</small>
+        SHREE <small>HARDWARE</small>
+        <span className="sr-only"> home</span>
       </span>
     </Link>
   );
@@ -89,14 +90,23 @@ export async function Header() {
               <Search size={21} />
             </button>
           </form>
-          <Link href="/account" className="row" aria-label="Account">
+          <Link
+            href="/account"
+            className="row"
+            aria-label={(user?.firstName ?? (user === null ? 'Sign in' : 'Account')) + ' · Account'}
+          >
             <UserRound />
             <span>{user?.firstName ?? (user === null ? 'Sign in' : 'Account')}</span>
           </Link>
-          <Link className="row" href="/cart" aria-label="Cart">
+          <Link className="row" href="/cart">
             <ShoppingCart />
-            <span>Cart</span>
-            {cart && <b className="count">{cart.lines.length}</b>}
+            <span className="cart-label">Cart</span>{' '}
+            {cart && (
+              <b className="count">
+                {cart.lines.length}
+                <span className="sr-only"> products</span>
+              </b>
+            )}
           </Link>
         </div>
         <nav className="wrap sub" aria-label="Store">

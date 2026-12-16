@@ -113,8 +113,16 @@ if (action === 'up') {
     await c.query('revoke connect on database postgres,template1 from public');
   });
   console.log('Local databases provisioned');
-} else if (action === 'migrate') {
-  for (const [db, user] of databases) {
+} else if (action === 'migrate' || action === 'replay') {
+  const fresh = action === 'replay' ? 'shree_replay_' + random().slice(0, 12) : null;
+  if (fresh) {
+    await root('postgres', async (c) => {
+      await c.query('create database ' + fresh + ' owner shree_migrator');
+      await c.query('revoke all on database ' + fresh + ' from public');
+    });
+    await owner(fresh, (c) => c.query('revoke all on schema public from public'));
+  }
+  for (const [db, user] of fresh ? [[fresh, 'shree_test']] : databases) {
     const r = spawnSync(
       process.execPath,
       ['../../node_modules/prisma/build/index.js', 'migrate', 'deploy'],
@@ -133,6 +141,29 @@ if (action === 'up') {
       await c.query(readFileSync('database/local-only.sql', 'utf8'));
       await c.query(readFileSync('database/grants.sql', 'utf8').replaceAll('RUNTIME_ROLE', user));
     });
+  }
+  if (fresh) {
+    const fingerprint = (db) =>
+      owner(
+        db,
+        async (c) =>
+          (
+            await c.query(`
+ SELECT migration_name,checksum FROM _prisma_migrations WHERE finished_at IS NOT NULL
+ UNION ALL SELECT table_name, column_name||':'||udt_name||':'||is_nullable FROM information_schema.columns WHERE table_schema='public'
+ UNION ALL SELECT conname,pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace='public'::regnamespace
+ UNION ALL SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public'
+ UNION ALL SELECT key,'permission' FROM permissions ORDER BY 1,2`)
+          ).rows,
+      );
+    assert.deepEqual(await fingerprint(fresh), await fingerprint(dev));
+    await owner(fresh, async (c) => {
+      const { rows } = await c.query(
+        "SELECT has_table_privilege('shree_test','orders','INSERT') as submit, has_table_privilege('shree_test','audit_logs','DELETE') as erase, has_table_privilege('shree_test','_prisma_migrations','SELECT') as migrations",
+      );
+      assert.deepEqual(rows[0], { submit: true, erase: false, migrations: false });
+    });
+    console.log('Clean migration replay verified', fresh);
   }
 } else if (action === 'demo') {
   await owner(dev, (c) => c.query(readFileSync('database/demo.sql', 'utf8')));
@@ -178,4 +209,4 @@ if (action === 'up') {
     );
   assert.deepEqual(await check(dest), await check(dev));
   console.log('Restored and verified', dest);
-} else throw Error('Use up, migrate or restore-test');
+} else throw Error('Use up, migrate, replay, demo, first-admin or restore-test');
