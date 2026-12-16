@@ -23,3 +23,5 @@
 - FR-15–17/20/22 operations slice PASS internal invoice issuance, single-shipment transitions, paid order metric and in-app updates. Order and report screens compiled.
 
 - FR-18 local return and refund domain PASS in apps/api/src/modules/returns.ts. Only stages pending refunds.
+
+- FR-18 connected account and staff return panels, authenticated lists, review and pending holds.

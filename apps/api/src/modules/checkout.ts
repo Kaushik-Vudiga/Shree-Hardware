@@ -269,6 +269,9 @@ export class Checkout {
         deliveryAmount: true,
         items: {
           select: {
+            id: true,
+            quantityBase: true,
+            baseUnitCodeSnapshot: true,
             productNameSnapshot: true,
             skuSnapshot: true,
             quantitySelling: true,

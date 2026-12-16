@@ -21,3 +21,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - Invoice policy, issued PDF, delivery evidence, and expanded reports pending. No background outbox dispatcher.
 
 - Return rules and provider settlement unavailable. No gateway refund initiated.
+
+- No enabled store policy, credit note, stock disposition or provider disbursement.

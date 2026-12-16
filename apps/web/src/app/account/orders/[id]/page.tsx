@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation';
 import { id, type OrderDetail } from '@shree/contracts';
 import { me, get } from '../../../../lib/server';
+import { ReturnPanel } from '../../../../components/returns';
+import type { ReturnQueue } from '@shree/contracts';
 export default async function Order({ params }: { params: Promise<{ id: string }> }) {
   if (!(await me())) redirect('/login');
   const order = await get<OrderDetail>('orders/' + id.parse((await params).id));
@@ -48,6 +50,12 @@ export default async function Order({ params }: { params: Promise<{ id: string }
           ))}
         </section>
       </div>
+      {order.status === 'DELIVERED' && (
+        <ReturnPanel
+          queue={await get<ReturnQueue>('orders/' + order.id + '/returns')}
+          order={order}
+        />
+      )}{' '}
     </>
   );
 }

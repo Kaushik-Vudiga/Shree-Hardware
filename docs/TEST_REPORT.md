@@ -22,3 +22,5 @@
 - Prisma format, validate, generate, db:migrate PASS migration 0007. Fixed TS2353 Shipment.statusHistory mapping, compiled Node tests PASS 9/9 including racing invoice and fulfillment, user notifications, report denial. Lint, typecheck and Next production build PASS. Inspected boards 02/14/18/20/22/36.
 
 - Compiled Node unit + PostgreSQL integration suite PASS 10/10 and npm run lint PASS. Concurrent full claims produced one request. Rejection released capacity. Inspection rollback, unauthorized actions, over-limit pending, processing and successful refunds, parallel staging and unchanged stock verified.
+
+- HTTP ownership, 403, 503 without rules, 400 on client amount and refund replay PASS in 10/10 Node suite. Lint and typecheck PASS. Browser return path NOT RUN.

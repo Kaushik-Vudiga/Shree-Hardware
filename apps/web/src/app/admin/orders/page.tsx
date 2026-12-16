@@ -1,6 +1,8 @@
 import { me, get } from '../../../lib/server';
 import type { QueueOrder } from '@shree/contracts';
 import { Advance } from '../../../components/order-actions';
+import { ReturnPanel } from '../../../components/returns';
+import type { ReturnQueue } from '@shree/contracts';
 export default async function Queue() {
   const user = await me();
   if (!user?.permissions.includes('orders.read')) return <h1>Order access required</h1>;
@@ -29,6 +31,10 @@ export default async function Queue() {
             user.permissions.includes('delivery.manage') && <Advance order={o} />}
         </details>
       ))}
+      <ReturnPanel
+        permissions={user.permissions}
+        queue={await get<ReturnQueue>('admin/returns')}
+      />{' '}
     </section>
   );
 }

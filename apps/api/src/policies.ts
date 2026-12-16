@@ -1,0 +1,22 @@
+import { Global, Injectable, Module, ServiceUnavailableException } from '@nestjs/common';
+import type { SettlementPolicy } from './modules/tax.js';
+import type { ReturnPolicy } from './modules/returns.js';
+
+// No defaults. The local server never installs test policies.
+@Injectable()
+export class Policies {
+  settlement?: SettlementPolicy;
+  returns?: ReturnPolicy;
+  requireSettlement() {
+    if (!this.settlement)
+      throw new ServiceUnavailableException('Tax, delivery and reservation rules are unavailable.');
+    return this.settlement;
+  }
+  requireReturns() {
+    if (!this.returns) throw new ServiceUnavailableException('Return terms are unavailable.');
+    return this.returns;
+  }
+}
+@Global()
+@Module({ providers: [Policies], exports: [Policies] })
+export class PolicyModule {}

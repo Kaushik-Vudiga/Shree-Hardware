@@ -1,5 +1,6 @@
 import { Quotes } from '../src/modules/quotes.js';
 import { Invoicing } from '../src/modules/operations.js';
+import { Policies } from '../src/policies.js';
 import { Returns } from '../src/modules/returns.js';
 import { Checkout } from '../src/modules/checkout.js';
 import { Payments } from '../src/modules/payments.js';
@@ -348,7 +349,17 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             for (const quantityBase of ['0', '0.1', '999'])
               await assert.rejects(returns.request(user, { ...claim, quantityBase }, policy));
             const request = () => returns.request(user, claim, policy);
-            const denied = await request();
+            assert.equal((await buyer.call('returns', claim)).status, 503);
+            app.get(Policies).returns = policy;
+            const denied = (await buyer.call('returns', claim)).data;
+            assert.ok(denied);
+            assert.equal(
+              (await (buyer === u ? admin : u).call('orders/' + orderId + '/returns')).data.rows
+                .length,
+              0,
+            );
+            assert.equal((await u.call('admin/returns')).status, 403);
+            assert.equal((await u.call('admin/returns/' + denied + '/refund', {})).status, 403);
             await returns.advance(staff, denied, 'REJECTED', 'Test rejection');
             const submissions = await Promise.allSettled([request(), request()]);
             assert.equal(submissions.filter((x) => x.status === 'fulfilled').length, 1);
@@ -359,7 +370,15 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             assert.throws(() => returns.advance(restricted, row.id, 'APPROVED', 'Test decision'));
             assert.throws(() => returns.stageRefund(restricted, row.id, policy));
             await assert.rejects(returns.stageRefund(staff, row.id, policy));
-            await returns.advance(staff, row.id, 'APPROVED', 'Test decision');
+            assert.equal(
+              (
+                await admin.call('admin/returns/' + row.id, {
+                  to: 'APPROVED',
+                  reason: 'Test decision',
+                })
+              ).status,
+              201,
+            );
             await returns.advance(staff, row.id, 'RECEIVED', 'Test receipt');
             await assert.rejects(returns.advance(staff, row.id, 'INSPECTED', 'No condition'));
             await returns.advance(staff, row.id, 'INSPECTED', 'Test review', {
@@ -384,6 +403,15 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             await db.refund.update({ where: { id: prior.id }, data: { status: 'FAILED' } });
             const [a, b] = await Promise.all([stage(), stage()]);
             assert.equal(a, b);
+            assert.equal((await admin.call('admin/returns/' + row.id + '/refund', {})).data, a);
+            assert.equal(
+              (await admin.call('admin/returns/' + row.id + '/refund', { amount: '10' })).status,
+              400,
+            );
+            assert.equal(
+              (await buyer.call('orders/' + orderId + '/returns')).data.rows[0].status,
+              'REFUND_PENDING',
+            );
             assert.equal(
               await db.refund.count({ where: { returnRequestId: row.id, status: 'PENDING' } }),
               1,

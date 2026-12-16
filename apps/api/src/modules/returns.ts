@@ -1,9 +1,20 @@
-import { ConflictException, Injectable, Module } from '@nestjs/common';
+import { Policies } from '../policies.js';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Req,
+  ConflictException,
+  Injectable,
+  Module,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { id, qty, money, type Member } from '@shree/contracts';
 import { z } from 'zod';
 import { Database } from '../database.js';
-import { audit } from '../common.js';
+import { audit, member, type Context } from '../common.js';
 import { lockOrder, requireStaff } from './operations.js';
 import { D } from './pricing.js';
 const request = z.strictObject({
@@ -191,5 +202,69 @@ export class Returns {
     });
   }
 }
-@Module({ providers: [Returns] })
+const decision = z.strictObject({
+  to: z.enum(['APPROVED', 'REJECTED', 'RECEIVED', 'INSPECTED']),
+  reason: z.string(),
+  inspection: inspection.optional(),
+});
+@Controller()
+class ReturnController {
+  constructor(
+    private db: Database,
+    private service: Returns,
+    private policies: Policies,
+  ) {}
+  private async list(where: { orderId?: string; customerId?: string }) {
+    const rows = await this.db.returnRequest.findMany({
+      where,
+      orderBy: { requestedAt: 'desc' },
+      take: 100,
+      select: {
+        id: true,
+        requestNumber: true,
+        order: { select: { orderNumber: true } },
+        status: true,
+        reason: true,
+        items: {
+          select: {
+            quantityBase: true,
+            condition: true,
+            orderItem: { select: { skuSnapshot: true, baseUnitCodeSnapshot: true } },
+          },
+        },
+        refunds: { select: { amount: true, status: true } },
+      },
+    });
+    return { enabled: !!this.policies.returns, rows };
+  }
+  @Get('orders/:id/returns') own(@Req() r: Context, @Param('id') key: string) {
+    return this.list({ customerId: member(r).id, orderId: id.parse(key) });
+  }
+  @Get('admin/returns') staff(@Req() r: Context) {
+    member(r, 'orders.read');
+    return this.list({});
+  }
+  @Post('returns') submit(@Req() r: Context, @Body() body: unknown) {
+    return this.service.request(member(r).id, body, this.policies.requireReturns());
+  }
+  @Post('admin/returns/:id') review(
+    @Req() r: Context,
+    @Param('id') key: string,
+    @Body() body: unknown,
+  ) {
+    const actor = member(r, 'orders.manage');
+    const input = decision.parse(body);
+    return this.service.advance(actor, id.parse(key), input.to, input.reason, input.inspection);
+  }
+  @Post('admin/returns/:id/refund') refund(
+    @Req() r: Context,
+    @Param('id') key: string,
+    @Body() body: unknown,
+  ) {
+    const actor = member(r, 'payments.refund');
+    z.strictObject({}).parse(body);
+    return this.service.stageRefund(actor, id.parse(key), this.policies.requireReturns());
+  }
+}
+@Module({ providers: [Returns], controllers: [ReturnController] })
 export class ReturnsModule {}

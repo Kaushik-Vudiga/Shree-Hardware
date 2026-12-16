@@ -186,6 +186,9 @@ export type OrderDetail = OrderSummary & {
   taxAmount: string;
   deliveryAmount: string;
   items: {
+    id: string;
+    quantityBase: string;
+    baseUnitCodeSnapshot: string;
     productNameSnapshot: string;
     skuSnapshot: string;
     quantitySelling: string;
@@ -199,3 +202,19 @@ export type QueueOrder = Omit<OrderSummary, 'createdAt'> & {
   items: { skuSnapshot: string; quantityBase: string; baseUnitCodeSnapshot: string }[];
 };
 export type Notice = { id: string; subject: string; body: string; readAt: string | null };
+export type ReturnQueue = {
+  enabled: boolean;
+  rows: {
+    id: string;
+    requestNumber: string;
+    order: { orderNumber: string };
+    reason: string;
+    status: string;
+    items: {
+      quantityBase: string;
+      condition: string;
+      orderItem: { skuSnapshot: string; baseUnitCodeSnapshot: string };
+    }[];
+    refunds: { amount: string; status: string }[];
+  }[];
+};
