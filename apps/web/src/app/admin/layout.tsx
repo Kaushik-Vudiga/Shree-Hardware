@@ -29,6 +29,12 @@ export default async function Admin({ children }: { children: React.ReactNode })
             Wholesale
           </Link>
         )}
+        {u.permissions.includes('quotations.manage') && (
+          <Link className="row" href="/admin/quotations">
+            <Package />
+            Quotations
+          </Link>
+        )}
         {u.permissions.includes('orders.read') && (
           <Link className="row" href="/admin/orders">
             <Truck />

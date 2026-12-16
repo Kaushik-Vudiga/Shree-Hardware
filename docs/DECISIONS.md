@@ -27,3 +27,5 @@
 - Serialize claims and financial holds by order. Require one matching INR capture and reserve pending funds. Inspection never changes stock automatically.
 
 - Server policy injection only. Read, review and refund permissions are separate.
+
+- Tie RFQ to an owned address. Bind send to server totals, version and terms. Browser policy installed solely in test/browser.ts.

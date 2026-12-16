@@ -444,25 +444,26 @@ model CustomerProfile {
 }
 
 model CustomerAddress {
-  id                String      @id @default(uuid()) @db.Uuid
-  userId            String      @map("user_id") @db.Uuid
-  label             String?     @db.VarChar(60)
-  type              AddressType @default(BOTH)
-  recipientName     String      @map("recipient_name") @db.VarChar(150)
-  phone             String      @db.VarChar(20)
-  addressLine1      String      @map("address_line_1") @db.VarChar(255)
-  addressLine2      String?     @map("address_line_2") @db.VarChar(255)
-  landmark          String?     @db.VarChar(255)
-  city              String      @db.VarChar(100)
-  district          String?     @db.VarChar(100)
-  state             String      @db.VarChar(100)
-  stateCode         String      @map("state_code") @db.VarChar(10)
-  pincode           String      @db.VarChar(10)
-  countryCode       String      @default("IN") @map("country_code") @db.Char(2)
-  isDefaultShipping Boolean     @default(false) @map("is_default_shipping")
-  isDefaultBilling  Boolean     @default(false) @map("is_default_billing")
-  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt         DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  quotationRequests QuotationRequest[]
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @map("user_id") @db.Uuid
+  label             String?            @db.VarChar(60)
+  type              AddressType        @default(BOTH)
+  recipientName     String             @map("recipient_name") @db.VarChar(150)
+  phone             String             @db.VarChar(20)
+  addressLine1      String             @map("address_line_1") @db.VarChar(255)
+  addressLine2      String?            @map("address_line_2") @db.VarChar(255)
+  landmark          String?            @db.VarChar(255)
+  city              String             @db.VarChar(100)
+  district          String?            @db.VarChar(100)
+  state             String             @db.VarChar(100)
+  stateCode         String             @map("state_code") @db.VarChar(10)
+  pincode           String             @db.VarChar(10)
+  countryCode       String             @default("IN") @map("country_code") @db.Char(2)
+  isDefaultShipping Boolean            @default(false) @map("is_default_shipping")
+  isDefaultBilling  Boolean            @default(false) @map("is_default_billing")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1307,6 +1308,8 @@ model Refund {
 // -----------------------------------------------------------------------------
 
 model QuotationRequest {
+  addressId     String?                @map("address_id") @db.Uuid
+  address       CustomerAddress?       @relation(fields: [addressId], references: [id], onDelete: SetNull)
   id            String                 @id @default(uuid()) @db.Uuid
   customerId    String                 @map("customer_id") @db.Uuid
   requestNumber String                 @unique @map("request_number") @db.VarChar(40)
@@ -1320,6 +1323,7 @@ model QuotationRequest {
   items      QuotationRequestItem[]
   quotations Quotation[]
 
+  @@index([addressId])
   @@index([customerId, submittedAt])
   @@index([status, submittedAt])
   @@map("quotation_requests")

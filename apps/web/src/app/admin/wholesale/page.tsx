@@ -24,7 +24,7 @@ export default async function Wholesale() {
         </details>
       ))}
       {user?.permissions.includes('quotations.manage') && (
-        <Requests items={await get<RFQ[]>('admin/rfqs')} />
+        <Requests staff items={await get<RFQ[]>('admin/rfqs')} />
       )}
     </div>
   );

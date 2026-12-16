@@ -23,3 +23,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Expose guarded operations, then connect quotes.
 
 - Bind quote terms to verified delivery address and expose versions and decisions.
+
+- Next protect wholesale document intake and review.

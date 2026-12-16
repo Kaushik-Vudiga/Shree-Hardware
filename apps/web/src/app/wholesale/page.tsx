@@ -8,7 +8,7 @@ export default async function Wholesale() {
   const application = user ? await get<Application | null>('wholesale') : null;
   const active = application?.account?.status === 'ACTIVE';
   const addresses =
-    user && (!application || application.status === 'REJECTED')
+    user && (active || !application || application.status === 'REJECTED')
       ? await get<Address[]>('addresses')
       : null;
   const basket = active ? await get<Basket>('cart') : null;
@@ -44,7 +44,8 @@ export default async function Wholesale() {
             Sign in to apply
           </Link>
         )}
-        {addresses &&
+        {!active &&
+          addresses &&
           (addresses.length ? (
             <ApplicationForm addresses={addresses} />
           ) : (
@@ -54,7 +55,11 @@ export default async function Wholesale() {
           ))}
         {basket &&
           (basket.lines.length ? (
-            <QuoteRequest basket={basket} />
+            addresses?.length ? (
+              <QuoteRequest basket={basket} addresses={addresses} />
+            ) : (
+              <Link href="/account/addresses">Add delivery address</Link>
+            )
           ) : (
             <Link className="outline" href="/search">
               Explore products

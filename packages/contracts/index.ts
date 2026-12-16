@@ -152,6 +152,7 @@ export type Delivery = {
   freeAbove: string | null;
 };
 export const rfq = z.strictObject({
+  addressId: id,
   notes: z.string().trim().max(500),
   lines: z.array(lineInput).min(1).max(50),
 });
@@ -160,8 +161,30 @@ export type RFQ = {
   id: string;
   requestNumber: string;
   status: string;
+  enabled: boolean;
+  addressId: string | null;
+  address: { city: string; pincode: string } | null;
+  quotations: {
+    id: string;
+    version: number;
+    status: string;
+    terms: string;
+    validUntil: string;
+    subtotalAmount: string;
+    deliveryAmount: string;
+    taxAmount: string;
+    grandTotal: string;
+    convertedOrder: { id: string } | null;
+    items: { salesUnitId: string; unitPrice: string; lineTotal: string; taxAmount: string }[];
+  }[];
   customerNotes: string | null;
-  items: { skuSnapshot: string; requestedQuantity: string; sellingUnitCodeSnapshot: string }[];
+  items: {
+    salesUnitId: string;
+    productNameSnapshot: string;
+    skuSnapshot: string;
+    requestedQuantity: string;
+    sellingUnitCodeSnapshot: string;
+  }[];
 };
 export const previewInput = z.strictObject({ addressId: id });
 export type Preview = {

@@ -23,3 +23,5 @@ No live trading. Master §15.1 unresolved seller, GST/HSN and numbering, deliver
 - Return rules and provider settlement unavailable. No gateway refund initiated.
 
 - No enabled store policy, credit note, stock disposition or provider disbursement.
+
+- Legacy requests missing a destination require resubmission. Expiry enforced at access, no timed job. Sending and acceptance unavailable without approved rules.

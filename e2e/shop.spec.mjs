@@ -114,9 +114,11 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await shopper.getByLabel(label, { exact: true }).fill(val);
   await shopper.getByRole('button', { name: 'Save address' }).click();
   await expect(shopper.getByText('Delivery coverage not configured.')).toBeVisible();
-  await shopper.goto('/checkout')
-  await shopper.getByRole('button',{name:'Check delivery'}).click()
-  await expect(shopper.getByText('Delivery zones and charges have not been configured.')).toBeVisible()
+  await shopper.goto('/checkout');
+  await shopper.getByRole('button', { name: 'Check delivery' }).click();
+  await expect(
+    shopper.getByText('Delivery zones and charges have not been configured.'),
+  ).toBeVisible();
   await shopper.goto('/wholesale');
   await shopper.getByLabel('Business name').fill(code);
   shopper.on('dialog', (dialog) => dialog.accept());
@@ -138,6 +140,48 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.goto('/wholesale');
   await shopper.getByRole('button', { name: 'Request a quotation' }).click();
   await expect(shopper.getByText(/RFQ-/)).toBeVisible();
+  const zone = randomUUID();
+  const fixture = new pg.Client({ connectionString });
+  await fixture.connect();
+  try {
+    await fixture.query(
+      "insert into delivery_zones(id,name,delivery_charge,updated_at) values($1,'Playwright quote test',1.11,now())",
+      [zone],
+    );
+    await fixture.query(
+      "insert into delivery_pin_codes(id,delivery_zone_id,pincode) values(gen_random_uuid(),$1,'999999')",
+      [zone],
+    );
+    await page.goto('/admin/quotations');
+    const offer = page.locator('article.quote').filter({ hasText: code }).first();
+    await offer.getByText('Build quotation').click();
+    await offer.getByLabel(/before tax/).fill('97.00');
+    await offer
+      .getByLabel(/Valid until/)
+      .fill(new Date(Date.now() + 86400000).toISOString().slice(0, 16));
+    await offer.getByLabel('Terms').fill('Synthetic browser test only');
+    await offer.getByRole('button', { name: 'Review totals' }).click();
+    await expect(offer.getByText('Total ₹295.03', { exact: true })).toBeVisible();
+    await expect(offer.getByRole('button', { name: 'Send quotation' })).toBeEnabled();
+    await page.screenshot({ path: info.outputPath('quote-builder.png') });
+    await offer.getByRole('button', { name: 'Send quotation' }).click();
+    await expect(offer.getByText('Version 1 · SENT')).toBeVisible();
+    await shopper.reload();
+    await shopper.getByText('Review offer').click();
+    await expect(shopper.getByText('Synthetic browser test only')).toBeVisible();
+    expect(
+      await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBeTruthy();
+    await expect(shopper.getByRole('navigation', { name: 'Mobile navigation' })).toBeHidden();
+    await shopper.screenshot({ path: info.outputPath('offer.png'), fullPage: true });
+    await shopper.getByRole('button', { name: 'Accept and create order' }).click();
+    await expect(shopper.getByRole('heading', { name: 'Order details' })).toBeVisible();
+    await expect(shopper.getByText('₹295.03')).toBeVisible();
+    await shopper.screenshot({ path: info.outputPath('order.png'), fullPage: true });
+  } finally {
+    await fixture.query('delete from delivery_zones where id=$1', [zone]);
+    await fixture.end();
+  }
   await shopper.close();
 });
 test('responsive home, keyboard, empty, errors and reduced motion', async ({ page }, info) => {

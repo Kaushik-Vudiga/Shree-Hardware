@@ -1,8 +1,19 @@
-import { ConflictException, ForbiddenException, Injectable, Module } from '@nestjs/common';
+import { Policies } from '../policies.js';
+import {
+  Body,
+  Controller,
+  Param,
+  Post,
+  Req,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Module,
+} from '@nestjs/common';
 import { z } from 'zod';
 import { id, money, type Member } from '@shree/contracts';
 import { Database, type Tx } from '../database.js';
-import { audit } from '../common.js';
+import { audit, member, type Context, hash } from '../common.js';
 import { ownedAddress } from './customers.js';
 import { D, amount, entitlement } from './pricing.js';
 import { Checkout, CheckoutModule } from './checkout.js';
@@ -46,6 +57,7 @@ export class Quotes {
     prices: z.infer<typeof price>[],
     policy: SettlementPolicy,
   ) {
+    if (request.addressId !== addressId) throw new ConflictException('RFQ destination changed.');
     if (!(await entitlement(t, request.customerId)))
       throw new ForbiddenException('Approval required.');
     const address = await ownedAddress(t, request.customerId, addressId);
@@ -94,7 +106,32 @@ export class Quotes {
     if (calc.blocked !== null) throw new ConflictException(calc.blocked);
     return calc;
   }
-  issue(actor: Member, body: unknown, policy: SettlementPolicy) {
+  async preview(actor: Member, body: unknown, policy: SettlementPolicy) {
+    if (!actor.permissions.includes('quotations.manage')) throw new ForbiddenException();
+    const input = offer.parse(body);
+    return this.db.$transaction(async (t) => {
+      const request = await loadRequest(t, input.requestId);
+      if (
+        request.customerId === actor.id ||
+        !['SUBMITTED', 'QUOTED', 'UNDER_REVIEW'].includes(request.status) ||
+        input.validUntil <= new Date()
+      )
+        throw new ConflictException('Request closed or invalid expiry.');
+      const calc = await this.calculation(t, request, input.addressId, input.prices, policy);
+      const previous = await t.quotation.findFirst({
+        where: { requestId: request.id },
+        orderBy: { version: 'desc' },
+      });
+      return {
+        subtotal: calc.subtotal,
+        tax: calc.tax,
+        delivery: calc.fee,
+        total: calc.total,
+        digest: hash(JSON.stringify([calc.digest, input, previous?.id, previous?.status])),
+      };
+    });
+  }
+  issue(actor: Member, body: unknown, policy: SettlementPolicy, digest?: string) {
     if (!actor.permissions.includes('quotations.manage')) throw new ForbiddenException();
     const input = offer.parse(body);
     return this.db.$transaction(async (t) => {
@@ -110,6 +147,11 @@ export class Quotes {
         where: { requestId: request.id },
         orderBy: { version: 'desc' },
       });
+      if (
+        digest !== undefined &&
+        digest !== hash(JSON.stringify([calc.digest, input, previous?.id, previous?.status]))
+      )
+        throw new ConflictException('Terms or prices changed. Review the quote again.');
       if (previous?.status === 'SENT')
         await t.quotation.update({
           where: { id: previous.id },
@@ -159,6 +201,34 @@ export class Quotes {
       });
       await audit(t, actor.id, 'quote.issue', 'Quotation', quote.id);
       return { id: quote.id, version: quote.version };
+    });
+  }
+  async close(actor: Member, key: string, to: 'REJECTED' | 'WITHDRAWN') {
+    const staff = to === 'WITHDRAWN';
+    if (staff && !actor.permissions.includes('quotations.manage')) throw new ForbiddenException();
+    return this.db.$transaction(async (t) => {
+      const link = await t.quotation.findFirstOrThrow({
+        where: { id: key, ...(staff ? {} : { request: { customerId: actor.id } }) },
+      });
+      const request = await loadRequest(t, link.requestId);
+      if (staff ? actor.id === request.customerId : !(await entitlement(t, actor.id)))
+        throw new ForbiddenException();
+      if (request.status !== 'QUOTED') throw new ConflictException('Request closed.');
+      await t.quotation.update({
+        where: { id: key, status: 'SENT', validUntil: { gt: new Date() } },
+        data: {
+          status: to,
+          statusHistory: {
+            create: { previousStatus: 'SENT', newStatus: to, changedByUserId: actor.id },
+          },
+        },
+      });
+      await t.quotationRequest.update({
+        where: { id: request.id },
+        data: { status: staff ? 'UNDER_REVIEW' : 'CLOSED' },
+      });
+      await audit(t, actor.id, 'quote.' + to, 'Quotation', key);
+      return { status: to };
     });
   }
   accept(userId: string, key: string, addressId: string, policy: SettlementPolicy) {
@@ -212,5 +282,48 @@ export class Quotes {
     });
   }
 }
-@Module({ imports: [CheckoutModule], providers: [Quotes], exports: [Quotes] })
+const draft = offer.extend({ validUntil: z.iso.datetime().transform((s) => new Date(s)) });
+@Controller()
+class QuoteController {
+  constructor(
+    private service: Quotes,
+    private policies: Policies,
+  ) {}
+  @Post('admin/quotes/preview') preview(@Req() r: Context, @Body() body: unknown) {
+    return this.service.preview(
+      member(r, 'quotations.manage'),
+      draft.parse(body),
+      this.policies.requireSettlement(),
+    );
+  }
+  @Post('admin/quotes') issue(@Req() r: Context, @Body() body: unknown) {
+    const staff = member(r, 'quotations.manage');
+    const { digest, ...input } = draft.extend({ digest: z.string().length(64) }).parse(body);
+    return this.service.issue(staff, input, this.policies.requireSettlement(), digest);
+  }
+  @Post('admin/quotes/:id/withdraw') withdraw(@Req() r: Context, @Param('id') key: string) {
+    return this.service.close(member(r, 'quotations.manage'), id.parse(key), 'WITHDRAWN');
+  }
+  @Post('quotes/:id/decline') decline(@Req() r: Context, @Param('id') key: string) {
+    return this.service.close(member(r), id.parse(key), 'REJECTED');
+  }
+  @Post('quotes/:id/accept') accept(
+    @Req() r: Context,
+    @Param('id') key: string,
+    @Body() body: unknown,
+  ) {
+    return this.service.accept(
+      member(r).id,
+      id.parse(key),
+      z.strictObject({ addressId: id }).parse(body).addressId,
+      this.policies.requireSettlement(),
+    );
+  }
+}
+@Module({
+  controllers: [QuoteController],
+  imports: [CheckoutModule],
+  providers: [Quotes],
+  exports: [Quotes],
+})
 export class QuotesModule {}

@@ -24,3 +24,5 @@
 - Compiled Node unit + PostgreSQL integration suite PASS 10/10 and npm run lint PASS. Concurrent full claims produced one request. Rejection released capacity. Inspection rollback, unauthorized actions, over-limit pending, processing and successful refunds, parallel staging and unchanged stock verified.
 
 - HTTP ownership, 403, 503 without rules, 400 on client amount and refund replay PASS in 10/10 Node suite. Lint and typecheck PASS. Browser return path NOT RUN.
+
+- Prisma validate, generate and migrate PASS on both local DBs. Node 10/10 PASS with preview tamper, stale issue, wrong owner, withdrawal, decline and replay. Lint, types, build PASS. Chrome 2/2 PASS twice including ₹295.03 offer conversion under synthetic rules. Compared offer, builder and order screenshots to boards, fixed bottom bar overlap and reran.

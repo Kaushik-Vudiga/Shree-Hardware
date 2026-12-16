@@ -10,6 +10,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
+import { Policies } from '../policies.js';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import { apply, id, review, rfq, tiers } from '@shree/contracts';
@@ -115,12 +116,15 @@ class Wholesale {
 }
 @Injectable()
 class Quotations {
-  constructor(private db: Database) {}
-  async list(userId?: string) {
+  constructor(
+    private db: Database,
+    private policies: Policies,
+  ) {}
+  async list(userId?: string, key?: string) {
     if (userId && !(await entitlement(this.db, userId)))
       throw new ForbiddenException('Approval required.');
-    return this.db.quotationRequest.findMany({
-      where: { customerId: userId },
+    const rows = await this.db.quotationRequest.findMany({
+      where: { customerId: userId, id: key },
       orderBy: { submittedAt: 'desc' },
       take: 40,
       select: {
@@ -128,16 +132,52 @@ class Quotations {
         requestNumber: true,
         status: true,
         customerNotes: true,
+        addressId: true,
+        address: { select: { city: true, pincode: true } },
+        quotations: {
+          where: { status: { not: 'DRAFT' } },
+          orderBy: { version: 'desc' },
+          select: {
+            id: true,
+            version: true,
+            status: true,
+            terms: true,
+            validUntil: true,
+            subtotalAmount: true,
+            deliveryAmount: true,
+            taxAmount: true,
+            grandTotal: true,
+            convertedOrder: { select: { id: true } },
+            items: {
+              select: { salesUnitId: true, unitPrice: true, taxAmount: true, lineTotal: true },
+            },
+          },
+        },
         items: {
-          select: { skuSnapshot: true, requestedQuantity: true, sellingUnitCodeSnapshot: true },
+          select: {
+            salesUnitId: true,
+            productNameSnapshot: true,
+            skuSnapshot: true,
+            requestedQuantity: true,
+            sellingUnitCodeSnapshot: true,
+          },
         },
       },
     });
+    return rows.map((r) => ({
+      ...r,
+      enabled: !!this.policies.settlement && !!r.addressId,
+      quotations: r.quotations.map((q) => ({
+        ...q,
+        status: q.status === 'SENT' && q.validUntil <= new Date() ? 'EXPIRED' : q.status,
+      })),
+    }));
   }
   submit(userId: string, input: z.infer<typeof rfq>) {
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
       if (!(await entitlement(tx, userId))) throw new ForbiddenException('Approval required.');
+      await ownedAddress(tx, userId, input.addressId);
       const rows = await tx.variantSalesUnit.findMany({
         where: {
           id: { in: input.lines.map((x) => x.unitId) },
@@ -177,6 +217,7 @@ class Quotations {
       const request = await tx.quotationRequest.create({
         data: {
           customerId: userId,
+          addressId: input.addressId,
           customerNotes: input.notes,
           requestNumber: 'RFQ-' + randomUUID(),
           items: { create: items },
@@ -217,6 +258,9 @@ class WholesaleController {
   }
   @Get('rfqs') list(@Req() r: Context) {
     return this.quotes.list(member(r).id);
+  }
+  @Get('rfqs/:id') async one(@Req() r: Context, @Param('id') key: string) {
+    return (await this.quotes.list(member(r).id, id.parse(key)))[0] ?? null;
   }
   @Get('admin/rfqs') requests(@Req() r: Context) {
     member(r, 'quotations.manage');

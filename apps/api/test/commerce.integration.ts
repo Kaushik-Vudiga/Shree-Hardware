@@ -139,7 +139,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   assert.equal((await admin.call('admin/tiers', { unitId, bands })).status, 201);
   const readTiers = async () => (await u.call('products/' + slug)).data.variants[0].units[0].tiers;
   assert.deepEqual(await readTiers(), []);
-  const rfq = { lines: [{ unitId, quantity: '5' }], notes: 'Test RFQ' };
+  const rfq = { addressId: address.data.id, lines: [{ unitId, quantity: '5' }], notes: 'Test RFQ' };
   assert.equal((await u.call('rfqs', rfq)).status, 403);
   const reviews = await Promise.all([
     admin.call(endpointReview, decision),
@@ -182,7 +182,18 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     };
     assert.throws(() => svc.issue(user, input, policy));
     await assert.rejects(svc.issue(staff, { ...input, validUntil: new Date(0) }, policy));
-    const prior = await svc.issue(staff, input, policy);
+    assert.equal((await u.call('admin/quotes/preview', input)).status, 403);
+    assert.equal((await admin.call('admin/quotes/preview', input)).status, 503);
+    app.get(Policies).settlement = policy;
+    const preview = await admin.call('admin/quotes/preview', input);
+    assert.equal(preview.status, 201);
+    const draft = { ...input, digest: preview.data.digest };
+    assert.equal((await admin.call('admin/quotes', { ...draft, terms: 'Edited' })).status, 409);
+    const prior = (await admin.call('admin/quotes', draft)).data;
+    assert.equal((await admin.call('admin/quotes', draft)).status, 409);
+    assert.equal((await admin.call('quotes/' + prior.id + '/decline', {})).status, 404);
+    assert.equal((await u.call('rfqs/' + input.requestId)).data.quotations[0].id, prior.id);
+    assert.equal((await admin.call('admin/quotes/' + prior.id + '/withdraw', {})).status, 201);
     const revised = await svc.issue(staff, { ...input, terms: 'Revised test terms' }, policy);
     assert.equal(revised.version, 2);
     await assert.rejects(svc.accept(user.id, prior.id, input.addressId, policy));
@@ -190,6 +201,14 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     const accept = () => svc.accept(user.id, revised.id, input.addressId, policy);
     const [first, replay] = await Promise.all([accept(), accept()]);
     assert.equal(first, replay);
+    assert.equal(
+      (await u.call('quotes/' + revised.id + '/accept', { addressId: input.addressId })).data,
+      first,
+    );
+    const another = await u.call('rfqs', rfq);
+    const declined = await svc.issue(staff, { ...input, requestId: another.data.id }, policy);
+    assert.equal((await u.call('quotes/' + declined.id + '/decline', {})).status, 201);
+    await assert.rejects(svc.accept(user.id, declined.id, input.addressId, policy));
     assert.equal(await db.order.count({ where: { quotationId: revised.id } }), 1);
     assert.equal(
       (

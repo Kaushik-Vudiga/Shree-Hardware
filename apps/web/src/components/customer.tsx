@@ -115,7 +115,7 @@ export function Decision({ application: a }: { application: Application }) {
     </Form>
   );
 }
-export function QuoteRequest({ basket }: { basket: Basket }) {
+export function QuoteRequest({ basket, addresses }: { basket: Basket; addresses: Address[] }) {
   const [receipt, setReceipt] = useState('');
   return receipt ? (
     <p role="status" className="success">
@@ -127,6 +127,7 @@ export function QuoteRequest({ basket }: { basket: Basket }) {
       confirm="Submit all listed quantities for a quotation? This does not reserve any stock."
       run={async (f) => {
         const result = await send<{ id: string }>('rfqs', {
+          addressId: value(f, 'addressId'),
           notes: value(f, 'notes'),
           lines: basket.lines.map(({ unitId, quantity }) => ({ unitId, quantity })),
         });
@@ -141,6 +142,16 @@ export function QuoteRequest({ basket }: { basket: Basket }) {
           {l.quantity} {l.unit}
         </div>
       ))}
+      <label>
+        Delivery address
+        <select name="addressId">
+          {addresses.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.addressLine1} · {a.city} {a.pincode}
+            </option>
+          ))}
+        </select>
+      </label>
       <Field label="Project or delivery notes" name="notes" required={false} maxLength={500} />
     </Form>
   );

@@ -25,3 +25,5 @@
 - FR-18 local return and refund domain PASS in apps/api/src/modules/returns.ts. Only stages pending refunds.
 
 - FR-18 connected account and staff return panels, authenticated lists, review and pending holds.
+
+- FR-09 customer and staff quotations connected through revision, review, withdrawal, decline, conversion and order history. Migration 0008 adds nullable destination.

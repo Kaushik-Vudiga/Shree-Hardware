@@ -690,3 +690,45 @@ details form {
     max-width: 100%;
   }
 }
+.quote,
+.quote fieldset,
+.quote input {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quote textarea {
+  background: #121212;
+  border: 1px solid #73664e;
+  border-radius: 8px;
+  padding: 12px;
+  min-height: 100px;
+  width: 100%;
+}
+.quote .offer {
+  border-top: 1px solid #68593e;
+  padding-top: 20px;
+}
+.terms {
+  white-space: pre-wrap;
+}
+/* Quote review needs the full viewport for the two financial decisions. */
+body:has(.quote .offer) .mobile {
+  display: none;
+}
+html {
+  scroll-padding-block-end: calc(80px + env(safe-area-inset-bottom));
+}
+.quote .offer h3 {
+  color: var(--gold);
+}
+.quote fieldset:disabled {
+  opacity: 0.72;
+}
+.quote .offer .terms {
+  padding: 12px;
+  border-left: 2px solid var(--gold);
+  background: var(--background);
+}
+.quote .offer .gold {
+  font-size: 20px;
+}

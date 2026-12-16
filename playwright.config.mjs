@@ -13,7 +13,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        'node --env-file=.local/db.env --import ./database/test-env.mjs apps/api/dist/src/main.js',
+        'node --env-file=.local/db.env --import ./database/test-env.mjs apps/api/dist/test/browser.js',
       url: 'http://127.0.0.1:4000/api/v1/ready',
       timeout: 45000,
       stdout: 'ignore',
