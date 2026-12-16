@@ -13,12 +13,13 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { id } from '@shree/contracts';
-import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import sharp from 'sharp';
 import type { Response } from 'express';
 import { audit, member, type Context } from '../common.js';
 import { Database } from '../database.js';
+import { seal, open } from './proof-keys.js';
 import { Policies } from '../policies.js';
 
 const input = z.strictObject({ content: z.base64().min(16).max(87384), consent: z.literal(true) });
@@ -44,8 +45,8 @@ class Proofs {
     private policies: Policies,
   ) {}
   private key() {
-    const key = this.policies.proofKey;
-    if (key?.length !== 32) throw new ServiceUnavailableException('Document storage is disabled.');
+    const key = this.policies.proofKeys;
+    if (!key) throw new ServiceUnavailableException('Document storage is disabled.');
     return key;
   }
   async upload(userId: string, applicationId: string, body: unknown) {
@@ -57,12 +58,12 @@ class Proofs {
     if (!limit || !Number.isInteger(limit) || limit < 1 || limit > 65536)
       throw new ServiceUnavailableException('Document size policy unavailable.');
     const data = await normalize(Buffer.from(content, 'base64'), limit);
-    const doc = randomUUID(),
-      iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', key, iv);
-    cipher.setAAD(Buffer.from([doc, applicationId, userId, 'BUSINESS_REGISTRATION'].join('/')));
-    const encrypted = Buffer.concat([cipher.update(data), cipher.final()]);
-    const sealedContent = Buffer.concat([iv, cipher.getAuthTag(), encrypted]);
+    const doc = randomUUID();
+    const { storageKey, sealedContent } = seal(
+      key,
+      { id: doc, applicationId, userId, documentType: 'BUSINESS_REGISTRATION' },
+      data,
+    );
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM wholesale_applications WHERE id=${applicationId}::uuid FOR UPDATE`;
       await tx.wholesaleApplication.findUniqueOrThrow({ where, select: { id: true } });
@@ -71,7 +72,7 @@ class Proofs {
           id: doc,
           applicationId,
           documentType: 'BUSINESS_REGISTRATION',
-          storageKey: randomUUID(),
+          storageKey,
           originalName: 'registration.png',
           mimeType: 'image/png',
           fileSizeBytes: data.length,
@@ -95,18 +96,11 @@ class Proofs {
         where: { id: row.applicationId, status: 'SUBMITTED', userId: row.application.userId },
       });
       if (!row.sealedContent) throw new ConflictException('Proof unavailable.');
-      const bytes = Buffer.from(row.sealedContent);
-      let data: Buffer;
-      try {
-        const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12));
-        decipher.setAAD(
-          Buffer.from([doc, row.applicationId, row.application.userId, row.documentType].join('/')),
-        );
-        decipher.setAuthTag(bytes.subarray(12, 28));
-        data = Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]);
-      } catch {
-        throw new ConflictException('Proof integrity check failed.');
-      }
+      const data = open(
+        key,
+        { ...row, userId: row.application.userId },
+        { storageKey: row.storageKey, sealedContent: row.sealedContent },
+      );
       await audit(tx, actor, 'proof.review', 'WholesaleDocument', doc);
       return data;
     });
@@ -129,7 +123,7 @@ class ProofController {
     @Res() res: Response,
   ) {
     const data = await this.proofs.review(
-      member(r, 'wholesale.read', 'wholesale.approve').id,
+      member(r, 'wholesale.read', 'wholesale.approve', 'wholesale.proofs.read').id,
       id.parse(key),
     );
     res

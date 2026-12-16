@@ -146,7 +146,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     const body = { content: png.toString('base64'), consent: true };
     assert.equal((await u.call(path, body)).status, 503);
     const key = randomBytes(32);
-    app.get(Policies).proofKey = key;
+    app.get(Policies).proofKeys = { active: 'test', keys: new Map([['test', key]]) };
     app.get(Policies).proofMaxBytes = 65536;
     assert.equal((await admin.call(path, body)).status, 404);
     assert.equal((await u.call(path, { ...body, consent: false })).status, 400);
@@ -162,10 +162,25 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     const route = 'admin/proofs/' + proof.id;
     assert.equal((await u.call(route, {})).status, 403);
     assert.equal((await admin.call(endpointReview, decision)).status, 409);
-    app.get(Policies).proofKey = randomBytes(32);
+    app.get(Policies).proofKeys = { active: 'test', keys: new Map([['test', randomBytes(32)]]) };
     assert.equal((await admin.call(route, {})).status, 409);
-    app.get(Policies).proofKey = key;
+    app.get(Policies).proofKeys = { active: 'test', keys: new Map([['test', key]]) };
     app.get(Policies).proofMaxBytes = 65536;
+    const restrictedUser = client(base);
+    await restrictedUser.register();
+    const restrictedId = (await restrictedUser.call('me')).data.id;
+    const role = randomUUID();
+    await operator.query("insert into roles(id,name,description) values($1,$2,'Synthetic only')", [
+      role,
+      'PROOF_' + role.slice(0, 8),
+    ]);
+    await operator.query(
+      "insert into role_permissions select $1,id from permissions where key in ('wholesale.read','wholesale.approve')",
+      [role],
+    );
+    await operator.query('insert into user_roles select $1,$2,now()', [restrictedId, role]);
+    assert.equal((await restrictedUser.call(route, {})).status, 403);
+    assert.equal((await restrictedUser.call(endpointReview, decision)).status, 403);
     const file = await fetch(base + '/api/v1/' + route, {
       method: 'POST',
       headers: {

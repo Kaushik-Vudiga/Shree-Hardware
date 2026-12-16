@@ -2,13 +2,14 @@ import { Global, Injectable, Module, ServiceUnavailableException } from '@nestjs
 import type { SettlementPolicy } from './modules/tax.js';
 import type { ReturnPolicy } from './modules/returns.js';
 
+import type { KeyRing } from './modules/proof-keys.js';
 import type { RefundLookup } from './modules/refunds.js';
 // No defaults. The local server never installs test policies.
 @Injectable()
 export class Policies {
   refundLookup?: RefundLookup;
   settlement?: SettlementPolicy;
-  proofKey?: Buffer;
+  proofKeys?: KeyRing;
   proofMaxBytes?: number;
   returns?: ReturnPolicy;
   requireSettlement() {

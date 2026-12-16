@@ -19,4 +19,4 @@ For local development use `npm run demo` once if desired, then `npm run dev`. Op
 
 ## Next task
 
-FR-07. Add least-privilege proof access, versioned key handling and retention controls. Preserve synthetic-only intake and test fail-closed behavior. Next add authenticated customer wishlist storage in a separate migration, replay and run the recovery drill.
+FR-05. Add authenticated, persistent saved products as a separate additive migration, verify cross-owner access and current prices on cart addition. Run migrate, clean replay, restore test and both Chrome journeys. Preserve original reviewed materials.

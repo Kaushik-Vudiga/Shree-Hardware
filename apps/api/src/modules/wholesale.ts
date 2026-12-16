@@ -49,7 +49,7 @@ class Wholesale {
       select: fields,
     });
     return app
-      ? { ...app, proofMaxBytes: this.policies.proofKey ? this.policies.proofMaxBytes : undefined }
+      ? { ...app, proofMaxBytes: this.policies.proofKeys ? this.policies.proofMaxBytes : undefined }
       : null;
   }
   queue() {
@@ -91,7 +91,7 @@ class Wholesale {
       const app = await tx.wholesaleApplication.findUniqueOrThrow({ where: { id: key } });
       if (actor === app.userId) throw new ForbiddenException('Independent review required.');
       await tx.$queryRaw`SELECT id FROM users WHERE id=${app.userId}::uuid FOR UPDATE`;
-      if (input.decision === 'APPROVED' && this.policies.proofKey) {
+      if (input.decision === 'APPROVED' && this.policies.proofKeys) {
         await tx.$queryRaw`SELECT id FROM wholesale_applications WHERE id=${key}::uuid FOR UPDATE`;
         const proof = await tx.wholesaleDocument.findFirst({
           where: {
@@ -280,6 +280,7 @@ class WholesaleController {
   constructor(
     private service: Wholesale,
     private quotes: Quotations,
+    private policies: Policies,
     private db: Database,
   ) {}
   @Get('wholesale') current(@Req() r: Context) {
@@ -297,11 +298,11 @@ class WholesaleController {
     @Param('id') key: string,
     @Body() body: unknown,
   ) {
-    return this.service.review(
-      member(r, 'wholesale.approve').id,
-      id.parse(key),
-      review.parse(body),
-    );
+    const actor = member(r, 'wholesale.approve');
+    const input = review.parse(body);
+    if (input.decision === 'APPROVED' && this.policies.proofKeys)
+      member(r, 'wholesale.read', 'wholesale.proofs.read');
+    return this.service.review(actor.id, id.parse(key), input);
   }
   @Get('rfqs') async list(@Req() r: Context, @Query() q: unknown) {
     return this.history(q, member(r).id);

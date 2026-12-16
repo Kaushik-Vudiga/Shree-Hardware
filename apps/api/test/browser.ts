@@ -5,7 +5,10 @@ import { Policies } from '../src/policies.js';
 if (process.env.NODE_ENV !== 'test') throw Error('Test server only');
 const app = await bootstrap();
 app.get(Policies).proofMaxBytes = 65536;
-app.get(Policies).proofKey = randomBytes(32);
+app.get(Policies).proofKeys = {
+  active: 'temporary',
+  keys: new Map([['temporary', randomBytes(32)]]),
+};
 app.get(Policies).settlement = {
   holdMinutes: 10,
   deliveryFee: (_, zone) => zone.fee,

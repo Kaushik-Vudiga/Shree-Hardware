@@ -22,6 +22,7 @@ export default async function Wholesale() {
             {a.businessType} · {a.city}
           </p>
           {user?.permissions.includes('wholesale.approve') &&
+            user.permissions.includes('wholesale.proofs.read') &&
             a.status === 'SUBMITTED' &&
             a.documents.map((d) => <ReviewProof key={d.id} doc={d.id} />)}
           {user?.permissions.includes('wholesale.approve') && <Decision application={a} />}

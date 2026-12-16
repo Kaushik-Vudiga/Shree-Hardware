@@ -67,3 +67,7 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 
 - PASS CI on 2100a5c (49876130220). PASS npm run integration 14/14 including access, search, invalid pagination, two expiry workers and one history and notification record. Compared the supplied order, wishlist and staff quotation boards. Retained the written palette and real status controls.
 - PASS npm run check and npm run e2e 2/2, including custom unit search, edited quantities, filter switching, conversion, nine selected axe screens. Screenshot showed fixed bottom navigation over the composer in the full-page capture. Hid it for this focused workflow and added a regression assertion for the next full run.
+
+## Phase 3 · FR-07
+
+- PASS npm run db:migrate, npm run api, 18/18 compiled Node and PostgreSQL tests and npm run lint. An actor with both general wholesale permissions was denied proof download and approval. Verified tamper rejection, different active and retained keys, retiring an old key, context binding and hold/approval checks. No real files, persistent key operations or deletions.
