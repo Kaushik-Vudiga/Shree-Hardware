@@ -9,6 +9,7 @@ import {
   Param,
   Post,
   Req,
+  ServiceUnavailableException,
   ConflictException,
   Injectable,
   Module,
@@ -222,6 +223,7 @@ class ReturnController {
   constructor(
     private db: Database,
     private service: Returns,
+    private settlement: RefundSettlement,
     private policies: Policies,
   ) {}
   private async list(where: { orderId?: string; customerId?: string }, financial = true) {
@@ -274,7 +276,22 @@ class ReturnController {
         paymentAttempt: { select: { order: { select: { orderNumber: true } } } },
       },
     });
-    return { rows: rows.slice(0, 25), more: rows.length > 25 };
+    return {
+      rows: rows.slice(0, 25),
+      more: rows.length > 25,
+      lookupEnabled: !!this.policies.refundLookup,
+    };
+  }
+  @Post('admin/refunds/:id/lookup') lookup(
+    @Req() r: Context,
+    @Param('id') key: string,
+    @Body() body: unknown,
+  ) {
+    const actor = member(r, 'payments.read', 'payments.refund');
+    z.strictObject({}).parse(body);
+    if (!this.policies.refundLookup)
+      throw new ServiceUnavailableException('Refund lookup is unavailable.');
+    return this.settlement.lookupOnly(actor, id.parse(key), this.policies.refundLookup);
   }
   @Post('returns') submit(@Req() r: Context, @Body() body: unknown) {
     return this.service.request(member(r).id, body, this.policies.requireReturns());

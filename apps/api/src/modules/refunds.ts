@@ -9,11 +9,12 @@ import { D } from './pricing.js';
 
 type Instruction = { key: string; payment: string; amount: string; currency: 'INR' };
 // The adapter must authenticate the remote result and support lookup by the immutable key.
-// No HTTP route or merchant adapter is installed.
+// No merchant adapter is installed.
 export interface RefundAdapter {
   initiate(input: Readonly<Instruction>): Promise<unknown>;
   lookup(input: Readonly<Instruction>): Promise<unknown>;
 }
+export type RefundLookup = Pick<RefundAdapter, 'lookup'>;
 const outcome = z.strictObject({
   key: id,
   payment: z.string().min(1),
@@ -74,10 +75,32 @@ async function locked(tx: Tx, key: string) {
 @Injectable()
 export class RefundSettlement {
   constructor(private db: Database) {}
+  private readonly active = new Set<string>();
+  async lookupOnly(actor: Member, key: string, adapter: RefundLookup) {
+    requireStaff(actor, 'payments.read');
+    requireStaff(actor, 'payments.refund');
+    await audit(this.db, actor.id, 'refund.lookup', 'Refund', key);
+    if (this.active.has(key)) throw new ConflictException('Status check already in progress.');
+    this.active.add(key);
+    try {
+      return await this.execute(actor, key, { lookup: (input) => adapter.lookup(input) });
+    } finally {
+      this.active.delete(key);
+    }
+  }
   async run(actor: Member, key: string, adapter: RefundAdapter) {
+    return this.execute(actor, key, adapter);
+  }
+  private async execute(
+    actor: Member,
+    key: string,
+    adapter: RefundLookup & Partial<Pick<RefundAdapter, 'initiate'>>,
+  ) {
     requireStaff(actor, 'payments.refund');
     const claim = await this.db.$transaction(async (tx) => {
       const { row, instruction, request } = await locked(tx, key);
+      if (!adapter.initiate && row.status !== 'PROCESSING' && row.status !== 'SUCCEEDED')
+        throw new ConflictException('Only processing refunds can be checked.');
       if (row.status !== 'PENDING' && row.status !== 'PROCESSING') return { terminal: row.status };
       if (request.status !== 'REFUND_PENDING')
         throw new ConflictException('Return is not pending.');
@@ -94,7 +117,9 @@ export class RefundSettlement {
     const input = Object.freeze(claim.instruction);
     let result: z.infer<typeof outcome>;
     try {
-      result = outcome.parse(await (claim.send ? adapter.initiate(input) : adapter.lookup(input)));
+      result = outcome.parse(
+        await (claim.send && adapter.initiate ? adapter.initiate(input) : adapter.lookup(input)),
+      );
       if (
         result.key !== key ||
         result.payment !== input.payment ||

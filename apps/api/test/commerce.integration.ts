@@ -611,6 +611,19 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
                   }),
                 };
                 const reconcile = () => settlement.run(staff, a, adapter);
+                const path = 'admin/refunds/' + a + '/lookup';
+                const check = () => admin.call(path, {});
+                assert.equal((await check()).status, 503);
+                const policies = app.get(Policies);
+                policies.refundLookup = adapter;
+                assert.equal((await check()).status, 409);
+                assert.equal((await u.call(path, {})).status, 403);
+                for (const permission of ['payments.read', 'payments.refund'])
+                  await assert.rejects(
+                    settlement.lookupOnly({ ...staff, permissions: [permission] }, a, adapter),
+                    /Permission/,
+                  );
+                assert.equal((await admin.call(path, { status: 'SUCCEEDED' })).status, 400);
                 await assert.rejects(settlement.run(restricted, a, adapter));
                 await assert.rejects(reconcile(), /Verify/);
                 await assert.rejects(reconcile(), /Verify/);
@@ -624,6 +637,18 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
                 assert.equal(held.id, a);
                 assert(!('providerRefundId' in held));
                 assert(!('providerPaymentId' in held.paymentAttempt));
+                for (const bad of [
+                  { payment: randomUUID() },
+                  { currency: 'USD' },
+                  { key: randomUUID() },
+                  { amount: '1.01' },
+                  { status: 'UNKNOWN' },
+                ]) {
+                  policies.refundLookup = {
+                    lookup: async (input) => ({ ...input, status: 'SUCCEEDED', reference, ...bad }),
+                  };
+                  assert.equal((await check()).status, 409);
+                }
                 match = true;
                 const pending = await settlement.run(staff, a, {
                   ...adapter,
@@ -642,6 +667,47 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
                   /reference mismatch/,
                 );
 
+                policies.refundLookup = {
+                  lookup: async (input) => ({
+                    ...input,
+                    status: 'SUCCEEDED',
+                    reference: randomUUID(),
+                  }),
+                };
+                assert.equal((await check()).status, 409);
+                let lookups = 0;
+                const latch = () => {
+                  let resolve!: () => void;
+                  const promise = new Promise<void>((done) => {
+                    resolve = done;
+                  });
+                  return { resolve, promise };
+                };
+                const started = latch(),
+                  resume = latch();
+                policies.refundLookup = {
+                  lookup: async (input) => {
+                    lookups++;
+                    started.resolve();
+                    await resume.promise;
+                    return adapter.lookup(input);
+                  },
+                };
+                const first = check();
+                await started.promise;
+                try {
+                  assert.equal((await check()).status, 409);
+                } finally {
+                  resume.resolve();
+                }
+                assert.equal((await first).data, 'SUCCEEDED');
+                assert.equal((await check()).data, 'SUCCEEDED');
+                assert.equal(lookups, 1);
+                assert(
+                  (await db.auditLog.count({
+                    where: { entityId: a, action: 'refund.lookup', actorUserId: staff.id },
+                  })) >= 10,
+                );
                 assert.deepEqual(await Promise.all([reconcile(), reconcile()]), [
                   'SUCCEEDED',
                   'SUCCEEDED',

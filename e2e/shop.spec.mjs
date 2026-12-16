@@ -292,6 +292,22 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await page.getByRole('button', { name: 'Show refunds' }).click();
     await expect(page.locator('article').first()).toContainText('₹302.85');
     await auditPage(page, 'Refund review');
+    const lookup = page.getByRole('button', { name: 'Check refund status' });
+    await expect(lookup).toHaveCount(0);
+    const held = await fixture.query(
+      "update refunds set status='PROCESSING' where status='PENDING' and payment_attempt_id in (select id from payment_attempts where order_id=$1) returning id",
+      [orderId],
+    );
+    expect(held.rowCount).toBe(1);
+    await page.goto('/admin/refunds?status=PROCESSING');
+    await page
+      .locator('article')
+      .filter({ hasText: held.rows[0].id })
+      .getByRole('button', { name: 'Check refund status' })
+      .click();
+    await expect(page.getByText(held.rows[0].id, { exact: false })).toHaveCount(0);
+    await shopper.reload();
+    await expect(shopper.getByText(/RT-.*COMPLETED/)).toBeVisible();
   } finally {
     await fixture.query('delete from delivery_zones where id=$1', [zone]);
     await fixture.end();

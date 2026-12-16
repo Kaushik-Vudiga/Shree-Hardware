@@ -1,3 +1,4 @@
+import { Lookup } from './lookup';
 import Link from 'next/link';
 import { me, get } from '../../../lib/server';
 import { refundFilter, type RefundReview } from '@shree/contracts';
@@ -12,9 +13,11 @@ export default async function Review({
   if (!input.success) return <Link href="/admin/refunds">Clear invalid filters</Link>;
   const { page, status } = input.data;
   const path = (n: number) => '?' + new URLSearchParams({ page: String(n), status });
-  const { rows, more } = await get<{ rows: RefundReview[]; more: boolean }>(
-    'admin/refunds' + path(page),
-  );
+  const { rows, more, lookupEnabled } = await get<{
+    lookupEnabled: boolean;
+    rows: RefundReview[];
+    more: boolean;
+  }>('admin/refunds' + path(page));
   return (
     <section className="stack">
       <h1>Refund review</h1>
@@ -52,7 +55,12 @@ export default async function Review({
             <p className="error">Manual review required. Do not resubmit automatically.</p>
           )}
           {row.status === 'PROCESSING' && (
-            <p>Awaiting a verified provider result. Funds remain held.</p>
+            <>
+              <p>Awaiting a verified provider result. Funds remain held.</p>
+              {user.permissions.includes('payments.refund') && (
+                <Lookup id={row.id} enabled={lookupEnabled} />
+              )}
+            </>
           )}
         </article>
       ))}

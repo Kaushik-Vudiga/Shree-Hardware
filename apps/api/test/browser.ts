@@ -11,6 +11,9 @@ app.get(Policies).settlement = {
   deliveryFee: (_, zone) => zone.fee,
   rates: () => [{ componentType: 'CESS', rate: '1.00' }],
 };
+app.get(Policies).refundLookup = {
+  lookup: async (input) => ({ ...input, reference: input.key, status: 'SUCCEEDED' }),
+};
 app.get(Policies).returns = {
   eligible: () => true,
   refundable: (line) => (line.orderedBase === line.returnedBase ? line.lineTotal : '0.00'),

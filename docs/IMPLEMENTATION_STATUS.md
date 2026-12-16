@@ -1,6 +1,6 @@
 # Shree Hardware local implementation
 
-2026-12-16 · Branch `feat/initial-fullstack-build` · Baseline `9beafbb` · Resumed at verified `97c5a19`.
+2026-12-17 · Branch `feat/initial-fullstack-build` · Baseline `9beafbb` · Resumed at verified `986e113`.
 
 **PARTIAL. Development and test only.** All external merchant and messaging behavior stays disabled. Local PASS refers to the stated subset. See TEST_REPORT.md for commands, KNOWN_ISSUES.md for gaps and SETUP.md to run.
 
@@ -27,4 +27,4 @@
 - `90606ab` refund reconciliation boundary and synthetic browser journey through inspection and pending refund
 - Recovery drill verified a fresh replay of nine migrations and a separate local backup restore.
 - `9957f78` clean migration replay, keyboard, network and accessibility coverage.
-- FR-18 review queue at /admin/refunds. Filtered and paginated current statuses under payments.read, including failure and uncertain holds. No external adapter.
+- FR-18 review queue at /admin/refunds. Filtered and paginated current statuses under payments.read, including failure and uncertain holds. Audited PROCESSING status check with injected lookup only. No merchant adapter.

@@ -42,4 +42,5 @@
 
 - A timeout retains the processing hold. Further attempts only reconcile. Authenticated result is an adapter contract. No public status setter or live adapter.
 - axe Playwright 4.14.1 checks selected WCAG A/AA rules. Names derive from visible text. Replay uses a fresh random local database without overwriting or deleting any database.
+- The FR-18 lookup route requires both payment permissions. Strip initiation capability before entering shared settlement logic. Commit an audit of attempts before lookup and lock the order again before applying results. Reject concurrent checks in process and deduplicate ledger writes in PostgreSQL. No schema change.
 - Separate payments.read from orders.read for staff return balances and the refund queue. No provider references, account identifiers or full payment records in the queue. Tests use one rejected claim, one definitively failed partial refund, and one lookup after an interrupted initiation.
