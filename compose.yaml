@@ -1,0 +1,25 @@
+name: shree-hardware
+services:
+  postgres:
+    image: postgres:17@sha256:2c8b5bd9fc09bfde001dd6a6f7cd19294a20be098d555b64c945a1de8a233a49
+    environment:
+      POSTGRES_USER: shree_db_admin
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/bootstrap
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --auth-host=scram-sha-256
+      TZ: UTC
+    secrets: [bootstrap]
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shree_db_admin -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+secrets:
+  bootstrap:
+    file: ./.local/bootstrap
+volumes:
+  pgdata: {}

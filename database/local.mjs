@@ -1,0 +1,159 @@
+import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import { join, delimiter } from 'node:path';
+import assert from 'node:assert/strict';
+import pg from 'pg';
+if (process.platform === 'win32')
+  process.env.PATH +=
+    delimiter + join(process.env.LOCALAPPDATA, 'Programs/DockerDesktop/resources/bin');
+const action = process.argv[2];
+const dev = 'shree_hardware_dev',
+  test = 'shree_hardware_test';
+const random = () => randomBytes(32).toString('hex');
+const dir = '.local';
+const file = dir + '/db.env';
+const save = (name, data) => writeFileSync(name, data, { flag: 'wx', mode: 0o600 });
+if (action === 'up' && !existsSync(file)) {
+  mkdirSync(dir, { recursive: true });
+  const port = process.env.PG_PORT || '5432';
+  assert(/^\d{4,5}$/.test(port) && Number(port) <= 65535);
+  const url = (user, db) =>
+    'postgresql://' + user + ':' + random() + '@127.0.0.1:' + port + '/' + db;
+  save(dir + '/bootstrap', random());
+  const runtime = url('shree_app', dev);
+  save('apps/api/.env', 'DATABASE_URL=' + runtime + '\nWEB_ORIGIN=http://127.0.0.1:3000\n');
+  save(
+    file,
+    [
+      'PG_PORT=' + port,
+      'DATABASE_URL=' + runtime,
+      'MIGRATION_DATABASE_URL=' + url('shree_migrator', dev),
+      'TEST_DATABASE_URL=' + url('shree_test', test),
+    ].join('\n') + '\n',
+  );
+}
+const env = parseEnv(readFileSync(file, 'utf8'));
+const port = Number(env.PG_PORT);
+const admin = readFileSync(dir + '/bootstrap', 'utf8');
+
+for (const [key, role, db] of [
+  ['MIGRATION_DATABASE_URL', 'shree_migrator', dev],
+  ['DATABASE_URL', 'shree_app', dev],
+  ['TEST_DATABASE_URL', 'shree_test', test],
+]) {
+  const u = new URL(env[key]);
+  assert(
+    u.href === 'postgresql://' + role + ':' + u.password + '@127.0.0.1:' + port + '/' + db &&
+      /^[a-f0-9]{64}$/.test(u.password),
+    'Local URLs only',
+  );
+}
+function docker(args, input) {
+  const r = spawnSync('docker', ['compose', '--env-file', file, ...args], {
+    input,
+    env: { ...process.env, PG_PORT: String(port) },
+    maxBuffer: 100 * 1024 * 1024,
+    stdio: ['pipe', 'pipe', 'inherit'],
+  });
+  assert.equal(r.status, 0, 'Docker command failed');
+  return r.stdout;
+}
+async function use(config, fn) {
+  const client = new pg.Client(config);
+  await client.connect();
+  try {
+    return await fn(client);
+  } finally {
+    await client.end();
+  }
+}
+const root = (database, fn) =>
+  use({ host: '127.0.0.1', port, user: 'shree_db_admin', password: admin, database }, fn);
+const owner = (db, fn) =>
+  use({ connectionString: env.MIGRATION_DATABASE_URL.replace('/' + dev, '/' + db) }, fn);
+const databases = [
+  [dev, 'shree_app'],
+  [test, 'shree_test'],
+];
+if (action === 'up') {
+  docker(['up', '-d', '--wait', 'postgres']);
+  await root('postgres', async (c) => {
+    for (const [role, key] of [
+      ['shree_migrator', 'MIGRATION_DATABASE_URL'],
+      ['shree_app', 'DATABASE_URL'],
+      ['shree_test', 'TEST_DATABASE_URL'],
+    ]) {
+      if (!(await c.query('select 1 from pg_roles where rolname=$1', [role])).rowCount)
+        await c.query(
+          'create role ' + role + " login password '" + new URL(env[key]).password + "'",
+        );
+    }
+    for (const [db, user] of databases) {
+      if (!(await c.query('select 1 from pg_database where datname=$1', [db])).rowCount)
+        await c.query('create database ' + db + ' owner shree_migrator');
+      await c.query(
+        'revoke all on database ' +
+          db +
+          ' from public; grant connect on database ' +
+          db +
+          ' to ' +
+          user,
+      );
+      await owner(db, (d) =>
+        d.query(
+          'revoke all on schema public from public; grant usage on schema public to ' +
+            user +
+            '; alter default privileges in schema public grant usage,select on sequences to ' +
+            user,
+        ),
+      );
+    }
+    await c.query('revoke connect on database postgres,template1 from public');
+  });
+  console.log('Local databases provisioned');
+} else if (action === 'migrate') {
+  for (const [db, user] of databases) {
+    const r = spawnSync(
+      process.execPath,
+      ['../../node_modules/prisma/build/index.js', 'migrate', 'deploy'],
+      {
+        cwd: 'apps/api',
+        env: {
+          ...process.env,
+          MIGRATION_DATABASE_URL: env.MIGRATION_DATABASE_URL.replace('/' + dev, '/' + db),
+        },
+        stdio: 'inherit',
+      },
+    );
+    assert.equal(r.status, 0);
+    await owner(db, async (c) => {
+      await c.query(readFileSync('database/reference_seed.sql', 'utf8'));
+      await c.query(readFileSync('database/grants.sql', 'utf8').replaceAll('RUNTIME_ROLE', user));
+    });
+  }
+} else if (action === 'restore-test') {
+  const dest = 'shree_restore_' + random().slice(0, 12);
+  const run = ['exec', '-T', 'postgres'];
+  const dump = docker([...run, 'pg_dump', '-U', 'shree_migrator', '-Fc', dev]);
+  assert.equal(dump.subarray(0, 5).toString(), 'PGDMP');
+  save(dir + '/' + dest + '.dump', dump);
+  await root('postgres', async (c) => {
+    await c.query('create database ' + dest + ' owner shree_migrator');
+    await c.query('revoke all on database ' + dest + ' from public');
+  });
+  docker([...run, 'pg_restore', '--exit-on-error', '-U', 'shree_migrator', '-d', dest], dump);
+  const check = (db) =>
+    owner(
+      db,
+      async (c) =>
+        (
+          await c.query(
+            "select count(*) from information_schema.tables where table_schema='public' union all select count(*) from permissions union all select count(*) from _prisma_migrations",
+          )
+        ).rows,
+    );
+  assert.deepEqual(await check(dest), await check(dev));
+  console.log('Restored and verified', dest);
+} else throw Error('Use up, migrate or restore-test');

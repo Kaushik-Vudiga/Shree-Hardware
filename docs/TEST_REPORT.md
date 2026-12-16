@@ -4,3 +4,5 @@
 
 - npm install PASS. Initial format failed on future database directory and next build failed on absent Inter latin.css. Fixed script scope and used shipped index.css. npm run lint, npm run typecheck, npm test (1 HTTP health test) and npm run build PASS. npm audit initially FAIL through Prisma config dependency Effect.
 - Moved pinned CLI to root tooling. npm update effect --prefer-offline resolved the stale nested lock entry. npm ls effect PASS 3.22.6 overridden, npm audit PASS zero findings.
+
+- DB-V01–06 PASS node database/local.mjs up, docker compose restart postgres, up -d --wait, psql as shree_app confirmed 17.12, 20 permissions, no test connect or schema create. V07–13,20–21 PASS per supplement. V14–16,22 PASS npm run integration (23503,23505,23514,42501). V23 PASS git check-ignore and staged pattern scan. V24 PASS local only. V17–19 NOT RUN. npm test and npm run lint PASS.

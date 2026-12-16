@@ -1,3 +1,18 @@
 # Windows PowerShell setup
 
 Use Node 24.19.0 with npm 11.17.0 and Docker Desktop Linux containers. Run from the repository root. Install with `npm ci`. Use `npm run check` for lint, strict types, compiled Node tests and production builds. Start both applications with `npm run dev`. Open http://127.0.0.1:3000 and check http://127.0.0.1:4000/api/v1/health. Restart after changing API sources or contracts. Use loopback only.
+
+After npm ci, before check or dev, run in sequence
+
+```powershell
+npm run db:up
+npm run generate
+npm run db:migrate
+npm run check
+npm run integration
+npm run dev
+```
+
+db:up generates ignored .local/db.env (operator URLs), .local/bootstrap (Docker secret) and apps/api/.env (runtime only) on first use. Set $env:PG_PORT before first run if 5432 is busy. Keep these files private with the named volume. No global installation. Do not replace local credentials with remote URLs. If this terminal lacks Docker use $env:Path="$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin;$env:Path". Stop with docker compose --env-file .local/db.env stop. Never delete the volume. Verify /api/v1/ready. DBeaver can use the shree_app development URL from apps/api/.env on 127.0.0.1 with the PostgreSQL driver. Do not share its password.
+
+npm run db:restore-test uses pg_dump on dev, writes a private .local/*.dump and uses pg_restore into a fresh random disposable DB owned by migrator. No overwrite, automatic deletion or production access. Keep dumps local. Monitor docker compose ps, pg_stat_activity, pg_locks, pg_stat_database and disk usage. See DATABASE_REVIEW_REPORT.md.

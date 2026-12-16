@@ -7,3 +7,5 @@
 - Reviewed schema lacks password reset, wishlist, window/cutoff, explicit zero-payment status, order submission key and fiscal counter despite V2. Introduce narrow additive migrations with tests as implemented. ProductVariant requires tax category. No production tax data inferred. Order exceptions span separate state columns. Historical source README and .env.example use a dummy localhost role example, never loaded.
 
 - ESLint 9 compatible with Next plugins. Local scripts allow Prisma engines and Argon2, deny Scarf reporting.
+
+- DB01 local-only setup uses explicit table grants and default sequence permissions, no runtime migration access. Restore target generated exclusively.

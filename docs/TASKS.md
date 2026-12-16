@@ -13,3 +13,5 @@
 11. §12.3–4 recovery, monitoring, release review and owner signoff. Deployment outside assignment.
 
 - Gate 1 PASS locally for workspaces, web/api builds, health, lint and types. CI configured, remote run NOT RUN.
+
+- Gate 2 PASS local PostgreSQL foundation. See DATABASE_REVIEW_REPORT.md. Domain concurrency gates pending.
