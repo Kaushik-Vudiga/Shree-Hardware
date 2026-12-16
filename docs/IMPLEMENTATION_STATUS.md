@@ -32,4 +32,5 @@
 - `2100a5c` FR-07–09/11–18/22 offline owner demo in apps/api/src/demo.ts, database/demo-*, database/local.mjs and web order, checkout and refund screens. See SETUP.md for the isolated 3100/4100 procedure. No merchant or legal launch readiness.
 - `18f4cca` FR-09 customer RFQ composer and history, staff and owner request filters and version history, repeat-safe expiry worker. No schema change.
 - `64e2c9e` FR-07 dedicated proof access, version-aware encryption and retention policy evaluation in apps/api/src/modules/proof-keys.ts. Persistent custody, rotation and erasure remain disabled.
-- FR-01/02 and §4 wishlist. Migration 0010, apps/api/src/modules/catalogue.ts and /account/wishlist. Save/remove products, select selling units for cart, related products and category filtering.
+- `e63215b` FR-01/02 and §4 wishlist. Migration 0010, apps/api/src/modules/catalogue.ts and /account/wishlist. Save/remove products, select selling units for cart, related products and category filtering.
+- FR-06/11/19 immediate and scheduled retail updates, coupon drafts, editing before use, limits, activation and pause in price-admin.ts and /admin/promotions. Live redemption remains disabled.

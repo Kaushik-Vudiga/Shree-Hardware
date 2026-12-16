@@ -23,7 +23,13 @@ export default async function Products({
       )}
       <h2>Published ({list.count})</h2>
       {list.items.map((p) => (
-        <Edit pricing={u.permissions.includes('pricing.manage')} key={p.id} item={p} />
+        <Edit
+          pricing={
+            u.permissions.includes('pricing.manage') && u.permissions.includes('pricing.read')
+          }
+          key={p.id}
+          item={p}
+        />
       ))}
       <div className="between">
         {list.page > 1 && <Link href={'?page=' + (list.page - 1)}>Previous</Link>}

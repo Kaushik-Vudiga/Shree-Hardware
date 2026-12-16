@@ -19,3 +19,6 @@ GRANT SELECT ON promotions, coupons, promotion_variants, promotion_categories TO
 GRANT UPDATE(updated_at) ON promotions TO RUNTIME_ROLE;
 GRANT SELECT, INSERT ON order_promotions,coupon_redemptions TO RUNTIME_ROLE;
 GRANT SELECT,INSERT,DELETE ON wishlist_items TO RUNTIME_ROLE;
+-- FR-06. Codes and redemption rows cannot be edited. Campaign changes are audited.
+GRANT INSERT ON promotions,coupons TO RUNTIME_ROLE;
+GRANT UPDATE(name,type,status,value,maximum_discount,minimum_order_amount,usage_limit,per_customer_limit,starts_at,ends_at) ON promotions TO RUNTIME_ROLE;

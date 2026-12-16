@@ -317,3 +317,42 @@ export type RefundReview = {
   returnRequest: { requestNumber: string } | null;
   paymentAttempt: { order: { orderNumber: string } };
 };
+
+const positiveMoney = money.refine((v) => /[1-9]/.test(v), 'Enter a positive amount.');
+export const retailChange = z.strictObject({
+  unitId: id,
+  expected: money,
+  price: positiveMoney,
+  effectiveAt: z.iso.datetime().optional(),
+});
+export const couponDraft = z
+  .strictObject({
+    code: previewInput.shape.coupon.unwrap(),
+    name: name.max(160),
+    type: z.enum(['FIXED_AMOUNT', 'PERCENTAGE']),
+    value: positiveMoney,
+    minimumOrderAmount: money.nullable(),
+    maximumDiscount: positiveMoney.nullable(),
+    startsAt: z.iso.datetime(),
+    endsAt: z.iso.datetime(),
+    usageLimit: z.number().int().positive().max(2147483647),
+    perCustomerLimit: z.number().int().positive().max(2147483647),
+  })
+  .refine(
+    (x) =>
+      x.perCustomerLimit <= x.usageLimit &&
+      Date.parse(x.endsAt) > Date.parse(x.startsAt) &&
+      (x.type !== 'PERCENTAGE' || /^(?:[0-9]{1,2}(?:\.[0-9]{1,2})?|100(?:\.00?)?)$/.test(x.value)),
+    'Check limits, dates and percentage.',
+  );
+export type CouponRow = Omit<
+  z.infer<typeof couponDraft>,
+  'code' | 'usageLimit' | 'perCustomerLimit'
+> & {
+  usageLimit: number | null;
+  perCustomerLimit: number | null;
+  id: string;
+  status: string;
+  updatedAt: string;
+  coupon: { code: string; _count: { redemptions: number } };
+};

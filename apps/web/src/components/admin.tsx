@@ -108,6 +108,7 @@ export function Publish({
     </div>
   );
 }
+import { RetailForm } from './prices';
 import { TierForm } from './customer';
 export function Edit({ item, pricing }: { item: Product; pricing: boolean }) {
   return (
@@ -134,7 +135,12 @@ export function Edit({ item, pricing }: { item: Product; pricing: boolean }) {
           defaultValue={item.description}
         />
       </Form>
-      {pricing && <TierForm item={item} />}
+      {pricing && (
+        <>
+          <RetailForm item={item} />
+          <TierForm item={item} />
+        </>
+      )}
       <Form
         label="Archive"
         secondary

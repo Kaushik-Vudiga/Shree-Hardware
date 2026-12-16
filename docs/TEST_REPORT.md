@@ -76,3 +76,7 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 
 - PASS CI at 64e2c9e (49878281756). PASS Prisma validate, npm run generate, db:migrate, db:replay (10 migrations, shree_replay_e0b7f2f7635c), db:restore-test (shree_restore_a89875838ac0), demo:setup. PASS 19/19 compiled tests with concurrent saves and ownership checks. PASS lint, type checks and web production build.
 - PASS npm run e2e, 2/2 Chrome journeys including save, remove, empty wishlist, new mobile composer navigation assertion, ten selected axe screens and full settlement. Reviewed 390px wishlist and composer screenshots after the navigation fix.
+
+## Phase 3 · FR-06/11/19
+
+- PASS CI e63215b (49879215591), db:migrate and demo:setup for scoped grants, 20/20 compiled tests including immediate and scheduled periods, write conflicts, gate checks, coupon drafts, stale edit refusal, pause and concurrent last redemption. PASS Next production build and Chrome 2/2 with staff price change, draft creation, disabled activation and 11 selected axe scans. Lint initially rejected reading the clock in render. Moved the timestamp to the API response. PASS npm run lint and npm run typecheck after correction.

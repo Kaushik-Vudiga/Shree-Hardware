@@ -102,10 +102,38 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await form.getByLabel('Category').selectOption({ label: 'Hand tools ' + code });
   await form.getByLabel('SKU').fill(code);
   await form.getByLabel('Variant name').fill('Test');
-  await form.getByLabel(/Retail price/).fill('99.95');
+  await form.getByLabel(/Retail price/).fill('100.00');
   await form.getByRole('button', { name: 'Publish product' }).click();
   await expect(page.getByText('Fixture hammer ' + code, { exact: false }).first()).toBeVisible();
+  const editor = page
+    .locator('details.panel')
+    .filter({ hasText: 'Fixture hammer ' + code })
+    .first();
+  await editor.locator('summary').first().click();
+  await editor.getByText('Retail prices', { exact: true }).click();
+  await editor.getByLabel(/New price/).fill('99.95');
+  page.once('dialog', (dialog) => dialog.accept());
+  await editor.getByRole('button', { name: 'Set retail price' }).click();
+  await expect(editor.getByText(/PCS · ₹99.95/)).toBeVisible();
   await page.screenshot({ path: info.outputPath('products.png') });
+  await page.getByRole('link', { name: 'Promotions', exact: true }).click();
+  await page.getByText('Create coupon draft', { exact: true }).click();
+  const draft = page.locator('details').filter({ hasText: 'Create coupon draft' });
+  for (const [label, value] of [
+    ['Coupon code', code],
+    ['Campaign name', 'Synthetic discount'],
+    ['Discount value', '5'],
+    ['Total uses', '3'],
+    ['Uses per customer', '1'],
+    ['Starts (IST)', new Date(Date.now() - 86400000).toISOString().slice(0, 16)],
+    ['Ends (IST)', new Date(Date.now() + 86400000).toISOString().slice(0, 16)],
+  ])
+    await draft.getByLabel(label, { exact: true }).fill(value);
+  await draft.getByRole('button', { name: 'Create draft' }).click();
+  const coupon = page.locator('article').filter({ hasText: code.toUpperCase() });
+  await expect(coupon.getByText('DRAFT', { exact: true })).toBeVisible();
+  await expect(coupon.getByRole('button', { name: 'Activate coupon' })).toBeDisabled();
+  await auditPage(page, 'Promotions');
   await page.getByRole('link', { name: 'Inventory', exact: true }).click();
   const row = page.locator('section.panel').filter({ hasText: code }).first();
   await row.getByText('Adjust stock').click();

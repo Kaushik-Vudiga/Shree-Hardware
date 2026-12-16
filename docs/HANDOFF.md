@@ -19,4 +19,4 @@ For local development use `npm run demo` once if desired, then `npm run dev`. Op
 
 ## Next task
 
-FR-06, FR-11 and FR-19. Add authorized and audited effective retail price updates, then safe basic coupon drafts and activation under explicit settlement policy. Verify stale edits, policy refusal, checkout revalidation and last-use races before continuing.
+FR-10/14/20. Add server-filtered order history for customers and staff with bounded pages and cross-account tests. Show low and out of stock against each recorded reorder level, using available stock after holds. Then continue the remaining gates in TASKS.md.

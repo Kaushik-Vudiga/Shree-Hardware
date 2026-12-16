@@ -209,6 +209,73 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     assert.match(file.headers.get('content-disposition')!, /^attachment/);
     assert.equal((await sharp(Buffer.from(await file.arrayBuffer())).metadata()).width, 10);
   });
+  await t.test(
+    'retail periods, conflicts, coupon authorization, edit fencing and policy gate',
+    async () => {
+      const route = 'admin/retail-prices';
+      const price = { unitId, expected: '0.10', price: '0.11' };
+      assert.equal((await u.call(route, price)).status, 403);
+      assert.equal((await admin.call(route, { ...price, price: '0.001' })).status, 400);
+      const pair = await Promise.all([admin.call(route, price), admin.call(route, price)]);
+      assert.deepEqual(pair.map((x) => x.status).sort(), [201, 409]);
+      assert.equal((await u.call('products/' + slug)).data.variants[0].units[0].price, '0.11');
+      assert.equal(
+        (await admin.call(route, { unitId, expected: '0.11', price: '0.10' })).status,
+        201,
+      );
+      const schedule = { ...price, effectiveAt: new Date(Date.now() + 86400000).toISOString() };
+      assert.equal((await admin.call(route, schedule)).status, 201);
+      assert.equal((await admin.call(route, price)).status, 409);
+      assert.equal((await u.call('products/' + slug)).data.variants[0].units[0].price, '0.10');
+      const path = 'admin/promotions';
+      const draft = {
+        code: randomUUID(),
+        name: 'Sample',
+        type: 'PERCENTAGE',
+        value: '2.50',
+        startsAt: new Date(Date.now() - 3600000).toISOString(),
+        endsAt: new Date(Date.now() + 86400000).toISOString(),
+        minimumOrderAmount: null,
+        maximumDiscount: '50.00',
+        usageLimit: 5,
+        perCustomerLimit: 2,
+      };
+      assert.equal((await u.call(path, draft)).status, 403);
+      assert.equal((await admin.call(path, { ...draft, value: '100.01' })).status, 400);
+      assert.equal((await admin.call(path, { ...draft, perCustomerLimit: 6 })).status, 400);
+      const created = await admin.call(path, draft);
+      assert.equal(created.status, 201);
+      const row = created.data;
+      const where = path + '/' + row.id;
+      const change = (revision: string, status = 'ACTIVE') =>
+        admin.call(where + '/status', { revision, status });
+      assert.equal((await change(row.updatedAt)).status, 503);
+      const edit = { revision: row.updatedAt, draft: { ...draft, value: '3.25' } };
+      const updated = await admin.call(where, edit, 'PATCH');
+      assert.equal(updated.status, 200);
+      assert.equal((await admin.call(where, edit, 'PATCH')).status, 409);
+      const policies = app.get(Policies);
+      policies.settlement = {
+        holdMinutes: 10,
+        retailCoupon: 'NET_BEFORE_TAX_CONSUME_ON_ORDER',
+        deliveryFee: () => null,
+        rates: () => null,
+      };
+      try {
+        const active = await change(updated.data.updatedAt);
+        assert.equal(active.data.status, 'ACTIVE');
+        assert.equal(
+          (await admin.call(where, { ...edit, revision: active.data.updatedAt }, 'PATCH')).status,
+          409,
+        );
+        assert.equal((await change(active.data.updatedAt, 'PAUSED')).data.status, 'PAUSED');
+        assert.equal((await admin.call(path + '?page=0')).status, 400);
+        assert.equal((await admin.call(path)).data.rows[0].id, row.id);
+      } finally {
+        policies.settlement = undefined;
+      }
+    },
+  );
   const bands = [
     { minimum: '4', price: '0.09' },
     { minimum: '5', price: '0.08' },

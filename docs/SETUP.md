@@ -29,6 +29,10 @@ After schema updates run `npm run generate` and `npm run db:migrate`, then `npm 
 
 After a production build, with ports 3000 and 4000 free, `npm run e2e` starts test-only servers and uses installed Chrome. It uses random synthetic accounts, including an operator-granted test admin, in shree_hardware_test only. Screenshots are written to test-results and ignored. CI uses Playwright Chromium if installed. Do not run concurrent suites on the same test database.
 
+## Retail and coupon administration
+
+Run `npm run db:migrate` for updated column grants and rerun `npm run demo:setup` with opt-in for demo access. In /admin/products open a published item and expand Retail prices. Use a positive pre-tax amount per selling unit. Leave the time blank for immediate changes or choose a future IST time. Existing schedules require separate review. Use /admin/promotions for a retail coupon draft. Set dates in IST and explicit overall and per-customer limits. Edit before use. Pausing stops new redemptions. Only the isolated manual demo and configured test harness can activate or redeem. Ordinary development keeps activation disabled.
+
 ## Regression and recovery
 
 - Run `npm run check`, then `npm run integration`, then `npm run e2e` sequentially. Never run the browser and integration suites together. The browser suite starts an isolated server entry at apps/api/test/browser.ts, uses a synthetic delivery area in the test database and drives a signed synthetic capture from apps/api/test/captured.ts. No test HTTP bypass is installed. Do not start that entry for development.
