@@ -153,6 +153,13 @@ export type Delivery = {
   minimum: string | null;
   freeAbove: string | null;
 };
+export const requestFilter = z.strictObject({
+  q: z.string().trim().max(80).default(''),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  status: z
+    .enum(['ALL', 'SUBMITTED', 'UNDER_REVIEW', 'QUOTED', 'CLOSED', 'CANCELLED'])
+    .default('ALL'),
+});
 export const rfq = z.strictObject({
   addressId: id,
   notes: z.string().trim().max(500),

@@ -29,4 +29,5 @@
 - `9957f78` clean migration replay, keyboard, network and accessibility coverage.
 - `54e5835` FR-18 review queue at /admin/refunds. Filtered and paginated current statuses under payments.read, including failure and uncertain holds. Audited PROCESSING status check with injected lookup only. No merchant adapter.
 
-- FR-07–09/11–18/22 offline owner demo in apps/api/src/demo.ts, database/demo-*, database/local.mjs and web order, checkout and refund screens. See SETUP.md for the isolated 3100/4100 procedure. No merchant or legal launch readiness.
+- `2100a5c` FR-07–09/11–18/22 offline owner demo in apps/api/src/demo.ts, database/demo-*, database/local.mjs and web order, checkout and refund screens. See SETUP.md for the isolated 3100/4100 procedure. No merchant or legal launch readiness.
+- FR-09 customer RFQ composer and history, staff and owner request filters and version history, repeat-safe expiry worker. No schema change.

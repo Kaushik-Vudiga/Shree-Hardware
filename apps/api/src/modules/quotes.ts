@@ -51,6 +51,44 @@ export class Quotes {
     private db: Database,
     private checkout: Checkout,
   ) {}
+  async sweep() {
+    const due = await this.db.quotation.findMany({
+      where: { status: 'SENT', validUntil: { lte: new Date() } },
+      orderBy: [{ validUntil: 'asc' }, { id: 'asc' }],
+      take: 50,
+      select: { id: true, requestId: true },
+    });
+    let count = 0;
+    for (const quote of due) {
+      const expired = await this.db.$transaction(async (tx) => {
+        // All close, conversion, revision and expiry paths take the request lock first.
+        const request = await loadRequest(tx, quote.requestId);
+        const result = await tx.quotation.updateMany({
+          where: { id: quote.id, status: 'SENT', validUntil: { lte: new Date() } },
+          data: { status: 'EXPIRED' },
+        });
+        if (!result.count) return false;
+        await tx.quotationStatusHistory.create({
+          data: { quotationId: quote.id, previousStatus: 'SENT', newStatus: 'EXPIRED' },
+        });
+        if (
+          request.status === 'QUOTED' &&
+          !(await tx.quotation.count({ where: { requestId: request.id, status: 'SENT' } }))
+        )
+          await tx.quotationRequest.update({
+            where: { id: request.id },
+            data: { status: 'UNDER_REVIEW' },
+          });
+        await notify(tx, request.customerId, 'quote.expired', quote.id, request.requestNumber);
+        await tx.auditLog.create({
+          data: { action: 'quote.expire', entityType: 'Quotation', entityId: quote.id },
+        });
+        return true;
+      });
+      if (expired) count++;
+    }
+    return count;
+  }
   private async calculation(
     t: Tx,
     request: RequestData,

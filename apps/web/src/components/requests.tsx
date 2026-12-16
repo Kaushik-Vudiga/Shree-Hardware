@@ -108,7 +108,9 @@ export function Requests({
             </div>
           ))}
           {r.customerNotes && <p>{r.customerNotes}</p>}
-          {staff && r.status !== 'CLOSED' && <Builder key={r.quotations[0]?.id} r={r} />}
+          {staff && !['CLOSED', 'CANCELLED'].includes(r.status) && (
+            <Builder key={r.quotations[0]?.id} r={r} />
+          )}
           {!staff && !detail ? (
             <Link href={'/wholesale/quotations/' + r.id} className="outline">
               {r.quotations[0]?.status === 'SENT' ? 'Review offer' : 'View request'}

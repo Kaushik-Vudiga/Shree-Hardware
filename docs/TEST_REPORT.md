@@ -62,3 +62,8 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 - PASS npm run demo:start and node database/demo-smoke.mjs in Chrome with SHREE_DEMO=local-only. First test helper used the wrong Response.ok signature. Fixed and reran. Combined browser API and UI checks cover account isolation, coupon discount, duplicate place, failed and successful payment, overlapping safeguards, staff-only verification of an uncertain order, staff notice, invoice issue, download and wrong-owner denial, delivery stages, inspection, refund lookup, one ledger entry, wholesale approval, tier visibility and replay-safe RFQ conversion. Checked 390px order screenshot and overflow. This script consumes demo inventory and leaves synthetic records. It revokes its temporary staff grant in finally.
 - PASS lint, API and web type checks, npm audit (0). Owner-operated first-admin command and real provider operations NOT RUN.
 - PASS npm run integration 14/14 including ordinary API denial of the demo payment route. Demo servers stopped and both dedicated ports free.
+
+## Phase 3 · FR-09
+
+- PASS CI on 2100a5c (49876130220). PASS npm run integration 14/14 including access, search, invalid pagination, two expiry workers and one history and notification record. Compared the supplied order, wishlist and staff quotation boards. Retained the written palette and real status controls.
+- PASS npm run check and npm run e2e 2/2, including custom unit search, edited quantities, filter switching, conversion, nine selected axe screens. Screenshot showed fixed bottom navigation over the composer in the full-page capture. Hid it for this focused workflow and added a regression assertion for the next full run.

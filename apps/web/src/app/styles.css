@@ -813,6 +813,7 @@ html {
 .dashboard-row {
   padding-block: 8px;
 }
+body:has(.rfq-composer) > .mobile,
 body:has(.workspace) > .mobile {
   display: none;
 }

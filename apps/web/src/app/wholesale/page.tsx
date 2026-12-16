@@ -36,6 +36,12 @@ export default async function Wholesale() {
               View your quantity prices on each product. Request a quotation using the items in your
               cart.
             </p>
+            <Link className="action" href="/wholesale/quotations/new">
+              Build custom request
+            </Link>
+            <Link className="gold" href="/wholesale/quotations">
+              My quotations
+            </Link>
             <Link className="gold" href="/cart">
               Review cart
             </Link>

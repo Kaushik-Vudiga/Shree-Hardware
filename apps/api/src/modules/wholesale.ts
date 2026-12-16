@@ -7,6 +7,7 @@ import {
   Get,
   Injectable,
   Module,
+  Query,
   Param,
   Post,
   Req,
@@ -14,7 +15,7 @@ import {
 import { Policies } from '../policies.js';
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
-import { apply, id, review, rfq, tiers } from '@shree/contracts';
+import { requestFilter, apply, id, review, rfq, tiers } from '@shree/contracts';
 import { Database, type Tx } from '../database.js';
 import { audit, member, type Context } from '../common.js';
 import { ownedAddress } from './customers.js';
@@ -147,13 +148,32 @@ class Quotations {
     private db: Database,
     private policies: Policies,
   ) {}
-  async list(userId?: string, key?: string) {
+  async list(userId?: string, key?: string, query: unknown = {}) {
+    const { q, status, page } = requestFilter.parse(query);
+    const contains = { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const };
     if (userId && !(await entitlement(this.db, userId)))
       throw new ForbiddenException('Approval required.');
     const rows = await this.db.quotationRequest.findMany({
-      where: { customerId: userId, id: key },
-      orderBy: { submittedAt: 'desc' },
-      take: 40,
+      where: {
+        customerId: userId,
+        id: key,
+        status: status === 'ALL' ? undefined : status,
+        ...(q
+          ? {
+              OR: [
+                { requestNumber: contains },
+                {
+                  items: {
+                    some: { OR: [{ skuSnapshot: contains }, { productNameSnapshot: contains }] },
+                  },
+                },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ submittedAt: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * 20,
+      take: query && typeof query === 'object' && 'page' in query ? 21 : 40,
       select: {
         id: true,
         requestNumber: true,
@@ -283,15 +303,21 @@ class WholesaleController {
       review.parse(body),
     );
   }
-  @Get('rfqs') list(@Req() r: Context) {
-    return this.quotes.list(member(r).id);
+  @Get('rfqs') async list(@Req() r: Context, @Query() q: unknown) {
+    return this.history(q, member(r).id);
   }
   @Get('rfqs/:id') async one(@Req() r: Context, @Param('id') key: string) {
     return (await this.quotes.list(member(r).id, id.parse(key)))[0] ?? null;
   }
-  @Get('admin/rfqs') requests(@Req() r: Context) {
+  @Get('admin/rfqs') requests(@Req() r: Context, @Query() q: unknown) {
     member(r, 'quotations.manage');
-    return this.quotes.list();
+    return this.history(q);
+  }
+  private async history(query: unknown, user?: string) {
+    const rows = await this.quotes.list(user, undefined, query);
+    return query && typeof query === 'object' && 'page' in query
+      ? { items: rows.slice(0, 20), more: rows.length > 20 }
+      : rows;
   }
   @Post('rfqs') request(@Req() r: Context, @Body() body: unknown) {
     return this.quotes.submit(member(r).id, rfq.parse(body));

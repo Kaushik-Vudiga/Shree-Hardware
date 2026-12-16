@@ -190,7 +190,25 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.getByRole('button', { name: 'Sign in' }).click();
   await expect(shopper.getByText(buyer.email)).toBeVisible();
   await shopper.goto('/wholesale');
-  await shopper.getByRole('button', { name: 'Request a quotation' }).click();
+  await shopper.getByRole('link', { name: 'Build custom request' }).click();
+  await shopper
+    .getByRole('button', { name: /^Remove .*PCS$/ })
+    .first()
+    .click();
+  await expect(shopper.getByRole('button', { name: 'Submit quotation request' })).toBeDisabled();
+  await shopper.getByLabel('Product or SKU', { exact: true }).fill(code);
+  await shopper.getByRole('button', { name: 'Find selling units' }).click();
+  await shopper
+    .getByRole('button', { name: /^Add .*PCS$/ })
+    .first()
+    .click();
+  await shopper.getByLabel(/quantity in PCS/).fill('3');
+  await expect(shopper.getByRole('navigation',{name:'Mobile navigation'})).toBeHidden();
+  await auditPage(shopper, 'RFQ composer');
+  await shopper.screenshot({ path: info.outputPath('rfq-composer.png'), fullPage: true });
+  await shopper.getByRole('button', { name: 'Submit quotation request' }).click();
+  await expect(shopper.getByText(/RFQ-/)).toBeVisible();
+  await shopper.goto('/wholesale/quotations');
   await expect(shopper.getByText(/RFQ-/)).toBeVisible();
   const zone = randomUUID();
   const fixture = new pg.Client({ connectionString });
@@ -205,6 +223,13 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
       [zone],
     );
     await page.goto('/admin/quotations');
+    await page.getByLabel('Request, product or SKU').fill(code);
+    await page.getByLabel('Request status').selectOption('SUBMITTED');
+    await page.getByRole('button', { name: 'Filter requests' }).click();
+    await page.waitForURL(/status=SUBMITTED/);
+    await page.getByLabel('Request status').selectOption('ALL');
+    await page.getByRole('button', { name: 'Filter requests' }).click();
+    await page.waitForURL(/status=ALL/);
     const offer = page.locator('article.quote').filter({ hasText: code }).first();
     await offer.getByText('Build quotation').click();
     await offer.getByLabel(/before tax/).fill('97.00');

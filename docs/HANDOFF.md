@@ -19,4 +19,4 @@ For local development use `npm run demo` once if desired, then `npm run dev`. Op
 
 ## Next task
 
-After the isolated demo, implement FR-07/09 search, bounded RFQ pagination and dedicated customer composition, then concurrency-safe expiry. Keep existing acceptance, ownership and reservation guards. Rerun integration and Chrome. Review proof permissions and lifecycle next.
+FR-07. Add least-privilege proof access, versioned key handling and retention controls. Preserve synthetic-only intake and test fail-closed behavior. Next add authenticated customer wishlist storage in a separate migration, replay and run the recovery drill.

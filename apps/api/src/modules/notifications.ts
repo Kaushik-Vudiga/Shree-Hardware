@@ -12,6 +12,7 @@ const templates = {
   'application.APPROVED': 'Wholesale access was approved. Sign in again to see your prices.',
   'application.REJECTED': 'Your wholesale application was declined.',
   'application.SUSPENDED': 'Your wholesale account was suspended.',
+  'quote.expired': 'Your quotation expired. Ask staff for a revised offer.',
   'quote.sent': 'A new offer is ready. Review its terms and expiry in Wholesale.',
   'quote.WITHDRAWN': 'The offer was withdrawn.',
   'order.create': 'Your order was created. Check the order for payment status.',

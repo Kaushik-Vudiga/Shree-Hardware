@@ -1,3 +1,4 @@
+import { scheduleExpiry } from './expiry.js';
 // Separate executable. The ordinary API never imports this module.
 import { randomBytes, createHmac } from 'node:crypto';
 import {
@@ -263,9 +264,4 @@ policies.returns = {
 };
 await app.listen(4100, '127.0.0.1');
 console.log('DEMO ONLY · local synthetic data · no merchant connection');
-setInterval(() => {
-  void app
-    .get(Payments)
-    .sweep()
-    .catch(() => console.error('Demo expiry sweep failed'));
-}, 30000).unref();
+scheduleExpiry(app);

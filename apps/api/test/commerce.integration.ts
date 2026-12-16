@@ -260,6 +260,36 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
       (await u.call('quotes/' + revised.id + '/accept', { addressId: input.addressId })).data,
       first,
     );
+    assert.equal((await u.call('admin/rfqs?page=1')).status, 403);
+    assert.equal((await admin.call('admin/rfqs?page=0')).status, 400);
+    assert.equal(
+      (await admin.call('admin/rfqs?status=CLOSED&q=' + sku)).data[0].id,
+      input.requestId,
+    );
+    assert.equal((await u.call('rfqs?q=' + sku + '&page=2')).data.items.length, 0);
+    const due = await u.call('rfqs', rfq);
+    const expiring = await svc.issue(staff, { ...input, requestId: due.data.id }, policy);
+    await operator.query(
+      "update quotations set created_at=now()-interval '2 days',sent_at=now()-interval '2 days',valid_until=now()-interval '1 day' where id=$1",
+      [expiring.id],
+    );
+    await assert.rejects(svc.accept(user.id, expiring.id, input.addressId, policy));
+    await Promise.all([svc.sweep(), svc.sweep()]);
+    const expired = (await u.call('rfqs/' + due.data.id)).data;
+    assert.equal(expired.status, 'UNDER_REVIEW');
+    assert.equal(expired.quotations[0].status, 'EXPIRED');
+    assert.equal(
+      await db.quotationStatusHistory.count({
+        where: { quotationId: expiring.id, newStatus: 'EXPIRED' },
+      }),
+      1,
+    );
+    assert.equal(
+      await db.notificationOutbox.count({
+        where: { aggregateId: expiring.id, eventType: 'quote.expired' },
+      }),
+      1,
+    );
     const another = await u.call('rfqs', rfq);
     const declined = await svc.issue(staff, { ...input, requestId: another.data.id }, policy);
     assert.equal((await u.call('quotes/' + declined.id + '/decline', {})).status, 201);
