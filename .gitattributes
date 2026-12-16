@@ -1,0 +1,10 @@
+* text=auto eol=lf
+source-material/** -text
+specifications/** -text
+prompts/** -text
+design-references/** -text
+README.md -text
+AGENTS.md -text
+*.png binary
+*.zip binary
+*.docx binary

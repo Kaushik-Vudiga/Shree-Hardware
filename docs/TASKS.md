@@ -1,0 +1,12 @@
+# Ordered gates
+1. Install locked npm workspaces, validate lint, types, tests, build and health.
+2. DB-V01–24 PostgreSQL roles, parser, replay, hardening, seed, constraints and restore. V17–19 at respective domain gates.
+3. FR-04/21 identity, revocation, guards, audit and reset.
+4. FR-01–03/19 catalogue, publish, variants, units and media.
+5. FR-06/08/10/11 pricing, tax boundary, stock ledger and races. FR-05 guest cart + merge.
+6. FR-04/07–09 customer, private documents, wholesale approvals, tier visibility, RFQ and one-time conversion.
+7. FR-11–13 delivery configuration, owned address and authoritative checkout preview.
+8. FR-13–15/17 atomic reservations, orders, Razorpay sandbox inbox/reconciliation, invoice and retry tests.
+9. FR-16/18/22 shipment, returns, refunds, event delivery and concurrency tests.
+10. FR-20/21 operations, reports, route/state and accessibility review per §§4.3, 4.7 and 11.
+11. §12.3–4 recovery, monitoring, release review and owner signoff. Deployment outside assignment.
