@@ -15,7 +15,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { map } from 'rxjs';
 import { ZodError } from 'zod';
 import type { Member } from '@shree/contracts';
-import type { Tx } from './database.js';
+import { simulation, type Tx } from './database.js';
 import { Prisma } from './generated/prisma/client.js';
 export type Context = Request & { actor?: Member; requestId: string };
 export function member(req: Context, ...required: string[]) {
@@ -27,8 +27,9 @@ export function member(req: Context, ...required: string[]) {
 export const token = () => randomBytes(32).toString('hex');
 export const hash = (raw: string) => createHash('sha256').update(raw).digest('hex');
 export const cookie = { httpOnly: true, sameSite: 'lax', secure: true, path: '/' } as const;
+export const cookieName = (key: string) => (simulation ? 'demo_' + key : key);
 export function readCookie(req: Context, key = 'sh_session'): string | undefined {
-  const value = req.cookies[key];
+  const value = req.cookies[cookieName(key)];
   return typeof value === 'string' && /^[a-f0-9]{64}$/.test(value) ? value : undefined;
 }
 export async function audit(

@@ -221,6 +221,7 @@ export type OrderSummary = {
   createdAt: string;
 };
 export type OrderDetail = OrderSummary & {
+  invoice: { invoiceNumber: string } | null;
   discountAmount: string;
   paymentAttempts: { status: string }[];
   inventoryReservations: { expiresAt: string }[];
@@ -242,6 +243,8 @@ export type OrderDetail = OrderSummary & {
   statusHistory: { newStatus: string; changedAt: string }[];
 };
 export type QueueOrder = Omit<OrderSummary, 'createdAt'> & {
+  invoice: { invoiceNumber: string } | null;
+  paymentAttempts: { status: string }[];
   fulfillmentStatus: string;
   items: { skuSnapshot: string; quantityBase: string; baseUnitCodeSnapshot: string }[];
 };

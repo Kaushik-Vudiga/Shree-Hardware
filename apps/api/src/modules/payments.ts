@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { Database, type Tx } from '../database.js';
+import { simulation, Database, type Tx } from '../database.js';
 import { hash, member, type Context } from '../common.js';
 import { D } from './pricing.js';
 import { finishReservation } from './inventory.js';
@@ -54,6 +54,7 @@ function sandbox() {
     RAZORPAY_TEST_WEBHOOK_SECRET: webhook,
   } = process.env;
   if (
+    simulation ||
     !key?.startsWith('rzp_test_') ||
     !secret ||
     !webhook ||

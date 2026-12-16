@@ -50,7 +50,15 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 - PASS `npm run lint`, `npm run typecheck`, `npm run build -w @shree/web` and `npm run e2e` with 2/2 Chrome journeys. The refund queue is the eighth axe scan. Reports were checked for horizontal overflow at 320/390/768/1440 and home at all ten specified widths. Disability accommodations beyond the tested checks need manual evaluation.
 - BLOCKED real refund/payment, notifications, document handling and tax/serviceability configuration. PASS CI at 986e113 (run 49813706638). NOT RUN DBeaver, cross-browser, load tests, independent security assessment and production signoff.
 - PASS `npm run dev` smoke test. HTTP /api/v1/health and /api/v1/ready returned ok. Six synthetic demo products appeared. Early screenshot capture changed the caret style before hydration and Chrome attempted a missing favicon. Waited for network idle, retained the native caret and added app/icon.svg from the existing brand mark. Final Playwright development run at 390 and 1440 returned six results for demo with zero page or console errors. Stopped both dev processes after testing.
+
 ## Phase 3 · FR-18
 
 - PASS 17 compiled Node and PostgreSQL tests, lint. Changed apps/api/src/modules/refunds.ts, returns.ts, Policies, admin/refunds and test fixtures. The new HTTP cases cover missing adapter, permissions, PENDING refusal, malformed body, unknown result, currency, amount, payment and reference mismatch, overlapping checks, replay, audit and one ledger entry. Initial test compile failed on Promise.withResolvers. Replaced it with a target-compatible latch.
-- PASS npm run typecheck. Chrome journey extended through terminal review. Browser run in progress at this checkpoint.
+- PASS npm run typecheck. PASS Next production build. First Chrome run exceeded 60 seconds while packing. Increased only the long journey timeout to 180 seconds. PASS npm run e2e 2/2 on rerun through terminal review and shopper completion. PASS CI on 54e5835 (49874182386).
+
+## Phase 3 · offline manual demo
+
+- PASS missing opt-in refusal, NODE_ENV production refusal in both entry points, demo-only migration deploy 0001–0009, npm run demo:setup twice with runtime isolation checks. First seed referenced a nonexistent price flag. Corrected to validity periods and reran without resetting data. Fixed strict optional URL handling.
+- PASS npm run demo:start and node database/demo-smoke.mjs in Chrome with SHREE_DEMO=local-only. First test helper used the wrong Response.ok signature. Fixed and reran. Combined browser API and UI checks cover account isolation, coupon discount, duplicate place, failed and successful payment, overlapping safeguards, staff-only verification of an uncertain order, staff notice, invoice issue, download and wrong-owner denial, delivery stages, inspection, refund lookup, one ledger entry, wholesale approval, tier visibility and replay-safe RFQ conversion. Checked 390px order screenshot and overflow. This script consumes demo inventory and leaves synthetic records. It revokes its temporary staff grant in finally.
+- PASS lint, API and web type checks, npm audit (0). Owner-operated first-admin command and real provider operations NOT RUN.
+- PASS npm run integration 14/14 including ordinary API denial of the demo payment route. Demo servers stopped and both dedicated ports free.

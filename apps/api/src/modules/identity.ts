@@ -20,8 +20,17 @@ import type { Response } from 'express';
 import { z } from 'zod';
 import argon2 from 'argon2';
 import { credentials, registration, email, password } from '@shree/contracts';
-import { Database, origin, type Tx } from '../database.js';
-import { audit, cookie, type Context, hash, member, readCookie, token } from '../common.js';
+import { simulation, Database, origin, type Tx } from '../database.js';
+import {
+  cookieName,
+  audit,
+  cookie,
+  type Context,
+  hash,
+  member,
+  readCookie,
+  token,
+} from '../common.js';
 import { Cart, CartModule } from './cart.js';
 const lifetime = 12 * 3600000;
 const options = { type: argon2.argon2id, memoryCost: 19456, timeCost: 3, parallelism: 1 } as const;
@@ -109,6 +118,8 @@ export class Identity {
   }
   async authenticate(req: Context, res: Response, body: unknown, register: boolean) {
     const input = register ? registration.parse(body) : credentials.parse(body);
+    if (simulation && !input.email.endsWith('@example.invalid'))
+      throw new ForbiddenException('Use a synthetic @example.invalid email for this demo.');
     const existing = register
       ? null
       : await this.db.user.findUnique({ where: { email: input.email } });
@@ -149,8 +160,8 @@ export class Identity {
         await notify(tx, user.id, 'account.register', user.id, 'Welcome to Shree Hardware');
       await audit(tx, user.id, register ? 'account.register' : 'account.login', 'User', user.id);
     });
-    res.clearCookie('sh_cart', cookie);
-    res.cookie('sh_session', raw, { ...cookie, maxAge: lifetime });
+    res.clearCookie(cookieName('sh_cart'), cookie);
+    res.cookie(cookieName('sh_session'), raw, { ...cookie, maxAge: lifetime });
     return { signedIn: true };
   }
   async requestReset(address: string, send?: (email: string, raw: string) => Promise<void>) {
@@ -215,7 +226,7 @@ class AuthController {
   }
   @Post('logout') async logout(@Req() req: Context, @Res({ passthrough: true }) res: Response) {
     await this.service.revoke(this.db, req);
-    res.clearCookie('sh_session', cookie);
+    res.clearCookie(cookieName('sh_session'), cookie);
     return { signedIn: false };
   }
   @Post('reset/request') request(@Body() body: unknown) {

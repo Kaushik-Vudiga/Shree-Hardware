@@ -20,7 +20,7 @@
 
 - See PAYMENTS.md. No live provider or guessed settlement settings. Nine migrations and local fixture seed, with development labels. Next consumes a non-committing eligibility preview.
 
-- Only tests supply a settlement policy. Quotation and cart orders share the same settlement implementation. Quotation issue queues an outbox event. No provider calls during settlement.
+- Only tests and the isolated simulation supply settlement policies. Quotation and cart orders share the same settlement implementation. Quotation issue queues an outbox event. No provider calls during settlement.
 
 - Invoice counter and invoice written atomically with separate delivery tax lines. No seller or fiscal year assumed. Whole-order local shipments only, matched to committed inventory. Paid gross counts only non-cancelled INR PAID orders.
 
@@ -44,3 +44,8 @@
 - axe Playwright 4.14.1 checks selected WCAG A/AA rules. Names derive from visible text. Replay uses a fresh random local database without overwriting or deleting any database.
 - The FR-18 lookup route requires both payment permissions. Strip initiation capability before entering shared settlement logic. Commit an audit of attempts before lookup and lock the order again before applying results. Reject concurrent checks in process and deduplicate ledger writes in PostgreSQL. No schema change.
 - Separate payments.read from orders.read for staff return balances and the refund queue. No provider references, account identifiers or full payment records in the queue. Tests use one rejected claim, one definitively failed partial refund, and one lookup after an interrupted initiation.
+
+## Phase 3 · isolated manual simulation
+
+- Separate executable and Nest root. Both the dedicated entry and explicit development opt-in are required. Demo runtime credentials are read only from ignored .local/demo.env. API requires shree_demo on the local demonstration database with no CONNECT on dev or test. No migration changes. Next development uses 3100/4100 with separate cookie names. Ordinary builds leave demo controls hidden and never register the simulation controller.
+- Reuse the reviewed RAZORPAY enum for offline payment rows only inside the isolated DB. Demo order numbers begin DM-. All references and signatures are local, with sandbox calls blocked. Staff verification of an uncertain sample replays the same deterministic event. Simulated initiation and status lookup are separate. Staff issue a test snapshot before refund. No commercial invoice, paid provider or external dispatch.

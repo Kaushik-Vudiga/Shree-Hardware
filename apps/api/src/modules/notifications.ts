@@ -2,6 +2,10 @@ import { Injectable, Module } from '@nestjs/common';
 import { z } from 'zod';
 import { Database, type Tx } from '../database.js';
 const templates = {
+  'demo.failure': 'The simulated payment failed. Stock was released.',
+  'demo.uncertain': 'This simulated payment is awaiting staff verification.',
+  'demo.review': 'A simulated payment needs review in Orders.',
+
   'account.register': 'Your account has been created.',
   'account.reset': 'Your password was changed.',
   'application.submit': 'Your application is awaiting review.',
@@ -48,7 +52,7 @@ export async function notify(
   });
   await t.notificationOutbox.create({
     data: {
-      idempotencyKey: event + '.' + aggregateId,
+      idempotencyKey: event + '.' + aggregateId + (event === 'demo.review' ? '.' + userId : ''),
       eventType: event,
       aggregateType,
       aggregateId,

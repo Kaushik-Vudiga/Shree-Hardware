@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
+import { type Type, Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DatabaseModule, Database } from './database.js';
 import { APP_GUARD } from '@nestjs/core';
@@ -65,9 +65,9 @@ class HealthController {
   ],
   controllers: [HealthController],
 })
-class AppModule {}
-export async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'], rawBody: true });
+export class AppModule {}
+export async function bootstrap(root: Type = AppModule) {
+  const app = await NestFactory.create(root, { logger: ['error', 'warn'], rawBody: true });
   app.use(helmet());
   app.setGlobalPrefix('api/v1');
   app.use(cookieParser());

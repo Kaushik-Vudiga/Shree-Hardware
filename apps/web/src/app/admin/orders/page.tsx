@@ -1,4 +1,5 @@
-import { me, get } from '../../../lib/server';
+import { Simulation } from '../../../components/simulation';
+import { demo, me, get } from '../../../lib/server';
 import type { QueueOrder } from '@shree/contracts';
 import { Advance } from '../../../components/order-actions';
 import { ReturnPanel } from '../../../components/returns';
@@ -19,6 +20,7 @@ export default async function Queue() {
           <p>
             Payment {o.paymentStatus} · Fulfillment {o.fulfillmentStatus} · ₹{o.grandTotal}
           </p>
+          {demo && <Simulation order={o} permissions={user.permissions} />}
           {o.items.map((l, i) => (
             <div className="between" key={i}>
               {l.skuSnapshot}

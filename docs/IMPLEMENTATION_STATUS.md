@@ -27,4 +27,6 @@
 - `90606ab` refund reconciliation boundary and synthetic browser journey through inspection and pending refund
 - Recovery drill verified a fresh replay of nine migrations and a separate local backup restore.
 - `9957f78` clean migration replay, keyboard, network and accessibility coverage.
-- FR-18 review queue at /admin/refunds. Filtered and paginated current statuses under payments.read, including failure and uncertain holds. Audited PROCESSING status check with injected lookup only. No merchant adapter.
+- `54e5835` FR-18 review queue at /admin/refunds. Filtered and paginated current statuses under payments.read, including failure and uncertain holds. Audited PROCESSING status check with injected lookup only. No merchant adapter.
+
+- FR-07–09/11–18/22 offline owner demo in apps/api/src/demo.ts, database/demo-*, database/local.mjs and web order, checkout and refund screens. See SETUP.md for the isolated 3100/4100 procedure. No merchant or legal launch readiness.

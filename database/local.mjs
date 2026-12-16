@@ -77,14 +77,51 @@ const databases = [
   [dev, 'shree_app'],
   [test, 'shree_test'],
 ];
-if (action === 'up') {
+const demo = 'shree_hardware_demo';
+const isolated = ['demo-setup', 'demo-admin'].includes(action);
+if (isolated) {
+  assert(
+    process.env.SHREE_DEMO === 'local-only' &&
+      (!process.env.NODE_ENV || process.env.NODE_ENV === 'development'),
+    'Explicit development opt-in required',
+  );
+  const config = dir + '/demo.env';
+  if (action === 'demo-setup' && !existsSync(config)) {
+    await root('postgres', async (c) => {
+      assert.equal(
+        (
+          await c.query(
+            "select 1 from pg_database where datname=$1 union all select 1 from pg_roles where rolname='shree_demo'",
+            [demo],
+          )
+        ).rowCount,
+        0,
+        'Unexpected existing demo database or role. Restore the original local configuration.',
+      );
+    });
+    save(
+      config,
+      'DEMO_URL=postgresql://shree_demo:' + random() + '@127.0.0.1:' + port + '/' + demo + '\n',
+    );
+  }
+  env.DEMO_URL = parseEnv(readFileSync(config, 'utf8')).DEMO_URL;
+  const u = new URL(env.DEMO_URL);
+  assert(
+    /^[a-f0-9]{64}$/.test(u.password) &&
+      u.href === 'postgresql://shree_demo:' + u.password + '@127.0.0.1:' + port + '/' + demo,
+  );
+  databases.splice(0, databases.length, [demo, 'shree_demo']);
+}
+if (action === 'up' || action === 'demo-setup') {
   docker(['up', '-d', '--wait', 'postgres']);
   await root('postgres', async (c) => {
-    for (const [role, key] of [
-      ['shree_migrator', 'MIGRATION_DATABASE_URL'],
-      ['shree_app', 'DATABASE_URL'],
-      ['shree_test', 'TEST_DATABASE_URL'],
-    ]) {
+    for (const [role, key] of isolated
+      ? [['shree_demo', 'DEMO_URL']]
+      : [
+          ['shree_migrator', 'MIGRATION_DATABASE_URL'],
+          ['shree_app', 'DATABASE_URL'],
+          ['shree_test', 'TEST_DATABASE_URL'],
+        ]) {
       if (!(await c.query('select 1 from pg_roles where rolname=$1', [role])).rowCount)
         await c.query(
           'create role ' + role + " login password '" + new URL(env[key]).password + "'",
@@ -110,10 +147,11 @@ if (action === 'up') {
         ),
       );
     }
-    await c.query('revoke connect on database postgres,template1 from public');
+    if (!isolated) await c.query('revoke connect on database postgres,template1 from public');
   });
   console.log('Local databases provisioned');
-} else if (action === 'migrate' || action === 'replay') {
+}
+if (action === 'migrate' || action === 'replay' || action === 'demo-setup') {
   const fresh = action === 'replay' ? 'shree_replay_' + random().slice(0, 12) : null;
   if (fresh) {
     await root('postgres', async (c) => {
@@ -142,6 +180,28 @@ if (action === 'up') {
       await c.query(readFileSync('database/grants.sql', 'utf8').replaceAll('RUNTIME_ROLE', user));
     });
   }
+  if (isolated) {
+    await owner(demo, async (c) => {
+      await c.query('begin');
+      await c.query(readFileSync('database/demo.sql', 'utf8'));
+      await c.query(readFileSync('database/simulation.sql', 'utf8'));
+      await c.query('commit');
+    });
+    await use({ connectionString: env.DEMO_URL }, async (c) => {
+      const { rows } = await c.query(
+        "select current_database() as name,current_user as role, has_database_privilege('shree_hardware_dev','CONNECT') as dev, has_database_privilege('shree_hardware_test','CONNECT') as test, has_table_privilege('audit_logs','DELETE') as erase,has_table_privilege('orders','INSERT') as submit",
+      );
+      assert.deepEqual(rows[0], {
+        name: demo,
+        role: 'shree_demo',
+        dev: false,
+        test: false,
+        erase: false,
+        submit: true,
+      });
+    });
+    console.log('Isolated demo role, database and synthetic fixtures verified');
+  }
   if (fresh) {
     const fingerprint = (db) =>
       owner(
@@ -168,10 +228,10 @@ if (action === 'up') {
 } else if (action === 'demo') {
   await owner(dev, (c) => c.query(readFileSync('database/demo.sql', 'utf8')));
   console.log('Local development fixtures ready');
-} else if (action === 'first-admin') {
+} else if (action === 'first-admin' || action === 'demo-admin') {
   const id = process.argv[3];
   assert.match(id, /^[0-9a-f-]{36}$/);
-  await owner(dev, async (c) => {
+  await owner(isolated ? demo : dev, async (c) => {
     await c.query('begin');
     await c.query('lock table user_roles in exclusive mode');
     const result = await c.query(
@@ -209,4 +269,5 @@ if (action === 'up') {
     );
   assert.deepEqual(await check(dest), await check(dev));
   console.log('Restored and verified', dest);
-} else throw Error('Use up, migrate, replay, demo, first-admin or restore-test');
+} else if (action !== 'up')
+  throw Error('Use up, migrate, replay, demo, first-admin or restore-test');

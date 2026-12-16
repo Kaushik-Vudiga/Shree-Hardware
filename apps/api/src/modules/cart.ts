@@ -15,7 +15,7 @@ import {
 import type { Response } from 'express';
 import { id, lineInput, type Basket } from '@shree/contracts';
 import { Database, type Tx } from '../database.js';
-import { hash, cookie, readCookie, token, type Context } from '../common.js';
+import { cookieName, hash, cookie, readCookie, token, type Context } from '../common.js';
 import { offerInclude, offer, validQuantity } from './catalogue.js';
 import { available, online } from './inventory.js';
 import { amount, D, entitlement, unitPrice } from './pricing.js';
@@ -164,7 +164,7 @@ export class Cart {
       if (warning && action === 'add') throw new ConflictException(warning);
       return summary;
     });
-    if (!known) res.cookie('sh_cart', raw, { ...cookie, maxAge: 30 * 86400000 });
+    if (!known) res.cookie(cookieName('sh_cart'), raw, { ...cookie, maxAge: 30 * 86400000 });
     return result;
   }
 }

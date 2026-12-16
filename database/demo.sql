@@ -10,7 +10,7 @@ DECLARE
   location_key uuid;
   tax_key uuid;
 BEGIN
-  IF current_database() <> 'shree_hardware_dev' OR current_user <> 'shree_migrator' THEN
+  IF current_database() NOT IN ('shree_hardware_dev','shree_hardware_demo') OR current_user <> 'shree_migrator' THEN
     RAISE EXCEPTION 'Local development only';
   END IF;
   SELECT id INTO STRICT location_key FROM inventory_locations WHERE code='ONLINE_FULFILLMENT' AND is_active;

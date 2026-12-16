@@ -4,7 +4,7 @@ Development and test only. The original requirements, reviewed package and refer
 
 ## Blocked by configuration or signoff
 
-- No seller identity, approved tax/HSN rates, invoice numbering policy, delivery areas/windows, inventory hold duration, wholesale proof and pricing rules, merchant keys, notification service or signed returns policy. Normal checkout and offer issue/acceptance fail closed. Browser and integration policies only exist in tests.
+- No seller identity, approved tax/HSN rates, invoice numbering policy, delivery areas/windows, inventory hold duration, wholesale proof and pricing rules, merchant keys, notification service or signed returns policy. Normal checkout and offer issue/acceptance fail closed. Synthetic policies are confined to tests and the opt-in local demo.
 - Registration is local with unverified email. Local wholesale approval without proof is for synthetic accounts only. Real proof ingestion, secure reset delivery, product media uploads, real payments and external messages are disabled. No production secret or hosting configuration. No live accounting or disbursement claims.
 - No owner-supplied licensed catalogue images. Decorative banner and category glyphs serve as temporary visuals. Original boards may show conflicting branding, totals, policies or pickup.
 
@@ -18,3 +18,5 @@ Development and test only. The original requirements, reviewed package and refer
 - Browser coverage uses Chrome only. Accessibility automation covers selected states. Screen readers, zoom, cross-browser matrix, p75 Core Web Vitals, penetration review, DBeaver, external providers and production recovery targets have no passing evidence. Local restore checks table, migration and permission counts only.
 - Each automated run leaves synthetic test accounts and events. Replays and restores create private local databases intentionally. Stop test servers before rerunning and avoid concurrent test suites. Do not delete or reset the local volume.
 - Refund lookup is disabled without server injection. FAILED entries require manual review. One process rejects overlapping checks per refund. Across replicas, order locks and terminal-state checks prevent duplicate ledger writes but multiple reads are possible.
+
+- Simulation only. Staff verify uncertain sample payments before stock expiry. Demo invoices are downloadable text without tax validity. Prorating rounds down per claim, potentially leaving a small residue. No credit note, delivery refund or automatic restock. Automated demo smoke consumes fixture stock. A process interruption during that test can leave its synthetic temporary admin grant, requiring operator review.

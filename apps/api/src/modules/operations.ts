@@ -43,6 +43,8 @@ export class Operations {
       select: {
         id: true,
         orderNumber: true,
+        invoice: { select: { invoiceNumber: true } },
+        paymentAttempts: { select: { status: true } },
         status: true,
         fulfillmentStatus: true,
         paymentStatus: true,

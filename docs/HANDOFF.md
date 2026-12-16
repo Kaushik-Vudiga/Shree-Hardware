@@ -15,8 +15,8 @@ npm run integration
 npm run e2e
 ```
 
-For local development use `npm run demo` once if desired, then `npm run dev`. Open http://127.0.0.1:3000 and check http://127.0.0.1:4000/api/v1/ready. Stop the servers before testing again. See SETUP.md for the first-admin procedure and DB checks. Local development intentionally lacks real tax, delivery, payment, return, messaging and document policies. Use disposable test journeys for financial paths.
+For local development use `npm run demo` once if desired, then `npm run dev`. Open http://127.0.0.1:3000 and check http://127.0.0.1:4000/api/v1/ready. Stop the servers before testing again. See SETUP.md for the first-admin procedure and DB checks. Local development intentionally lacks real tax, delivery, payment, return, messaging and document policies. For the isolated owner demo, follow docs/SETUP.md. Use only synthetic records.
 
 ## Next task
 
-Phase 3 priority 2 after FR-18. Add the isolated opt-in demo using separate shree_hardware_demo and shree_demo, synthetic delivery, checkout, signed offline capture, invoicing and lookup-only refund review. Exercise a complete owner journey, refusal checks and ordinary-mode regression. Keep credentials, dev/test data and original materials intact. Then FR-07/09 in TASKS.md.
+After the isolated demo, implement FR-07/09 search, bounded RFQ pagination and dedicated customer composition, then concurrency-safe expiry. Keep existing acceptance, ownership and reservation guards. Rerun integration and Chrome. Review proof permissions and lifecycle next.

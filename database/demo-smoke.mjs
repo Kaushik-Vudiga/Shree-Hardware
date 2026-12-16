@@ -1,0 +1,236 @@
+import { chromium } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import pg from 'pg';
+assert(
+  process.env.SHREE_DEMO === 'local-only' && !['production', 'test'].includes(process.env.NODE_ENV),
+);
+const baseURL = 'http://127.0.0.1:3100';
+const api = baseURL + '/api/v1/';
+const ready = await fetch('http://127.0.0.1:4100/api/v1/ready');
+assert.equal(ready.status, 200);
+const env = parseEnv(readFileSync('.local/db.env', 'utf8'));
+const url = env.MIGRATION_DATABASE_URL.replace('/shree_hardware_dev', '/shree_hardware_demo');
+assert(
+  /^postgresql:\/\/shree_migrator:[a-f0-9]{64}@127\.0\.0\.1:\d+\/shree_hardware_demo$/.test(url),
+);
+const client = new pg.Client({ connectionString: url });
+await client.connect();
+const c = await chromium.launch({ channel: 'chrome' });
+const shopper = await c.newPage({ baseURL, viewport: { width: 390, height: 844 } });
+const staff = await c.newPage({ baseURL });
+const adminEmail = randomUUID() + '@example.invalid',
+  password = randomUUID();
+let grant;
+try {
+  for (const p of [staff, shopper]) {
+    p.setDefaultTimeout(45000);
+    p.on('dialog', (d) => d.accept());
+    await p.goto('/register');
+    await p.locator('.demo-band').waitFor();
+  }
+  const post = async (p, path, data = {}) => ({
+    code: await p.evaluate(
+      async ({ path, data }) =>
+        (
+          await fetch('/api/v1/' + path, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-shree': '1' },
+            body: JSON.stringify(data),
+          })
+        ).status,
+      { path, data },
+    ),
+  });
+  const read = async (p, path, data) =>
+    p.evaluate(
+      async ({ path, data }) => {
+        const r = await fetch(
+          '/api/v1/' + path,
+          data
+            ? {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', 'x-shree': '1' },
+                body: JSON.stringify(data),
+              }
+            : {},
+        );
+        const v = await r.json();
+        if (!r.ok) throw Error(path + ' ' + r.status + ' ' + v.error.message);
+        return v.data;
+      },
+      { path, data },
+    );
+  const account = (email) => ({ email, password, firstName: 'Demo', consent: true });
+  await read(staff, 'auth/register', account(adminEmail));
+  const staffId = (await read(staff, 'me')).id;
+  grant = (
+    await client.query(
+      "insert into user_roles select $1,id,now() from roles where name='ADMIN' returning user_id,role_id",
+      [staffId],
+    )
+  ).rows[0];
+  await read(staff, 'auth/logout', {});
+  await read(staff, 'auth/login', { email: adminEmail, password });
+  const email = randomUUID() + '@example.invalid';
+  await read(shopper, 'auth/register', account(email));
+  assert((await shopper.context().cookies()).some((k) => k.name === 'demo_sh_session'));
+  const address = await read(shopper, 'addresses', {
+    phone: '0000000000',
+    recipientName: 'Fixture',
+    addressLine1: 'Test Lane',
+    city: 'Test',
+    state: 'Test',
+    stateCode: 'XX',
+    pincode: '500074',
+  });
+  const unitId = (await read(shopper, 'products/demo-pipe-elbow')).variants[0].units[0].id;
+  const button = (p, name) => p.getByRole('button', { name, exact: true });
+  async function create() {
+    await read(shopper, 'cart/items', { unitId, quantity: '1' });
+    const args = { addressId: address.id, coupon: 'DEMO10' };
+    const preview = await read(shopper, 'checkout/preview', args);
+    assert.equal(preview.discount, '2.28');
+    const data = { ...args, digest: preview.digest, submissionKey: randomUUID() };
+    const order = await read(shopper, 'checkout/place', data);
+    assert.equal(await read(shopper, 'checkout/place', data), order);
+    return order;
+  }
+  const failed = await create();
+  const path = (key) => 'demo/orders/' + key + '/payment';
+  assert.equal((await post(staff, path(failed), { scenario: 'success' })).code, 404);
+  assert.equal((await post(shopper, path(failed), { scenario: 'verify' })).code, 403);
+  assert.equal((await post(shopper, path(failed), { scenario: 'success', amount: 1 })).code, 400);
+  await read(shopper, path(failed), { scenario: 'failure' });
+  assert.equal((await read(shopper, 'orders/' + failed)).paymentStatus, 'FAILED');
+  assert.equal((await post(shopper, path(failed), { scenario: 'success' })).code, 409);
+  const success = await create();
+  await read(shopper, path(success), { scenario: 'success' });
+  await read(shopper, path(success), { scenario: 'success' });
+  assert.equal((await read(shopper, 'orders/' + success)).status, 'CONFIRMED');
+  console.log('PASS isolation, coupon, replay, decline and capture');
+  const key = await create();
+  await shopper.goto('/account/orders/' + key);
+  await shopper.getByLabel('Payment scenario').selectOption('uncertain');
+  await button(shopper, 'Simulate payment').click();
+  await shopper.getByText(/Payment unconfirmed/).waitFor();
+  assert(await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await shopper.screenshot({ path: '.local/demo-order.png', fullPage: true });
+  const orderNumber = (await read(shopper, 'orders/' + key)).orderNumber;
+  assert((await read(staff, 'notifications')).some((n) => n.subject === orderNumber));
+  await staff.goto('/admin/orders');
+  const order = staff.locator('details').filter({ hasText: orderNumber }).first();
+  await order.locator('summary').click();
+  await button(order, 'Verify simulated payment').click();
+  await button(order, 'Issue test invoice').click();
+  await order.getByText(/Download test invoice/).waitFor();
+  await shopper.reload();
+  const download = shopper.waitForEvent('download');
+  await shopper.getByText(/Download test invoice/).click();
+  assert(readFileSync(await (await download).path(), 'utf8').includes('NO COMMERCIAL'));
+  assert.equal(
+    await shopper.evaluate(
+      async (path) => (await fetch(path)).status,
+      api + 'demo/orders/' + success + '/invoice',
+    ),
+    404,
+  );
+  console.log('PASS uncertain payment, staff verification and invoice download');
+  for (const stage of ['processing', 'packed', 'out for delivery', 'delivered']) {
+    if (stage === 'out for delivery') await order.getByLabel('Local courier').fill('Demo courier');
+    await button(order, 'Mark ' + stage).click();
+  }
+  await order
+    .getByText(/· DELIVERED/)
+    .first()
+    .waitFor();
+  const line = (await read(shopper, 'orders/' + key)).items[0];
+  const claim = await read(shopper, 'returns', {
+    orderId: key,
+    itemId: line.id,
+    quantityBase: '1',
+    reason: 'Fixture return',
+  });
+  for (const to of ['APPROVED', 'RECEIVED', 'INSPECTED'])
+    await read(staff, 'admin/returns/' + claim, {
+      to,
+      reason: 'Synthetic review',
+      ...(to === 'INSPECTED'
+        ? { inspection: { condition: 'DEFECTIVE', note: 'Synthetic test' } }
+        : {}),
+    });
+  const refund = await read(staff, 'admin/returns/' + claim + '/refund', {});
+  await staff.goto('/admin/refunds');
+  const card = staff.locator('article').filter({ hasText: refund });
+  await button(card, 'Start simulated refund').click();
+  await button(card, 'Check refund status').click();
+  await card.waitFor({ state: 'detached' });
+  assert.equal((await read(shopper, 'orders/' + key)).status, 'RETURNED');
+  assert.equal(
+    (
+      await client.query(
+        "select count(*)::int as n from payment_transactions t join payment_attempts p on p.id=t.payment_attempt_id where p.order_id=$1 and t.transaction_type='REFUND'",
+        [key],
+      )
+    ).rows[0].n,
+    1,
+  );
+  console.log('PASS tracked delivery, inspection, refund and single ledger entry');
+  const application = await read(shopper, 'wholesale', {
+    businessName: 'Demo Buyer',
+    businessType: 'OTHER',
+    addressId: address.id,
+  });
+  await read(staff, 'admin/wholesale/' + application.id, {
+    decision: 'APPROVED',
+    reason: 'Demo only',
+  });
+  await read(shopper, 'auth/login', { email, password });
+  assert.equal(
+    (await read(shopper, 'products/demo-pipe-elbow')).variants[0].units[0].tiers[0].minimum,
+    '3',
+  );
+  const request = await read(shopper, 'rfqs', {
+    addressId: address.id,
+    lines: [{ unitId, quantity: '3' }],
+    notes: 'Synthetic RFQ',
+  });
+  const input = {
+    requestId: request.id,
+    addressId: address.id,
+    prices: [{ unitId, unitPrice: '19.00' }],
+    terms: 'Synthetic terms',
+    validUntil: new Date(Date.now() + 600000).toISOString(),
+  };
+  const preview = await read(staff, 'admin/quotes/preview', input);
+  const q = await read(staff, 'admin/quotes', { ...input, digest: preview.digest });
+  const accept = () => read(shopper, 'quotes/' + q.id + '/accept', { addressId: address.id });
+  const converted = await accept();
+  assert.equal(await accept(), converted);
+  await read(shopper, 'orders/' + converted + '/cancel', {});
+  await read(shopper, 'auth/register', account(randomUUID() + '@example.invalid'));
+  assert.equal(
+    await shopper.evaluate(
+      async (path) => (await fetch(path)).status,
+      api + 'demo/orders/' + key + '/invoice',
+    ),
+    404,
+  );
+  console.log(
+    'PASS wholesale approval, tiers, RFQ conversion replay and cross-owner invoice denial',
+  );
+} finally {
+  if (grant) {
+    await client.query('delete from user_roles where user_id=$1 and role_id=$2', [
+      grant.user_id,
+      grant.role_id,
+    ]);
+    await client.query('update user_sessions set revoked_at=now() where user_id=$1', [
+      grant.user_id,
+    ]);
+  }
+  await client.end();
+  await c.close();
+}

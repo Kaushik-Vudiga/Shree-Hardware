@@ -34,4 +34,33 @@ After a production build, with ports 3000 and 4000 free, `npm run e2e` starts te
 - Run `npm run check`, then `npm run integration`, then `npm run e2e` sequentially. Never run the browser and integration suites together. The browser suite starts an isolated server entry at apps/api/test/browser.ts, uses a synthetic delivery area in the test database and drives a signed synthetic capture from apps/api/test/captured.ts. No test HTTP bypass is installed. Do not start that entry for development.
 - Local Playwright expects installed Chrome. The CI workflow currently runs build and PostgreSQL checks. To run the browser suite on a CI host install Playwright Chromium first. Use only synthetic records. Generated screenshots and test reports are ignored.
 - Use `npm run db:replay` for a separate, fresh local migration and schema comparison. It creates a randomly named database owned by the migrator, restricts access, applies all migrations, reference seed and grants, and checks the database structure against development. No reset. Like restore-test it leaves the database in the local Docker volume.
-- Never use the test environment file for development. Normal development has no settlement, document or return policy. Use the tests to exercise those paths offline. No merchant connectivity is required. At /admin/refunds only staff with both payment permissions can request a PROCESSING status check. The ordinary server has no provider adapter.
+- Never use the test environment file for development. Normal development has no settlement, document or return policy. Use the tests or the separate demo below to exercise financial paths offline. No merchant connectivity is required. At /admin/refunds only staff with both payment permissions can request a PROCESSING status check. The ordinary server has no provider adapter.
+
+## Isolated manual demonstration
+
+Separate from the ordinary catalogue seed named `npm run demo`. Use synthetic records and disposable passwords only. Keep ordinary dev and tests stopped while using the shared workspace build output. With dependencies already installed, run in PowerShell at the repository root.
+
+```powershell
+npm run db:up
+npm run generate
+$env:SHREE_DEMO='local-only'
+npm run demo:setup
+npm run demo:start
+```
+
+Setup creates local role shree_demo, database shree_hardware_demo and ignored .local/demo.env. Re-running applies outstanding migrations and fills missing fixtures without resetting existing stock, accounts or orders. Keep all .local files private. The API validates the database name, login and isolation before listening. Use http://127.0.0.1:3100 only. Check http://127.0.0.1:4100/api/v1/ready. Every page should show a gold DEMO ONLY strip. If missing, stop.
+
+1. Register your synthetic staff account with a unique @example.invalid address. In the same browser open http://127.0.0.1:3100/api/v1/me. Check your own email and copy your user id. Run the following once in a second PowerShell at the root. Promotion revokes existing sessions and cannot replace an existing admin.
+
+```powershell
+$env:SHREE_DEMO='local-only'
+$staffId = Read-Host 'Your verified synthetic staff UUID'
+npm run demo:admin -- $staffId
+Remove-Item Env:SHREE_DEMO
+```
+
+2. Sign in again as staff. In a private window register a different @example.invalid shopper. Add a synthetic address with PIN 500074. Browse a stocked demo product, add it to the cart, open /checkout, choose the address and try DEMO10. The retail fixture gives 10% off merchandise before tax, 100 uses per account and 10,000 total within one year of seeding. Placing an order consumes a use, even on later cancellation. Shipping is ₹50 before tax, 2–3 simulated days, with 18% synthetic tax on merchandise and delivery. All terms are fictitious.
+3. Place a local order. Choose a payment scenario on the order page. Failure closes it and releases stock. Success uses a locally signed capture. Uncertain leaves a 30-minute reservation from order creation. Before expiry, staff can verify the simulated payment in /admin/orders. Both parties can check notifications under /account/orders. No external messages or money transfers.
+4. On a paid order staff can issue a test invoice before a return. Download the text snapshot as staff or the owning customer. Advance through processing, packed, out for delivery with a synthetic courier, then delivered. Reload the shopper order to see tracking. Submit a return using the displayed base quantity. Staff approve, receive, inspect, and stage the refund. In /admin/refunds start the simulated refund, then check its status. Refresh the shopper order. Use full lines for predictable demo refunds. Delivery is excluded and stock disposition is manual.
+5. Shopper applies at /wholesale with synthetic details. Staff review at /admin/wholesale. After approval sign in again. Seeded tiers start at three units. Add items, request a quotation with a covered address, then have staff review and issue at /admin/quotations. Review and accept as the shopper, then use the same simulation on the converted order. Real proof intake stays disabled.
+6. Stop with Ctrl+C in the server terminal. Run `Remove-Item Env:SHREE_DEMO` there. Verify ports 3100 and 4100 are free. Optionally stop PostgreSQL as above. Never reset or delete volumes. Ordinary `npm run dev` continues on 3000/4000.

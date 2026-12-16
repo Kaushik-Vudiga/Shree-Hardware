@@ -27,6 +27,10 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   const db = app.get(Database);
   await admin.register();
   const aid = (await admin.call('me')).data.id;
+  assert.equal(
+    (await admin.call('demo/orders/' + randomUUID() + '/payment', { scenario: 'success' })).status,
+    404,
+  );
   const url = process.env.MIGRATION_DATABASE_URL!.replace(
     'shree_hardware_dev',
     'shree_hardware_test',

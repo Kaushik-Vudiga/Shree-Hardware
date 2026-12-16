@@ -10,6 +10,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
+import { simulation } from '../database.js';
 import { randomUUID } from 'node:crypto';
 import { Policies } from '../policies.js';
 import { allocate, resolveCoupon, type Applied } from './promotions.js';
@@ -251,7 +252,7 @@ export class Checkout {
       data: {
         customerId: userId,
         quotationId,
-        orderNumber: 'SH-' + randomUUID(),
+        orderNumber: (simulation ? 'DM-' : 'SH-') + randomUUID(),
         submissionKey,
         calculationHash: digest,
         subtotalAmount: data.subtotal,
@@ -366,6 +367,7 @@ export class Checkout {
       where: { id: key, customerId },
       select: {
         ...summary,
+        invoice: { select: { invoiceNumber: true } },
         paymentAttempts: { select: { status: true } },
         inventoryReservations: { where: { status: 'ACTIVE' }, select: { expiresAt: true } },
         addresses: {

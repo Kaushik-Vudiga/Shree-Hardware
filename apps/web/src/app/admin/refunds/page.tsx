@@ -1,6 +1,7 @@
 import { Lookup } from './lookup';
 import Link from 'next/link';
-import { me, get } from '../../../lib/server';
+import { SimulationAction } from '../../../components/simulation';
+import { demo, me, get } from '../../../lib/server';
 import { refundFilter, type RefundReview } from '@shree/contracts';
 export default async function Review({
   searchParams,
@@ -51,6 +52,12 @@ export default async function Review({
             Refund {row.id} · Updated{' '}
             {new Date(row.updatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
           </small>
+          {demo && row.status === 'PENDING' && user.permissions.includes('payments.refund') && (
+            <SimulationAction
+              path={'refunds/' + row.id + '/start'}
+              label="Start simulated refund"
+            />
+          )}
           {row.status === 'FAILED' && (
             <p className="error">Manual review required. Do not resubmit automatically.</p>
           )}

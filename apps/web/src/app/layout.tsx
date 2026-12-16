@@ -1,5 +1,6 @@
 import '@fontsource-variable/inter/index.css';
 import './styles.css';
+import { demo } from '../lib/server';
 import { Header } from '../components/shell';
 export const metadata = {
   title: 'Shree Hardware',
@@ -10,6 +11,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-IN">
       <body>
+        {demo && <div className="demo-band">DEMO ONLY · Synthetic data · No real payments</div>}
         <Header />
         <main className="wrap" id="main">
           {children}

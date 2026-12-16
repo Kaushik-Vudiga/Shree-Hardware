@@ -33,6 +33,8 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   page,
   browser,
 }, info) => {
+  // Two sessions, eight accessibility scans and the complete refund lifecycle.
+  test.setTimeout(180000);
   const account = await register(page);
   const env = parseEnv(readFileSync('.local/db.env', 'utf8'));
   const connectionString = env.MIGRATION_DATABASE_URL.replace(

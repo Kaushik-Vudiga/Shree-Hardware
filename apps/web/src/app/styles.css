@@ -910,3 +910,17 @@ body:has(.workspace) .staff-mobile a {
 body:has(.workspace) .staff-mobile a svg {
   flex: none;
 }
+.demo-band {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #c8a96b;
+  color: #121212;
+  text-align: center;
+  font-size: 0.875rem;
+  font-weight: 750;
+  padding: 8px 16px;
+}
+html:has(.demo-band) {
+  scroll-padding-top: 72px;
+}

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { get, me } from '../../lib/server';
+import { demo, get, me } from '../../lib/server';
 import type { Address } from '@shree/contracts';
 import { Review } from '../../components/review';
 export default async function Checkout() {
@@ -16,6 +16,12 @@ export default async function Checkout() {
   return (
     <>
       <h1>Delivery &amp; cart review</h1>
+      {demo && (
+        <p className="panel">
+          Demo PIN 500074 · ₹50 delivery · 2–3 days · 18% synthetic tax on merchandise and delivery.
+          Retail coupon DEMO10 gives 10% off merchandise.
+        </p>
+      )}
       {addresses.length ? (
         <Review addresses={addresses} />
       ) : (

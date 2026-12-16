@@ -1,7 +1,8 @@
 import { CancelOrder } from '../../../../components/order-actions';
 import { redirect } from 'next/navigation';
 import { id, type OrderDetail } from '@shree/contracts';
-import { me, get } from '../../../../lib/server';
+import { Simulation } from '../../../../components/simulation';
+import { demo, me, get } from '../../../../lib/server';
 import { ReturnPanel } from '../../../../components/returns';
 import type { ReturnQueue } from '@shree/contracts';
 export default async function Order({ params }: { params: Promise<{ id: string }> }) {
@@ -17,9 +18,12 @@ export default async function Order({ params }: { params: Promise<{ id: string }
           <p>
             Payment ·{' '}
             {order.status === 'CANCELLED'
-              ? 'Closed unpaid'
+              ? order.paymentStatus === 'FAILED'
+                ? 'Failed · stock released'
+                : 'Closed unpaid'
               : order.paymentStatus.replaceAll('_', ' ')}
           </p>
+          {demo && <Simulation order={order} />}
           {order.inventoryReservations.map((hold, i) => (
             <p key={i}>
               Reserved until{' '}

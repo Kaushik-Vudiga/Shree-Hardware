@@ -12,6 +12,9 @@
   },
   "packageManager": "npm@11.17.0",
   "scripts": {
+    "demo:setup": "node database/local.mjs demo-setup",
+    "demo:admin": "node database/local.mjs demo-admin",
+    "demo:start": "node database/demo-start.mjs",
     "demo": "node database/local.mjs demo",
     "e2e": "playwright test",
     "db:up": "node database/local.mjs up",
