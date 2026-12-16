@@ -17,3 +17,5 @@ Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Wor
 - Next verify clean install and final checks, then address RFQ conversion with owner-aware idempotency.
 
 - Next issue reconciled invoice and test single-location fulfillment under an explicit offline policy.
+
+- Next FR-18 test ownership, quantity caps, inspection and pending refund limits.

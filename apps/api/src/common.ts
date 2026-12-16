@@ -57,11 +57,13 @@ export class Errors implements ExceptionFilter {
       status = err.getStatus();
       code = 'HTTP_' + status;
       message =
-        status===400?'Invalid request body.':status === 429
-          ? 'Too many requests. Try later.'
-          : status === 404
-            ? 'Record not found.'
-            : err.message;
+        status === 400
+          ? 'Invalid request body.'
+          : status === 429
+            ? 'Too many requests. Try later.'
+            : status === 404
+              ? 'Record not found.'
+              : err.message;
     } else if (err instanceof Prisma.PrismaClientKnownRequestError) {
       if (['P2002', 'P2034', 'P2003'].includes(err.code)) {
         status = 409;

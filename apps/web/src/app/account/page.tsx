@@ -28,6 +28,9 @@ export default async function Account() {
       <Link href="/account/addresses" className="outline">
         Saved addresses
       </Link>
+      <Link className="outline" href="/account/orders">
+        Orders and notifications
+      </Link>
       <Logout />
     </div>
   );

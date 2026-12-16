@@ -1,4 +1,5 @@
 import { Quotes } from '../src/modules/quotes.js';
+import { Invoicing } from '../src/modules/operations.js';
 import { Checkout } from '../src/modules/checkout.js';
 import { Payments } from '../src/modules/payments.js';
 import { checkBalance } from '../src/modules/inventory.js';
@@ -298,6 +299,36 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         1,
       );
       assert.equal((await buyer.call('orders/' + orderId)).data.paymentStatus, 'PAID');
+      await t.test('invoice issuance, guarded fulfillment and in-app updates', async () => {
+        const staff = (await admin.call('me')).data;
+        const issue = () =>
+          app.get(Invoicing).issue(staff, orderId, {
+            financialYear: 'SYNTHETIC',
+            prefix: 'TEST',
+            seller: { name: 'Test only' },
+          });
+        const [a, b] = await Promise.all([issue(), issue()]);
+        assert.equal(a, b);
+        const inv = await db.invoice.findUniqueOrThrow({
+          where: { id: a },
+          include: { charges: { include: { taxLines: true } } },
+        });
+        assert.equal(inv.charges[0].taxLines.length, 1);
+        assert(inv.grandTotal.eq(inv.taxAmount.add(inv.taxableAmount)));
+        const advance = (to: string) =>
+          admin.call('admin/orders/' + orderId, { to, assignment: 'Test courier' });
+        assert.equal((await u.call('admin/orders/' + orderId, { to: 'PROCESSING' })).status, 403);
+        assert.equal((await advance('PACKED')).status, 409);
+        const runs = await Promise.all([advance('PROCESSING'), advance('PROCESSING')]);
+        assert.deepEqual(runs.map((r) => r.status).sort(), [201, 409]);
+        for (const stage of ['PACKED', 'OUT_FOR_DELIVERY', 'DELIVERED'])
+          assert.equal((await advance(stage)).status, 201);
+        assert.equal(await db.shipment.count({ where: { orderId } }), 1);
+        assert.equal((await buyer.call('notifications')).data.length, 4);
+        assert.equal((await buyer.call('orders/' + orderId)).data.status, 'DELIVERED');
+        assert.equal((await u.call('admin/reports')).status, 403);
+        assert.equal((await admin.call('admin/reports')).status, 200);
+      });
       await move('30');
       const again = async () => {
         await buyer.call('cart/items', { unitId, quantity: '1' });

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Package, Warehouse } from 'lucide-react';
+import { Package, Warehouse, ChartColumn, Truck } from 'lucide-react';
 import { me } from '../../lib/server';
 export default async function Admin({ children }: { children: React.ReactNode }) {
   const u = await me();
@@ -27,6 +27,18 @@ export default async function Admin({ children }: { children: React.ReactNode })
           <Link href="/admin/wholesale" className="row">
             <Package />
             Wholesale
+          </Link>
+        )}
+        {u.permissions.includes('orders.read') && (
+          <Link className="row" href="/admin/orders">
+            <Truck />
+            Orders
+          </Link>
+        )}
+        {u.permissions.includes('reports.read') && (
+          <Link className="row" href="/admin/reports">
+            <ChartColumn />
+            Reports
           </Link>
         )}
       </aside>

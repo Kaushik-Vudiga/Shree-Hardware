@@ -168,8 +168,8 @@ export class Quotes {
         select: { requestId: true },
       });
       const request = await loadRequest(t, link.requestId);
-await t.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`
-if(!await entitlement(t,userId))throw new ForbiddenException('Approval required.')
+      await t.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      if (!(await entitlement(t, userId))) throw new ForbiddenException('Approval required.');
       const quote = await t.quotation.findUniqueOrThrow({
         where: { id: key },
         include: { items: true, convertedOrder: { select: { id: true } } },

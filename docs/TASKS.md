@@ -27,3 +27,5 @@
 - Gates 7–8 PARTIAL. Local address preview and order reads, internal settlement transactions and disabled Razorpay sandbox adapter. FR-11–15. Demo seed available.
 
 - FR-09 internal quotation service PASS for negotiated line snapshots, revision, withdrawal, expiry validation, and single-use order creation. Public UI covers RFQ submission and review only.
+
+- FR-15–17/20/22 operations slice PASS internal invoice issuance, single-shipment transitions, paid order metric and in-app updates. Order and report screens compiled.

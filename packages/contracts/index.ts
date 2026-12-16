@@ -173,3 +173,29 @@ export type Preview = {
   blocked: string | null;
   digest: string | null;
 };
+export type OrderSummary = {
+  id: string;
+  orderNumber: string;
+  status: string;
+  paymentStatus: string;
+  grandTotal: string;
+  createdAt: string;
+};
+export type OrderDetail = OrderSummary & {
+  subtotalAmount: string;
+  taxAmount: string;
+  deliveryAmount: string;
+  items: {
+    productNameSnapshot: string;
+    skuSnapshot: string;
+    quantitySelling: string;
+    sellingUnitCodeSnapshot: string;
+    lineTotal: string;
+  }[];
+  statusHistory: { newStatus: string; changedAt: string }[];
+};
+export type QueueOrder = Omit<OrderSummary, 'createdAt'> & {
+  fulfillmentStatus: string;
+  items: { skuSnapshot: string; quantityBase: string; baseUnitCodeSnapshot: string }[];
+};
+export type Notice = { id: string; subject: string; body: string; readAt: string | null };

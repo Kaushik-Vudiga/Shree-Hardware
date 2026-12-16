@@ -1345,7 +1345,7 @@ model QuotationRequestItem {
 }
 
 model Quotation {
-calculationHash String? @map("calculation_hash") @db.Char(64)
+  calculationHash String?         @map("calculation_hash") @db.Char(64)
   id              String          @id @default(uuid()) @db.Uuid
   requestId       String          @map("request_id") @db.Uuid
   createdByUserId String          @map("created_by_user_id") @db.Uuid
@@ -1787,4 +1787,11 @@ model AuditLog {
   @@index([actorUserId, createdAt])
   @@index([entityType, entityId, createdAt])
   @@map("audit_logs")
+}
+
+model InvoiceSequence {
+  financialYear String @id @map("financial_year") @db.VarChar(9)
+  lastNumber    Int    @map("last_number")
+
+  @@map("invoice_sequences")
 }

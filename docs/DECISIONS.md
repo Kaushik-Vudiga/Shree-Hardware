@@ -21,3 +21,5 @@
 - See PAYMENTS.md. No live provider or guessed settlement settings. Five migrations and local fixture seed, with development labels. Next consumes a non-committing eligibility preview.
 
 - Only tests supply a settlement policy. Quotation and cart orders share the same settlement implementation. Quotation issue queues an outbox event. No provider calls during settlement.
+
+- Invoice counter and invoice written atomically with separate delivery tax lines. No seller or fiscal year assumed. Whole-order local shipments only, matched to committed inventory. Paid gross counts only non-cancelled INR PAID orders.
