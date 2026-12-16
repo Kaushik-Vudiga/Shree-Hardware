@@ -1,0 +1,28 @@
+:root {
+  color-scheme: dark;
+  --background: #121212;
+  --surface: #1e1e1e;
+  --elevated: #292929;
+  --foreground: #f8f7f4;
+  --muted: #a1a1aa;
+  --gold: #c8a96b;
+  --on-primary: #121212;
+  --border: #383838;
+  --success: #16866a;
+  --error: #f87171;
+  --hover: #d5b980;
+  --pressed: #b4965b;
+  --warning: #d6a65c;
+  --info: #93b4d8;
+  --success-text: #6ee7b7;
+  --danger-surface: #3a2020;
+  --control: #737373;
+  --focus: var(--gold);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --instant: 80ms;
+  --fast: 150ms;
+  --normal: 200ms;
+  --medium: 250ms;
+  --slow: 300ms;
+  --reveal: 400ms;
+}

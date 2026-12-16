@@ -45,3 +45,4 @@ Thumbs.db
 *.local
 *.zip
 !source-material/hardware_platform_database_v1_1_reviewed.zip
+next-env.d.ts

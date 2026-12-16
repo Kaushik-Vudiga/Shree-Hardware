@@ -1,4 +1,5 @@
 # Ordered gates
+
 1. Install locked npm workspaces, validate lint, types, tests, build and health.
 2. DB-V01–24 PostgreSQL roles, parser, replay, hardening, seed, constraints and restore. V17–19 at respective domain gates.
 3. FR-04/21 identity, revocation, guards, audit and reset.
@@ -10,3 +11,5 @@
 9. FR-16/18/22 shipment, returns, refunds, event delivery and concurrency tests.
 10. FR-20/21 operations, reports, route/state and accessibility review per §§4.3, 4.7 and 11.
 11. §12.3–4 recovery, monitoring, release review and owner signoff. Deployment outside assignment.
+
+- Gate 1 PASS locally for workspaces, web/api builds, health, lint and types. CI configured, remote run NOT RUN.

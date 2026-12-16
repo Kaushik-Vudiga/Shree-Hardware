@@ -1,0 +1,45 @@
+{
+  "name": "@shree/root",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "24.19.0"
+  },
+  "packageManager": "npm@11.17.0",
+  "scripts": {
+    "contracts": "tsc -p packages/contracts",
+    "dev": "npm run contracts && concurrently -k \"npm run dev -w @shree/api\" \"npm run dev -w @shree/web\"",
+    "lint": "eslint apps packages --max-warnings=0",
+    "format": "prettier --write apps packages docs",
+    "typecheck": "npm run contracts && tsc -p apps/api --noEmit && tsc -p apps/web --noEmit",
+    "api": "npm run contracts && tsc -p apps/api",
+    "build": "npm run api && npm run build -w @shree/web",
+    "test": "npm run api && node --test apps/api/dist/test/*.test.js",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "concurrently": "10.1.0",
+    "eslint": "9.39.2",
+    "eslint-config-next": "16.5.2",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.76.0",
+    "prisma": "7.10.1"
+  },
+  "overrides": {
+    "effect": "3.22.6"
+  },
+  "allowScripts": {
+    "argon2@0.45.3": true,
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "@scarf/scarf": false
+  }
+}

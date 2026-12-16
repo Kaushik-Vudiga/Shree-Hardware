@@ -1,2 +1,5 @@
 # Local handoff
+
 Read AGENTS.md and prompts/ANTIGRAVITY_CONTINUATION.md, then these six docs. Work from feat/initial-fullstack-build. Start with TASKS gate 1. Keep source-material, specifications, original README and boards unchanged. No release or real provider access.
+
+- Next run gate 2 from docs/SETUP.md. API 4000, Next 3000.
