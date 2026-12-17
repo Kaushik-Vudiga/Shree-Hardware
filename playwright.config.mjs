@@ -1,3 +1,5 @@
+import { parseEnv } from 'node:util';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
@@ -16,8 +18,13 @@ export default defineConfig({
   },
   webServer: [
     {
-      command:
-        'node --env-file=.local/db.env --import ./database/test-env.mjs apps/api/dist/test/browser.js',
+      command: 'node --import ./database/test-env.mjs apps/api/dist/test/browser.js',
+      env: {
+        TEST_DATABASE_URL: parseEnv(readFileSync('.local/db.env', 'utf8')).TEST_DATABASE_URL,
+        MIGRATION_DATABASE_URL: '',
+        DATABASE_URL: '',
+        DEMO_URL: '',
+      },
       url: 'http://127.0.0.1:4000/api/v1/ready',
       timeout: 45000,
       stdout: 'ignore',

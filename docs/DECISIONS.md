@@ -66,3 +66,5 @@
 - FR-14/18. A signed event without a matching provider order remains retryable. Persist a matched exception once as FAILED with a processing timestamp, emit a staff alert and require intervention. The isolated sample subtracts earlier held and paid amounts from cumulative rounded line value. Production allocation stays unset.
 
 - FR-13/15/20. Confirmation is an authenticated server view of the existing order. Only verified paid or no-payment-required fulfillment states receive success messaging. The search router uses a fixed allowlist and current permissions to select an existing protected destination. Support and policies expose self-service navigation and unpublished states until content is approved.
+
+- FR-04 and DB01. Test and demo database selection must not eagerly load ordinary application credentials. Restrict the browser API and offline capture process to the test URL. Only operator-side fixture setup and the integration harness use the migrator URL.

@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { bootstrap } from '../src/app.js';
 import { Policies } from '../src/policies.js';
 if (process.env.NODE_ENV !== 'test') throw Error('Test server only');
+if (process.env.MIGRATION_DATABASE_URL || process.env.DATABASE_URL || process.env.DEMO_URL)
+  throw Error('Test runtime credentials only');
 const app = await bootstrap();
 app.get(Policies).proofMaxBytes = 65536;
 app.get(Policies).proofKeys = {

@@ -26,6 +26,10 @@ No CRITICAL defect confirmed in the exercised local paths. HIGH risks below are 
 | LOW confirmed                   | Product login link triggered axe target-size                                                                                                           | Touch access difficult. Apply 44px outline control                                                                                                                    | Corrected 577094b. Rerun Chrome and Edge scans passed                                                                                                              |
 | LOW maintainability             | commerce.integration.ts combines many dependent states, policies and test grants. Shared contracts include string statuses and handwritten projections | A failure may block later assertions or drift from runtime responses. Split fixtures, derive API schemas and verify clients                                           | Open. Keep cross-domain journey plus focused tests                                                                                                                 |
 
+### Additional MEDIUM finding · corrected locally
+
+playwright.config.mjs originally passed .local/db.env to the browser API. The server selected shree_test, but operator credentials were present in the process. That increased exposure on test server compromise. The launcher now passes only the test URL and empties the operator, development and demo variables. apps/api/test/browser.ts rejects non-empty markers before boot. Demo and test runtimes skip reading the ordinary runtime file. A negative launch probe with an inert operator marker was rejected. The separate fixture runner still needs local operator access for synthetic records. Use distinct OS identities for any deployment.
+
 ## Financial and data integrity review
 
 - pricing.ts uses decimal.js precision 50, half-up money, half-open quantity bands and active approved entitlement. Inventory and selling units retain exact conversions. Catalogue rejects invalid increments. Review mixed unit aggregation before expanding pricing rules.
@@ -59,7 +63,7 @@ Read-only EXPLAIN ANALYZE on synthetic test data, one sample per simplified quer
 | Thirty-day gross aggregate   | aggregate over sequential scan |        0.325 |
 | Latest 21 returns            | sequential scan and sort       |        0.042 |
 
-Do not extrapolate to full role predicates, substring search or production volumes. Recheck with representative cardinality and skew before adding indexes. Next server components handle most reads. Header fetches cart, account and categories even where hidden. Dashboard fetches whole bounded lists for summaries. Inspect duplicate fetches, batch basket merges and measure real media cost before release. Local builds and screenshots do not measure field Core Web Vitals.
+Do not extrapolate to full role predicates, substring search or production volumes. Recheck with representative cardinality and skew before adding indexes. Next server components handle most reads. Header fetches cart, account and categories even where hidden. Dashboard fetches whole bounded lists for summaries. Inspect duplicate fetches, batch basket merges and measure real media cost before release. The decorative workshop.png source is 2,425,896 bytes. Next Image uses responsive sizes and preload. Measure actual encoded variants, cache hits and loading costs. Local builds and screenshots do not measure field Core Web Vitals.
 
 ## Frontend and evidence limits
 

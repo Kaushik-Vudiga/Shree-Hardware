@@ -354,14 +354,23 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     execFileSync(
       process.execPath,
       [
-        '--env-file=.local/db.env',
         '--import',
         './database/test-env.mjs',
         'apps/api/dist/test/captured.js',
         orderId,
         buyer.email,
       ],
-      { windowsHide: true, timeout: 15000 },
+      {
+        windowsHide: true,
+        timeout: 15000,
+        env: {
+          ...process.env,
+          TEST_DATABASE_URL: env.TEST_DATABASE_URL,
+          MIGRATION_DATABASE_URL: '',
+          DATABASE_URL: '',
+          DEMO_URL: '',
+        },
+      },
     );
     await shopper.reload();
     await expect(shopper.getByRole('heading', { name: 'Order confirmed' })).toBeVisible();

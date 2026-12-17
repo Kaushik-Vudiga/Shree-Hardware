@@ -21,16 +21,24 @@ function demoUrl() {
     throw Error('Isolated demo database required');
   return url;
 }
-const local = parseEnv(readFileSync(new URL('../../.env', import.meta.url), 'utf8'));
+const local =
+  simulation || process.env.NODE_ENV === 'test'
+    ? undefined
+    : parseEnv(readFileSync(new URL('../../.env', import.meta.url), 'utf8'));
 export const origin = simulation
   ? 'http://127.0.0.1:3100'
   : z
       .enum(['http://127.0.0.1:3000', 'http://localhost:3000'])
-      .parse(process.env.WEB_ORIGIN ?? local.WEB_ORIGIN);
-const connectionString = z
-  .string()
-  .regex(/^postgresql:\/\/shree_app:[0-9a-f]{64}@127\.0\.0\.1:\d+\/shree_hardware_dev$/)
-  .parse(local.DATABASE_URL);
+      .parse(
+        process.env.NODE_ENV === 'test'
+          ? 'http://127.0.0.1:3000'
+          : (process.env.WEB_ORIGIN ?? local?.WEB_ORIGIN),
+      );
+const developmentUrl = () =>
+  z
+    .string()
+    .regex(/^postgresql:\/\/shree_app:[0-9a-f]{64}@127\.0\.0\.1:\d+\/shree_hardware_dev$/)
+    .parse(local?.DATABASE_URL);
 // Prisma can fan out relation queries within a single transaction. PostgreSQL's
 // wire connection accepts one at a time. Each transaction has its own FIFO,
 // including cleanup after rejection. Pool-level reads remain independent.
@@ -82,7 +90,7 @@ export class Database extends PrismaClient implements OnModuleDestroy {
             .string()
             .regex(/^postgresql:\/\/shree_test:[0-9a-f]{64}@127\.0\.0\.1:\d+\/shree_hardware_test$/)
             .parse(process.env.TEST_DATABASE_URL)
-        : connectionString;
+        : developmentUrl();
     super({
       adapter: new OrderedPg({
         connectionString: url,

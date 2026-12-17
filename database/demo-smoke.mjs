@@ -163,7 +163,8 @@ try {
   assert.equal((await read(shopper, 'orders/' + success)).status, 'CONFIRMED');
   console.log('PASS isolation, coupon, replay, decline and capture');
   const key = await create();
-  await shopper.goto('/account/orders/' + key);
+  await shopper.goto('/orders/' + key + '/confirmation');
+  await shopper.getByRole('heading', { name: 'Awaiting payment' }).waitFor();
   await shopper.getByLabel('Payment scenario').selectOption('uncertain');
   await button(shopper, 'Simulate payment').click();
   await shopper.getByText(/Payment unconfirmed/).waitFor();
@@ -178,6 +179,7 @@ try {
   await button(order, 'Issue test invoice').click();
   await order.getByText(/Download test invoice/).waitFor();
   await shopper.reload();
+  await shopper.getByRole('heading', { name: 'Order confirmed' }).waitFor();
   const download = shopper.waitForEvent('download');
   await shopper.getByText(/Download test invoice/).click();
   assert(readFileSync(await (await download).path(), 'utf8').includes('NO COMMERCIAL'));

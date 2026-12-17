@@ -84,3 +84,5 @@ With demo running, in a second PowerShell window set `$env:SHREE_DEMO='local-onl
 The Razorpay sandbox gate additionally requires a development process. Leave all merchant settings absent. A late or mismatched capture needs payment review even when stock has expired.
 
 Use Search workspace on staff pages for published products, orders, returns, full customer IDs and audit actions where permitted. Never enter sensitive contact information in a search URL. /support and /policies intentionally have no contact channel or active commercial policy.
+
+Do not launch the browser API using --env-file=.local/db.env. Use npm run e2e. Playwright passes only the test connection to that API. The separate fixture runner needs the local operator file.

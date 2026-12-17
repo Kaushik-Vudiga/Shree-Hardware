@@ -47,3 +47,9 @@
 - 063c651 pushed. FR-14/18/22. Signed matched exceptions finish once with a staff alert. Added order and capture consistency checks before refund staging and cumulative demo allocation. No provider access.
 
 - 18f8522 pushed. FR-13/15/20 and §4.3. Added order confirmation under /orders/[id]/confirmation, permission-aware workspace search, support and unpublished policies. Review findings and next tasks are in ENGINEERING_AUDIT.md, OWNER_CONFIGURATION_CHECKLIST.md, REQUIREMENTS_TRACEABILITY.md and UI_REFINEMENT_PLAN.md.
+
+- a44be0b passed Actions. FR-04 and DB01. Narrowed test server and synthetic capture credentials in playwright.config.mjs and e2e/shop.spec.mjs. Updated database.ts to skip ordinary runtime credentials in demo and tests. Extended demo-smoke.mjs to exercise pending and confirmed checkout screens.
+
+### Coverage at handoff
+
+The traceability matrix classifies 1 of 22 local workflows as implemented and tested, 7 as implemented but partially tested and 14 as partially implemented. A missing production setting is never inferred from the demo. Key release blockers are grouped in the audit and owner checklist.

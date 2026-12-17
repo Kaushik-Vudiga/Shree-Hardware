@@ -12,3 +12,5 @@ See IMPLEMENTATION_STATUS.md for verified slices and TEST_REPORT.md for evidence
 - Demo verification gate passed. Keep smoke accounts synthetic. Before any authorization changes rerun lease-loss and first-admin rollback checks.
 
 - Financial follow-up. Build a restricted reconciliation case view before any provider enablement. Show unresolved captures and holds even on expired orders. Require an authenticated source before resolving anything.
+
+- Next implementation is the read-only exception queue specified in HANDOFF.md. Verify provider-independent staff visibility first. No replay or settlement controls.

@@ -22,3 +22,5 @@ Development and test only. The original requirements, reviewed package and refer
 - Simulation only. Staff verify uncertain sample payments before stock expiry. Demo invoices are downloadable text without tax validity. Demo prorating now rounds down cumulatively. Zero-paise claims are blocked and require review. No commercial allocation is approved. No credit note, delivery refund or automatic restock. Automated demo smoke consumes fixture stock. An interrupted runner may leave an inert DEMO_SMOKE row. The API requires its live database lease and a grant younger than ten minutes. Check for older manual or pre-fix ADMIN grants separately.
 
 - FR-20. Directory is read-only. It requires the customer's full account ID for targeted search. Only the ten newest orders and wholesale status are shown to suitably authorized staff.
+
+- Operator test fixtures and application servers still share a local operating-system identity. Separate database connections and process environment checks do not replace filesystem isolation. See ENGINEERING_AUDIT.md.

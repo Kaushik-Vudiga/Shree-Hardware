@@ -113,3 +113,9 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 - NOT RUN local fresh npm ci to preserve the installed workspace. CI performs a clean installation. NOT RUN live merchant, external delivery, fiscal approval, screen reader lab, production security and disaster recovery exercises. BLOCKED real trading decisions listed in OWNER_CONFIGURATION_CHECKLIST.md.
 
 - PASS npm run build -w @shree/web and npm run e2e on Chrome after hiding mobile navigation during checkout and confirmation. 2/2 passed including the new hidden-navigation and mobile overflow assertions. Inspected the corrected screenshot.
+
+## Phase 4 · test credential isolation
+
+- PASS Edge rerun after CSS correction, both complete journeys and 17 selected axe screens on a44be0b. Actions 49977318081 passed. PASS npm run api, npm run lint, npm run integration 19/19 and node --test apps/api/dist/test/*.test.js 5/5 after runtime file isolation. PASS negative launch with an inert MIGRATION_DATABASE_URL marker. apps/api/dist/test/browser.js rejected startup before listening.
+- PASS Chrome npm run e2e 2/2 with restricted browser and capture environments. All 17 selected axe checks passed. The NO_COLOR / FORCE_COLOR runner warning remains cosmetic. No pg overlapping-client warning appeared. Git filename scan found zero unexpected files among 248 tracked paths.
+- PASS isolated demo:start and node database/demo-smoke.mjs repeated after runtime isolation and confirmation changes. The confirmation screen progressed from awaiting payment through uncertain payment and staff verification to confirmed and invoice download. Fulfillment, refund, wholesale, reports and lease checks passed again.
