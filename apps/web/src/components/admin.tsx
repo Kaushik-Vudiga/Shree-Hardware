@@ -109,7 +109,7 @@ export function Publish({
   );
 }
 import { RetailForm } from './prices';
-import { TierForm } from './customer';
+import Link from 'next/link';
 export function Edit({ item, pricing }: { item: Product; pricing: boolean }) {
   return (
     <details className="panel">
@@ -138,7 +138,13 @@ export function Edit({ item, pricing }: { item: Product; pricing: boolean }) {
       {pricing && (
         <>
           <RetailForm item={item} />
-          <TierForm item={item} />
+          {item.variants.flatMap((v) =>
+            v.units.map((u) => (
+              <Link className="row gold" key={u.id} href={'/admin/wholesale/pricing/' + u.id}>
+                Wholesale pricing · {v.sku} · {u.code}
+              </Link>
+            )),
+          )}
         </>
       )}
       <Form

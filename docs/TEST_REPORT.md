@@ -134,3 +134,7 @@ PASS synchronized 9165424, draft #1 open and Actions 49978544326. Initial db:up 
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 PASS · npm run generate (after correcting P1012 on the unapplied composite relation), db:migrate, db:replay (11 migrations, shree_replay_e88309657010), db:restore-test (shree_restore_d84b37e1c60f, 6 products, 0 orders), demo:setup, integration 21/21 including stale writes and independent review, lint, typecheck, build -w @shree/web, e2e 2/2 Chrome including validate/save and mobile More. Prior Actions 50048670813 PASS for 0650791. Financial restore NOT RUN.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+PASS · npm run integration 23/23 after aligning TypeScript narrowing with the account-only branch. Concurrent transitions, stale updates, evidence restrictions, schedule conflicts and entitlement regression. PASS lint, typecheck, build -w @shree/web. Chrome initial selector timeout on Status, role-based locator fixed. npm run e2e rerun PASS 2/2 including suspended → reinstated, history, proof, tier and selected axe checks. Desktop account detail screenshot inspected. Actions 50050215786 PASS on ff5de45.

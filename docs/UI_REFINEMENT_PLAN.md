@@ -35,3 +35,7 @@ Boards 20 and 02 inform the staff queue and notifications. /admin/payments/revie
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 Review /admin/configuration preview, audit history and long values at narrow widths. Mobile admin tools open via More. Preserve the persistent inactive warning and separate decision form.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+Boards 12, 31 and 44 reviewed. Refine /admin/wholesale/accounts and /applications, selected detail, decision history and /pricing/[id] without broadening access. Retain existing inline confirmation and reauthentication warning.

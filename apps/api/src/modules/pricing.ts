@@ -43,7 +43,12 @@ export async function replaceTiers(tx: Tx, actor: string, input: z.infer<typeof 
   const { unitId, bands } = input;
   await tx.$queryRaw`SELECT id FROM variant_sales_units WHERE id=${unitId}::uuid FOR UPDATE`;
   const u = await tx.variantSalesUnit.findUniqueOrThrow({
-    where: { id: unitId, isActive: true },
+    where: {
+      id: unitId,
+      isActive: true,
+      sellingUom: { isActive: true },
+      variant: { status: 'ACTIVE', product: { status: 'ACTIVE' } },
+    },
     include: { sellingUom: true },
   });
   for (const [index, band] of bands.entries()) {
@@ -57,6 +62,15 @@ export async function replaceTiers(tx: Tx, actor: string, input: z.infer<typeof 
       throw new ConflictException('Use increasing, valid selling quantities.');
   }
   const now = new Date();
+  const start = input.effectiveAt ? new Date(input.effectiveAt) : now;
+  if (start < now) throw new ConflictException('The start must be in the future.');
+  const last = await tx.wholesalePriceTier.findFirst({
+    where: { salesUnitId: unitId, currencyCode: 'INR' },
+    orderBy: [{ validFrom: 'desc' }, { minimumQuantity: 'asc' }, { id: 'desc' }],
+    select: { id: true },
+  });
+  if (last?.id !== input.expected)
+    throw new ConflictException('Pricing changed. Refresh history before replacing tiers.');
   const active = await tx.wholesalePriceTier.findMany({
     where: {
       salesUnitId: unitId,
@@ -69,7 +83,7 @@ export async function replaceTiers(tx: Tx, actor: string, input: z.infer<typeof 
     throw new ConflictException('Review scheduled tiers first.');
   await tx.wholesalePriceTier.updateMany({
     where: { id: { in: active.map((x) => x.id) } },
-    data: { validTo: now },
+    data: { validTo: start },
   });
   await tx.wholesalePriceTier.createMany({
     data: bands.map((b, i) => ({
@@ -77,7 +91,7 @@ export async function replaceTiers(tx: Tx, actor: string, input: z.infer<typeof 
       minimumQuantity: b.minimum,
       maximumQuantity: bands[i + 1]?.minimum ?? null,
       unitPrice: b.price,
-      validFrom: now,
+      validFrom: start,
     })),
   });
   await audit(tx, actor, 'pricing.replaceTiers', 'VariantSalesUnit', unitId);

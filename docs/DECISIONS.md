@@ -76,3 +76,7 @@ One row per failed capture, including unmatched events, plus review attempts wit
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 Use append-only versions per topic and code. Require a matching base version under transaction lock and one separate reviewer per latest revision. Date-only proposals use IST calendar days and an exclusive end. Keep historical invoices and commercial policy interfaces independent.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+Use the application ID across queues. Preserve the combined route. Reinstatement requires approved history and an active user. With proof keys enabled the operator needs proof access and the original approver must have reviewed the sealed proof. Account updatedAt guards repeat decisions. Tier writes lock the sales unit and require the latest row ID after first publication. Scheduled replacement ends current tiers at the new start.

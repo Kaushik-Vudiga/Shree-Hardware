@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { apply, type Address, type Basket, type Product, type Application } from '@shree/contracts';
+import { apply, type Address, type Basket, type Application } from '@shree/contracts';
 import { Field, Form, value } from './forms';
 import { send } from '../lib/api';
 export function Profile({ name }: { name: string }) {
@@ -93,7 +93,12 @@ export function Decision({ application: a }: { application: Application }) {
     <Form
       label="Record decision"
       confirm="Confirm the decision and reason? Account status changes revoke active sessions."
-      run={(f) => send('admin/wholesale/' + a.id, Object.fromEntries(f.entries()))}
+      run={(f) =>
+        send('admin/wholesale/' + a.id, {
+          ...Object.fromEntries(f.entries()),
+          expected: a.account?.updatedAt,
+        })
+      }
     >
       <label>
         Decision
@@ -102,7 +107,11 @@ export function Decision({ application: a }: { application: Application }) {
             Select decision
           </option>
           {a.account ? (
-            <option value="SUSPENDED">Suspend</option>
+            a.account.status === 'SUSPENDED' ? (
+              <option value="REINSTATED">Reinstate</option>
+            ) : (
+              <option value="SUSPENDED">Suspend</option>
+            )
           ) : (
             <>
               <option value="APPROVED">Approve</option>
@@ -156,7 +165,7 @@ export function QuoteRequest({ basket, addresses }: { basket: Basket; addresses:
     </Form>
   );
 }
-export function TierForm({ item }: { item: Product }) {
+export function TierForm({ unitId, expected }: { unitId: string; expected?: string }) {
   const [count, rows] = useState(1);
   return (
     <details>
@@ -167,7 +176,11 @@ export function TierForm({ item }: { item: Product }) {
         success="New prices saved."
         run={(f) =>
           send('admin/tiers', {
-            unitId: value(f, 'unitId'),
+            unitId,
+            expected,
+            effectiveAt: value(f, 'effective')
+              ? new Date(value(f, 'effective') + '+05:30').toISOString()
+              : undefined,
             bands: Array.from({ length: count }, (_, i) => ({
               minimum: value(f, 'q' + i),
               price: value(f, 'p' + i),
@@ -175,18 +188,12 @@ export function TierForm({ item }: { item: Product }) {
           })
         }
       >
-        <label>
-          SKU and unit
-          <select name="unitId">
-            {item.variants.flatMap((v) =>
-              v.units.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {v.sku} · {u.code}
-                </option>
-              )),
-            )}
-          </select>
-        </label>
+        <Field
+          label="Effective start (IST, blank for now)"
+          required={false}
+          type="datetime-local"
+          name="effective"
+        />
         <p>Enter increasing minimum quantities. Each price applies up to the next minimum.</p>
         {Array.from({ length: count }, (_, i) => (
           <div className="row" key={i}>

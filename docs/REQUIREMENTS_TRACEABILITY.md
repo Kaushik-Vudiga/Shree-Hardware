@@ -36,3 +36,7 @@ GET /api/v1/admin/payments/review and /:source/:id read WebhookEvent, PaymentAtt
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 FR-12/13/17/18/20/21/22 · apps/api/src/modules/configuration.ts, packages/contracts, apps/web/src/app/admin/configuration. GET /api/v1/admin/configuration (20 per page) requires configuration.draft or configuration.review. POST /preview and /drafts under this prefix require the former, POST /:id/review the latter and a distinct actor. Migration 0011 adds configuration_drafts and configuration_reviews. No activation route or settlement consumer.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+apps/api/src/modules/wholesale{,-directory}.ts, pricing.ts, notifications.ts, contracts and apps/web/src/app/admin/wholesale. GET /api/v1/admin/wholesale/{applications,accounts}[/:applicationId] maps to /admin/wholesale/{applications,accounts}?record=… (wholesale.read). POST /admin/wholesale/:id also requires wholesale.approve. GET /admin/tiers/:unitId and POST /admin/tiers use pricing.read + pricing.manage. UI /admin/wholesale/pricing/[id]. Existing application/account, proof, audit, session, outbox and wholesale tier tables. PARTIAL pending real verification rules.

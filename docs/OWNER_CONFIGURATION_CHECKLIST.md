@@ -47,3 +47,7 @@ Assign the payments.read reviewer separately from orders.read. Supply authentica
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 Supply approved seller and invoice series, tax mappings, zones, operational rules and public support copy separately. Owner authorization, legal review, operator assignments, rollout and rollback design are required before any activation.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+Confirm reinstatement and verification renewal procedures before commercial use. No membership, credit, external delivery or real proof intake.

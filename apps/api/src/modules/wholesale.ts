@@ -1,3 +1,4 @@
+import { WholesaleDirectory } from './wholesale-directory.js';
 import { alertOperators, notify } from './notifications.js';
 import {
   Body,
@@ -28,7 +29,7 @@ const fields = {
   businessType: true,
   status: true,
   city: true,
-  account: { select: { status: true } },
+  account: { select: { status: true, updatedAt: true, approvedAt: true, suspendedAt: true } },
 };
 async function revoke(tx: Tx, userId: string) {
   await tx.userSession.updateMany({
@@ -52,13 +53,14 @@ class Wholesale {
       ? { ...app, proofMaxBytes: this.policies.proofKeys ? this.policies.proofMaxBytes : undefined }
       : null;
   }
-  queue() {
-    return this.db.wholesaleApplication.findMany({
+  async queue(show: boolean) {
+    const list = await this.db.wholesaleApplication.findMany({
       where: { OR: [{ status: 'SUBMITTED' }, { account: { status: 'ACTIVE' } }] },
-      select: fields,
+      select: { ...fields, documents: show ? fields.documents : false },
       orderBy: [{ status: 'asc' }, { submittedAt: 'asc' }],
       take: 50,
     });
+    return list.map((row) => ({ ...row, documents: row.documents ?? [] }));
   }
   submit(userId: string, input: z.infer<typeof apply>) {
     return this.db.$transaction(async (t) => {
@@ -88,11 +90,23 @@ class Wholesale {
   }
   review(actor: string, key: string, input: z.infer<typeof review>) {
     return this.db.$transaction(async (tx) => {
-      const app = await tx.wholesaleApplication.findUniqueOrThrow({ where: { id: key } });
-      if (actor === app.userId) throw new ForbiddenException('Independent review required.');
-      await tx.$queryRaw`SELECT id FROM users WHERE id=${app.userId}::uuid FOR UPDATE`;
-      if (input.decision === 'APPROVED' && this.policies.proofKeys) {
-        await tx.$queryRaw`SELECT id FROM wholesale_applications WHERE id=${key}::uuid FOR UPDATE`;
+      const { userId } = await tx.wholesaleApplication.findUniqueOrThrow({
+        where: { id: key },
+        select: { userId: true },
+      });
+      if (actor === userId) throw new ForbiddenException('Independent review required.');
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM wholesale_applications WHERE id=${key}::uuid FOR UPDATE`;
+      const app = await tx.wholesaleApplication.findUniqueOrThrow({
+        where: { id: key, userId },
+        include: { applicant: { select: { status: true } } },
+      });
+      const restore = input.decision === 'REINSTATED';
+      const grantsAccess = restore || input.decision === 'APPROVED';
+      if (grantsAccess && app.applicant.status !== 'ACTIVE')
+        throw new ConflictException('Active user required.');
+      if (grantsAccess && this.policies.proofKeys) {
+        if (restore && !app.reviewedByUserId) throw new ConflictException('Prior review required.');
         const proof = await tx.wholesaleDocument.findFirst({
           where: {
             applicationId: key,
@@ -103,21 +117,42 @@ class Wholesale {
         if (
           !proof ||
           !(await tx.auditLog.findFirst({
-            where: { action: 'proof.review', entityId: proof.id, actorUserId: actor },
+            where: {
+              action: 'proof.review',
+              entityId: proof.id,
+              actorUserId: restore ? app.reviewedByUserId : actor,
+            },
           }))
         )
           throw new ConflictException('Review registration proof first.');
       }
       const now = new Date();
-      if (input.decision === 'SUSPENDED') {
+      if (input.decision === 'SUSPENDED' || input.decision === 'REINSTATED') {
+        if (!input.expected || app.status !== 'APPROVED')
+          throw new ConflictException('Refresh the account before changing its status.');
+        const previous = new Date(input.expected);
         const result = await tx.wholesaleAccount.updateMany({
-          where: { applicationId: key, status: 'ACTIVE' },
-          data: { status: 'SUSPENDED', suspendedAt: now },
+          where: {
+            applicationId: key,
+            userId,
+            status: restore ? 'SUSPENDED' : 'ACTIVE',
+            updatedAt: previous,
+          },
+          data: {
+            status: restore ? 'ACTIVE' : 'SUSPENDED',
+            suspendedAt: restore ? null : now,
+            updatedAt: new Date(Math.max(+now, +previous + 1)),
+          },
         });
-        if (!result.count) throw new ConflictException('Account is not active.');
+        if (!result.count) throw new ConflictException('Account changed. Refresh before retrying.');
         await tx.wholesaleApplication.update({
           where: { id: key },
-          data: { reviewNotes: [app.reviewNotes, 'Suspended: ' + input.reason].join('\n') },
+          data: {
+            reviewNotes: [
+              app.reviewNotes,
+              now.toISOString() + ' ' + input.decision + ' · ' + input.reason,
+            ].join('\n'),
+          },
         });
       } else {
         const changed = await tx.wholesaleApplication.updateMany({
@@ -136,7 +171,13 @@ class Wholesale {
           });
       }
       if (input.decision !== 'REJECTED') await revoke(tx, app.userId);
-      await notify(tx, app.userId, `application.${input.decision}`, app.id, 'Wholesale account');
+      await notify(
+        tx,
+        app.userId,
+        `application.${input.decision}`,
+        restore || input.decision === 'SUSPENDED' ? randomUUID() : app.id,
+        'Wholesale account',
+      );
       await audit(tx, actor, 'wholesale.' + input.decision, 'WholesaleApplication', key);
       return { decision: input.decision };
     });
@@ -291,17 +332,22 @@ class WholesaleController {
     return this.service.submit(member(r).id, apply.parse(body));
   }
   @Get('admin/wholesale') queue(@Req() r: Context) {
-    member(r, 'wholesale.read');
-    return this.service.queue();
+    const actor = member(r, 'wholesale.read');
+    return this.service.queue(
+      ['wholesale.approve', 'wholesale.proofs.read'].every((p) => actor.permissions.includes(p)),
+    );
   }
   @Post('admin/wholesale/:id') review(
     @Req() r: Context,
     @Param('id') key: string,
     @Body() body: unknown,
   ) {
-    const actor = member(r, 'wholesale.approve');
+    const actor = member(r, 'wholesale.read', 'wholesale.approve');
     const input = review.parse(body);
-    if (input.decision === 'APPROVED' && this.policies.proofKeys)
+    if (
+      (input.decision === 'APPROVED' || input.decision === 'REINSTATED') &&
+      this.policies.proofKeys
+    )
       member(r, 'wholesale.read', 'wholesale.proofs.read');
     return this.service.review(actor.id, id.parse(key), input);
   }
@@ -325,10 +371,13 @@ class WholesaleController {
     return this.quotes.submit(member(r).id, rfq.parse(body));
   }
   @Post('admin/tiers') async price(@Req() r: Context, @Body() body: unknown) {
-    const actor = member(r, 'pricing.manage').id;
+    const actor = member(r, 'pricing.read', 'pricing.manage').id;
     const input = tiers.parse(body);
     return this.db.$transaction(async (t) => replaceTiers(t, actor, input));
   }
 }
-@Module({ controllers: [WholesaleController], providers: [Wholesale, Quotations] })
+@Module({
+  controllers: [WholesaleController, WholesaleDirectory],
+  providers: [Wholesale, Quotations],
+})
 export class WholesaleModule {}

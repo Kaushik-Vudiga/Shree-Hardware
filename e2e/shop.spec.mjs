@@ -34,7 +34,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   browser,
 }, info) => {
   // Two sessions, eight accessibility scans and the complete refund lifecycle.
-  test.setTimeout(180000);
+  test.setTimeout(240000);
   const account = await register(page);
   const env = parseEnv(readFileSync('.local/db.env', 'utf8'));
   const connectionString = env.MIGRATION_DATABASE_URL.replace(
@@ -167,6 +167,17 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await editor.getByRole('button', { name: 'Set retail price' }).click();
   await expect(editor.getByText(/PCS · ₹99.95/)).toBeVisible();
   await page.screenshot({ path: info.outputPath('products.png') });
+  await editor
+    .getByRole('link', { name: /Wholesale pricing/ })
+    .first()
+    .click();
+  await page.getByText('Wholesale pricing', { exact: true }).click();
+  await page.getByLabel('Minimum', { exact: true }).fill('500');
+  await page.getByLabel('Price (₹)', { exact: true }).fill('95.00');
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Replace tiers' }).click();
+  await expect(page.getByText('₹95 · From 500 and above')).toBeVisible();
+  await auditPage(page, 'Tier history');
   await page.getByRole('link', { name: 'Promotions', exact: true }).click();
   await page.getByText('Create coupon draft', { exact: true }).click();
   const draft = page.locator('details').filter({ hasText: 'Create coupon draft' });
@@ -304,6 +315,28 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   page.on('dialog', (dialog) => dialog.accept());
   await application.getByRole('button', { name: 'Record decision' }).click();
   await expect(page.getByText(code + ' · ACTIVE', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Applications', exact: true }).click();
+  await page.getByLabel('Business or city').fill(code);
+  await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('APPROVED');
+  await page.getByRole('button', { name: 'Filter records' }).click();
+  await page.getByRole('link', { name: code + ' · APPROVED' }).click();
+  await expect(page.getByText('Review notes · Synthetic only')).toBeVisible();
+  await page.getByRole('link', { name: 'Wholesale accounts', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Wholesale accounts' })).toBeVisible();
+  await page.getByLabel('Business or city').fill(code);
+  await page.getByRole('button', { name: 'Filter records' }).click();
+  await page.getByRole('link', { name: code + ' · ACTIVE' }).click();
+  for (const [action, after] of [
+    ['SUSPENDED', 'SUSPENDED'],
+    ['REINSTATED', 'ACTIVE'],
+  ]) {
+    await page.getByRole('combobox', { name: 'Decision', exact: true }).selectOption(action);
+    await page.getByLabel('Reason', { exact: true }).fill('Synthetic account review');
+    await page.getByRole('button', { name: 'Record decision' }).click();
+    await expect(page.getByText('Account ' + after + ' · Approved')).toBeVisible();
+  }
+  await auditPage(page, 'Account decisions');
+  await page.screenshot({ path: info.outputPath('wholesale-directory.png') });
   await shopper.goto('/login');
   await shopper.getByLabel('Email').fill(buyer.email);
   await shopper.getByLabel('Password').fill(buyer.password);

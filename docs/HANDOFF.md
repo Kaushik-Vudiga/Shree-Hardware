@@ -47,3 +47,7 @@ Next add immutable, validated commercial drafts with independent review, no acti
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 Use /admin/configuration with an authorized local user, choose topic and a unique code, validate synthetic inputs, then save. A different reviewer must open the same code. A decision has no commercial effect.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+Follow Wholesale review → Applications or Wholesale accounts. Open an application to inspect permissions and decision state. Products → Wholesale pricing opens a selling unit’s history. Test using a synthetic application only.

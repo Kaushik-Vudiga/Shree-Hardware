@@ -76,3 +76,7 @@ Added audited visibility for unresolved payment cases. Match by provider and pro
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 Runtime has SELECT/INSERT on both proposal tables. Composite author FK and CHECK exclude self-endorsement, including direct writes. Version and latest-review checks run under an advisory transaction lock. No route exists to mutate an active policy.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+Removed document IDs for staff lacking independent proof permissions. Orders, quotations, decision audit and notes require orders.read, quotations.manage, audit.read and wholesale.approve respectively. User lock precedes review and revocation. Suspension/reinstatement notifications use distinct event keys.

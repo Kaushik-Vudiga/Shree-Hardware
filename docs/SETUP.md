@@ -94,3 +94,7 @@ Use /admin/payments/review with payments.read. Filter source, exception and incl
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 Run npm run generate then npm run db:migrate and repeat the documented demo:setup opt-in after migration 202612170011_configuration_proposals. No extra environment variables. Use test data only.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+No migration. Refresh after a 409. Clients must pass expected (account updatedAt for suspension/reinstatement or first history tier id for replacements). Use an ISO instant for optional effectiveAt. UI interprets entered time as IST.

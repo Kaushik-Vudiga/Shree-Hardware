@@ -63,3 +63,7 @@ Resumed at 9165424 on feat/initial-fullstack-build. Added apps/api/src/modules/p
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 PARTIAL · Configuration proposals for seller and invoice, SKU tax component, delivery, operations and support content are isolated from live tables. Reviewed proposals remain inactive.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+FR-07/08/20/21/22 expanded. Separate application and account lists with status, paginated business/city search, detail, review, suspension and reinstatement. Unit history supports immediate and scheduled wholesale rates.

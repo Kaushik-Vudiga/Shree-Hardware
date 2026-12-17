@@ -20,3 +20,7 @@ Follow with versioned configuration proposals and independent review. No activat
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 Local draft preview, history and endorsement gate PASS. Next implement wholesale queues and pricing history. Before activation require authoritative validation, cross-rule conflict checks, snapshot tests and owner authorization.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+Wholesale directories, status changes and tier history PASS. Next expand searchable catalogue, product metadata and image controls.

@@ -32,3 +32,7 @@ Review shows the newest reservation for a linked attempt. Missing or inconclusiv
 ### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
 
 Shape checks cannot validate a real GST registration, combine tax components, check SKU references or resolve cross-code period conflicts. Never put credentials or real customer information into proposal text. Production activation remains BLOCKED.
+
+### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
+
+No real verification, re-verification or scheduled-tier cancellation. Historical evidence is limited to decisions recorded in this system. Related orders and requests capped at ten each, decision history at twenty. Legacy combined list is a shortcut only.

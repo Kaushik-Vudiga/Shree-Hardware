@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ReviewProof } from '../../../components/proofs';
 import { get, me } from '../../../lib/server';
 import type { Application, RFQ } from '@shree/contracts';
@@ -11,6 +12,12 @@ export default async function Wholesale() {
   return (
     <div className="stack">
       <h1>Wholesale review</h1>
+      {list && (
+        <nav className="row gold">
+          <Link href="/admin/wholesale/applications">Applications</Link>
+          <Link href="/admin/wholesale/accounts">Wholesale accounts</Link>
+        </nav>
+      )}
       <p>Local testing only. Only use synthetic applications and documents.</p>
       {list?.length === 0 && <p>No active applications or accounts.</p>}
       {list?.map((a) => (

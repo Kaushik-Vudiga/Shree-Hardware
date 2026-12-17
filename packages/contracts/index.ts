@@ -133,10 +133,13 @@ export const apply = z.strictObject({
   addressId: id,
 });
 export const review = z.strictObject({
-  decision: z.enum(['APPROVED', 'REJECTED', 'SUSPENDED']),
+  decision: z.enum(['APPROVED', 'REJECTED', 'SUSPENDED', 'REINSTATED']),
+  expected: z.iso.datetime().optional(),
   reason: z.string().trim().min(3).max(400),
 });
 export const tiers = z.strictObject({
+  expected: id.optional(),
+  effectiveAt: z.iso.datetime().optional(),
   unitId: id,
   bands: z
     .array(z.strictObject({ minimum: qty, price: money }))
@@ -151,7 +154,12 @@ export type Application = {
   businessType: string;
   city: string;
   status: string;
-  account: { status: string } | null;
+  account: {
+    status: string;
+    updatedAt: string;
+    approvedAt: string;
+    suspendedAt: string | null;
+  } | null;
 };
 export type Delivery = {
   status: 'UNCONFIGURED' | 'OUTSIDE' | 'COVERED';
@@ -581,4 +589,46 @@ export type ProposalRow = {
   body: Record<string, string>;
   mine: boolean;
   review: null | { decision: string; note: string; createdAt: string };
+};
+
+export const wholesaleScope = z.enum(['accounts', 'applications']);
+export const tierPage = z.strictObject({ page: requestFilter.shape.page });
+export const applicationSearch = z.strictObject({
+  ...tierPage.shape,
+  q: requestFilter.shape.q,
+  status: z
+    .enum(['ALL', 'SUBMITTED', 'UNDER_REVIEW', 'REJECTED', 'APPROVED', 'WITHDRAWN', 'DRAFT'])
+    .default('SUBMITTED'),
+});
+export const accountSearch = applicationSearch.extend({
+  status: z.enum(['ALL', 'ACTIVE', 'SUSPENDED', 'CLOSED']).default('ALL'),
+});
+export type WholesaleRow = Omit<Application, 'documents'> & {
+  submittedAt: string;
+  reviewedAt: string | null;
+};
+export type WholesaleDetail = Application &
+  WholesaleRow & {
+    reviewNotes?: string | null;
+    history?: { action: string; createdAt: string }[];
+    applicant: {
+      status: string;
+      orders?: { orderNumber: string; status: string }[];
+      quotationRequests?: { requestNumber: string; status: string }[];
+    };
+  };
+export type TierHistory = PageSlice<{
+  id: string;
+  minimumQuantity: string;
+  maximumQuantity: string | null;
+  unitPrice: string;
+  validFrom: string;
+  validTo: string | null;
+  isActive: boolean;
+}> & {
+  unit: {
+    isActive: boolean;
+    sellingUom: { code: string };
+    variant: { sku: string; status: string; product: { status: string } };
+  };
 };

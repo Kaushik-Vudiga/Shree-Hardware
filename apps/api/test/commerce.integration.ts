@@ -217,7 +217,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     assert.equal('wholesaleAccount' in expanded, false);
   });
   const application = {
-    businessName: 'Fixture',
+    businessName: 'Fixture-' + randomUUID(),
     businessType: 'OTHER',
     addressId: address.data.id,
   };
@@ -271,6 +271,18 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     );
     await operator.query('insert into user_roles select $1,$2,now()', [restrictedId, role]);
     assert.equal((await restrictedUser.call(route, {})).status, 403);
+    const queue = 'admin/wholesale/applications';
+    assert.equal((await u.call(queue)).status, 403);
+    assert.equal((await admin.call(queue + '?page=0')).status, 400);
+    const found = (await restrictedUser.call(queue + '?q=' + application.businessName)).data;
+    assert.equal(found.items.length, 1);
+    assert.equal(found.items[0].id, pending.data.id);
+    assert.equal('documents' in found.items[0], false);
+    const detail = (await restrictedUser.call(queue + '/' + pending.data.id)).data;
+    assert.deepEqual(detail.documents, []);
+    assert.deepEqual(Object.keys(detail.applicant), ['status']);
+    assert.equal('history' in detail, false);
+    assert.equal('contactPerson' in detail, false);
     assert.equal((await restrictedUser.call(endpointReview, decision)).status, 403);
     const file = await fetch(base + '/api/v1/' + route, {
       method: 'POST',
@@ -363,6 +375,36 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     409,
   );
   assert.equal((await admin.call('admin/tiers', { unitId, bands })).status, 201);
+  await t.test('tier history, stale writers and future conflicts', async () => {
+    const route = 'admin/tiers/' + unitId;
+    assert.equal((await u.call(route)).status, 403);
+    const current = async () => (await admin.call(route)).data.items;
+    const expected = (await current())[0].id;
+    assert.equal(
+      (await admin.call('admin/tiers', { unitId, bands, expected, bad: true })).status,
+      400,
+    );
+    const replace = () => admin.call('admin/tiers', { unitId, bands, expected });
+    assert.deepEqual(
+      (await Promise.all([replace(), replace()])).map((x) => x.status).sort(),
+      [201, 409],
+    );
+    const items = await current();
+    assert.equal(items.length, 4);
+    assert.equal(items[2].validTo, items[0].validFrom);
+    assert.equal(items[0].maximumQuantity, items[1].minimumQuantity);
+    const scheduled = {
+      unitId,
+      bands,
+      expected: items[0].id,
+      effectiveAt: new Date(Date.now() + 86400000).toISOString(),
+    };
+    assert.equal((await admin.call('admin/tiers', scheduled)).status, 201);
+    assert.equal(
+      (await admin.call('admin/tiers', { ...scheduled, expected: (await current())[0].id })).status,
+      409,
+    );
+  });
   const readTiers = async () => (await u.call('products/' + slug)).data.variants[0].units[0].tiers;
   assert.deepEqual(await readTiers(), []);
   const rfq = { addressId: address.data.id, lines: [{ unitId, quantity: '5' }], notes: 'Test RFQ' };
@@ -483,9 +525,36 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     });
     assert(await app.get(Payments).expire(first));
   });
-  assert.equal(
-    (await admin.call(endpointReview, { ...decision, decision: 'SUSPENDED' })).status,
-    201,
+  await t.test(
+    'account review history, concurrent suspension and fenced reinstatement',
+    async () => {
+      const queue = 'admin/wholesale/accounts';
+      const detail = async () => (await admin.call(queue + '/' + pending.data.id)).data;
+      const active = await detail();
+      assert.equal(
+        active.history.some((x: { action: string }) => x.action === 'wholesale.APPROVED'),
+        true,
+      );
+      assert.ok(active.applicant.quotationRequests.length);
+      const suspend = (expected: string) =>
+        admin.call(endpointReview, { ...decision, decision: 'SUSPENDED', expected });
+      const first = active.account.updatedAt;
+      assert.deepEqual(
+        (await Promise.all([suspend(first), suspend(first)])).map((x) => x.status).sort(),
+        [201, 409],
+      );
+      const suspended = (
+        await admin.call(queue + '?status=SUSPENDED&q=' + application.businessName)
+      ).data.items[0];
+      assert.equal(suspended.id, pending.data.id);
+      const resume = { ...decision, decision: 'REINSTATED', expected: suspended.account.updatedAt };
+      assert.equal((await admin.call(endpointReview, resume)).status, 201);
+      assert.equal((await admin.call(endpointReview, resume)).status, 409);
+      assert.equal((await suspend(first)).status, 409);
+      const restored = await detail();
+      assert.match(restored.reviewNotes, /REINSTATED/);
+      assert.equal((await suspend(restored.account.updatedAt)).status, 201);
+    },
   );
   await u.call('auth/login', { email, password });
   assert.deepEqual(await readTiers(), []);
