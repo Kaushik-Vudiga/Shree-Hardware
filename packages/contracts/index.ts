@@ -429,3 +429,34 @@ export type CustomerView = DirectoryCustomer & {
   orders?: { orderNumber: string; status: string; createdAt: string }[];
   wholesaleAccount?: { status: string } | null;
 };
+
+// Staff payment exception evidence. Dates refer to local receipt or attempt update in IST.
+export const reviewStates = ['ALL', 'LATE', 'MISMATCH', 'UNMATCHED', 'REVIEW'] as const;
+export const evidenceSource = z.enum(['EVENT', 'ATTEMPT']);
+const optionalDay = z.union([reportDate, z.literal('')]).default('');
+export const paymentReviewQuery = z
+  .strictObject({
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+    status: z.enum(reviewStates).default('ALL'),
+    source: z.enum(['ALL', 'EVENT', 'ATTEMPT']).default('ALL'),
+    from: optionalDay,
+    to: optionalDay,
+  })
+  .refine((v) => !v.from || !v.to || v.from <= v.to);
+export const paymentEvidence = z.strictObject({
+  id,
+  source: evidenceSource,
+  classification: z.enum(['LATE', 'MISMATCH', 'UNMATCHED', 'REVIEW']),
+  observedAt: z.iso.datetime(),
+  attemptId: id.nullable(),
+  attemptStatus: z.string().nullable(),
+  reservationStatus: z.string().nullable(),
+  expected: z.string().nullable(),
+  currency: z.string().nullable(),
+  reported: z.string().nullable(),
+  reportedCurrency: z.string().nullable(),
+  providerOrder: z.string().nullable(),
+  providerPayment: z.string().nullable(),
+  orderNumber: z.string().optional(),
+});
+export type PaymentEvidence = z.infer<typeof paymentEvidence>;

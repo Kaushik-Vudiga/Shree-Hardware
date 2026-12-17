@@ -29,7 +29,7 @@ export const staffEvents = {
   },
   'staff.payment': {
     permission: 'payments.read',
-    path: '/admin/orders',
+    path: '/admin/payments/review',
     message: 'Payment mismatch or late capture. Reconcile before fulfillment.',
   },
   'demo.review': {

@@ -24,3 +24,7 @@ Development and test only. The original requirements, reviewed package and refer
 - FR-20. Directory is read-only. It requires the customer's full account ID for targeted search. Only the ten newest orders and wholesale status are shown to suitably authorized staff.
 
 - Operator test fixtures and application servers still share a local operating-system identity. Separate database connections and process environment checks do not replace filesystem isolation. See ENGINEERING_AUDIT.md.
+
+### Phase 5 · FR-14/18/20 payment exceptions
+
+Review shows the newest reservation for a linked attempt. Missing or inconclusive evidence stays under REVIEW. Multiple distinct failed events on one attempt remain distinct. Provider lookup, grouping and disposition are unresolved.

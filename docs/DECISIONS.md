@@ -68,3 +68,7 @@
 - FR-13/15/20. Confirmation is an authenticated server view of the existing order. Only verified paid or no-payment-required fulfillment states receive success messaging. The search router uses a fixed allowlist and current permissions to select an existing protected destination. Support and policies expose self-service navigation and unpublished states until content is approved.
 
 - FR-04 and DB01. Test and demo database selection must not eagerly load ordinary application credentials. Restrict the browser API and offline capture process to the test URL. Only operator-side fixture setup and the integration harness use the migrator URL.
+
+### Phase 5 · FR-14/18/20 payment exceptions
+
+One row per failed capture, including unmatched events, plus review attempts without a corresponding failed capture. IST dates cover receipt or attempt update. Return only validated projections and masked suffixes. Detail reads use payment.review audit entries. No prefetch, settlement or resend.

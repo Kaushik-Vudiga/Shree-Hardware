@@ -125,3 +125,8 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 - PASS [Actions 49978104835](https://github.com/Kaushik-Vudiga/Shree-Hardware/actions/runs/49978104835). All six Phase 4 implementation pushes passed CI. The local and remote application revisions matched. Draft #1 body verified, open and unmerged.
 - PASS npm run dev, HTTP 200 at http://127.0.0.1:3000 with the development store label and no demo banner, GET http://127.0.0.1:4000/api/v1/ready returned ok. Initial PowerShell probe failed because HOME is read-only. Repeated with a different response variable. Stopped the local application processes and verified ports 3000, 3100, 4000 and 4100 were free. Local PostgreSQL and private drill databases retained.
 - PASS second smoke cleanup query with zero ADMIN and DEMO_SMOKE grants. Original specification, visual, reviewed source and applied database files unchanged relative to 038c8ea. No production activity.
+
+### Phase 5 · FR-14/18/20 payment exceptions
+
+PASS synchronized 9165424, draft #1 open and Actions 49978544326. Initial db:up failed with Docker stopped. PASS docker desktop start, npm run db:up, npm run generate, npm run db:migrate (ten migrations) and npm audit (zero advisories). PASS npm run integration 20/20 including financial snapshot comparison and mixed permissions.
+- PASS npm run lint, npm run typecheck, npm run build -w @shree/web and npm run e2e in Chrome. 2/2 journeys including desktop payment filter, 360px detail, hidden order link and 19 selected axe checks. Inspected mobile screenshot. The large mobile staff menu still needs refinement.

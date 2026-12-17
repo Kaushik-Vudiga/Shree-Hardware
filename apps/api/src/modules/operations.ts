@@ -320,6 +320,9 @@ class OperationsController {
     return slice(
       rows.map(({ templateKey, ...row }) => ({
         ...row,
+        ...(templateKey === 'staff.payment' && !actor.permissions.includes('orders.read')
+          ? { subject: 'Payment review' }
+          : {}),
         href: staffEvents[templateKey as keyof typeof staffEvents].path,
       })),
     );

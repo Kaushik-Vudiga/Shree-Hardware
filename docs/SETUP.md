@@ -86,3 +86,7 @@ The Razorpay sandbox gate additionally requires a development process. Leave all
 Use Search workspace on staff pages for published products, orders, returns, full customer IDs and audit actions where permitted. Never enter sensitive contact information in a search URL. /support and /policies intentionally have no contact channel or active commercial policy.
 
 Do not launch the browser API using --env-file=.local/db.env. Use npm run e2e. Playwright passes only the test connection to that API. The separate fixture runner needs the local operator file.
+
+### Phase 5 · FR-14/18/20 payment exceptions
+
+Use /admin/payments/review with payments.read. Filter source, exception and inclusive IST dates. Open evidence to generate an audit record. No provider credentials needed.

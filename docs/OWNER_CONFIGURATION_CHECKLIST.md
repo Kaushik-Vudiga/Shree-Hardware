@@ -39,3 +39,7 @@ All entries are OPEN. The trading gate covers the affected activity. Core gates 
 | Monitoring, retention, incident contacts and alert thresholds for errors, jobs, stock and payment discrepancies            | Detect failures and reconcile                   | Readiness, audit, workers          | Core                                  | Local logs only                      |
 
 Require written approval and a separate activation change with fresh tests for each provider. No entry here authorizes commercial use or production deployment.
+
+### Phase 5 · FR-14/18/20 payment exceptions
+
+Assign the payments.read reviewer separately from orders.read. Supply authenticated provider lookup, escalation owner and authorized handling before enabling any resolution.

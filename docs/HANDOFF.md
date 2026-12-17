@@ -1,4 +1,4 @@
-# Antigravity continuation · Phase 4
+# Antigravity continuation · Phase 5
 
 Use feat/initial-fullstack-build in the existing private checkout. Draft [PR #1](https://github.com/Kaushik-Vudiga/Shree-Hardware/pull/1) targets main. No merge, deployment, real accounts, files, provider contact or commercial use. The original intake was 038c8ea. Latest verified application commit **10a0e483fefd229740bfeab59f28b753112f86f6** passed [Actions 49978104835](https://github.com/Kaushik-Vudiga/Shree-Hardware/actions/runs/49978104835). This includes browser credential isolation and the demo confirmation regression. The handoff update is documentation only. Resolve the latest documentation commit with git rev-parse HEAD and verify the workflow for that SHA before proceeding.
 
@@ -38,6 +38,8 @@ TEST_REPORT.md records exact outcomes. Local regression covers identity, carts, 
 
 ## Next implementation task
 
-FR-14/18/20. Implement a read-only staff payment exception queue at /admin/payments/review backed by GET /api/v1/admin/payments/review. Require payments.read on the server. Include REQUIRES_REVIEW attempts and unresolved failed capture events, including unmatched provider orders. Distinguish late, mismatch and unmatched using existing evidence. Do not infer success or write historical records. Return only minimal reference, time, amount, reservation and status fields. Gate order links separately with orders.read. Never expose raw payloads, signatures, customer contacts or keys. Add bounded paging and status filters, an audited detail view and a permission-aware link from the staff payment alert. Verify denied grants, cross-role fields, duplicates, expiry, no financial mutations and mobile browser states. Avoid any resend or resolution control pending owner approval and authenticated provider read-back.
+Continue the last Phase 5 checkpoint below. Keep financial controls read-only until approved provider read-back and operational rules exist.
 
-Then complete configuration drafts and audited approval/version controls without activation, separated wholesale queues, remaining account/profile and support content, worker diagnostics and populated recovery. Apply the UI plan to existing screens. Retain closed commercial gates and update all progress documents at each checkpoint. Review staged files and sizes, commit and push the working branch, update the existing draft and verify Actions.
+### Phase 5 · FR-14/18/20 payment exceptions
+
+Next add immutable, validated commercial drafts with independent review, no active state and no reads from checkout or invoice code. Retain payment queue regressions.

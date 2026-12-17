@@ -68,3 +68,7 @@ Do not extrapolate to full role predicates, substring search or production volum
 ## Frontend and evidence limits
 
 See UI_REFINEMENT_PLAN and TEST_REPORT. Actual mobile home, desktop reports and customer review screens preserve charcoal, gold and restrained panels. Dense data and media differ from boards. Automated browser, keyboard and axe checks sample states. Manual assistive technology, zoom, Safari/Firefox, full gesture, concurrency soak, installed backup recovery and provider tests remain open. No WCAG or production readiness claim.
+
+### Phase 5 · FR-14/18/20 payment exceptions
+
+Added audited visibility for unresolved payment cases. Match by provider and provider order ID. Mask references even with order access. Signed late, conflicting and unmatched cases were exercised. No evidence is treated as payment success.

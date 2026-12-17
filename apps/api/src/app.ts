@@ -17,6 +17,7 @@ import { WholesaleModule } from './modules/wholesale.js';
 import { CheckoutModule } from './modules/checkout.js';
 import { DirectoryModule } from './modules/directory.js';
 import { PriceAdminModule } from './modules/price-admin.js';
+import { PaymentReviewModule } from './modules/payment-review.js';
 import { PaymentsModule } from './modules/payments.js';
 import { QuotesModule } from './modules/quotes.js';
 import { OperationsModule } from './modules/operations.js';
@@ -61,6 +62,7 @@ class HealthController {
     PriceAdminModule,
     DirectoryModule,
     PaymentsModule,
+    PaymentReviewModule,
     InventoryModule,
     CatalogueModule,
     DatabaseModule,

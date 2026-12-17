@@ -47,9 +47,18 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     )
   )
     throw Error('Test database required');
+  const evidenceId = randomUUID();
   const c = new pg.Client({ connectionString });
   await c.connect();
   try {
+    await c.query(
+      "insert into webhook_events(id,provider,provider_event_id,event_type,processing_status,payload) values($1,'RAZORPAY',$2,'payment.captured','FAILED',$3)",
+      [
+        evidenceId,
+        randomUUID(),
+        { payment: { order_id: randomUUID(), id: randomUUID(), amount: 2900, currency: 'INR' } },
+      ],
+    );
     await c.query(
       "insert into user_roles select u.id,r.id,now() from users u, roles r where u.email=$1 and r.name='ADMIN'",
       [account.email],
@@ -68,6 +77,22 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.getByRole('link', { name: 'Admin workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('dashboard.png') });
+  await page.getByRole('link', { name: 'Payment review', exact: true }).click();
+  await page.getByLabel('Exception', { exact: false }).first().selectOption('UNMATCHED');
+  await page.getByRole('button', { name: 'Filter exceptions' }).click();
+  await page.waitForURL(/status=UNMATCHED/);
+  await auditPage(page, 'Payment exceptions');
+  await page.getByRole('link', { name: 'Review evidence ' + evidenceId }).click();
+  await expect(page.getByRole('heading', { name: 'Payment evidence' })).toBeVisible();
+  await expect(page.getByText('INR 29.00')).toBeVisible();
+  await expect(page.getByRole('link', { name: /View order/ })).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+  await auditPage(page, 'Mobile evidence');
+  await page.screenshot({ path: info.outputPath('payment-evidence.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('link', { name: 'Reports', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Daily paid gross' })).toBeVisible();
   await auditPage(page, 'Reports');

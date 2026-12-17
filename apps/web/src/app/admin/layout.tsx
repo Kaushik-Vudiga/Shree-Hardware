@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
+  ShieldAlert,
   Undo2,
   Users,
   Bell,
@@ -29,6 +30,7 @@ const links = [
   ['Promotions', '/admin/promotions', 'pricing.read', Ticket],
   ['Reports', '/admin/reports', 'reports.read', ChartColumn],
   ['Returns', '/admin/returns', 'orders.read', Undo2],
+  ['Payment review', '/admin/payments/review', 'payments.read', ShieldAlert],
   ['Refunds', '/admin/refunds', 'payments.read', Receipt],
   ['Audit', '/admin/audit', 'audit.read', History],
 ] as const;

@@ -1027,6 +1027,143 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         (await db.paymentAttempt.findUniqueOrThrow({ where: { idempotencyKey: late } })).status,
         'REQUIRES_REVIEW',
       );
+      await t.test(
+        'payment review shows bounded evidence, audited independently of orders, without financial writes',
+        async () => {
+          const url = 'admin/payments/review';
+          const reviewer = client(base);
+          await reviewer.register();
+          const who = (await reviewer.call('me')).data.id,
+            role = randomUUID();
+          await operator.query(
+            "insert into roles(id,name,description) values($1,$2,'Synthetic only')",
+            [role, 'PAY_' + role],
+          );
+          await operator.query(
+            "insert into role_permissions select $1,id from permissions where key='payments.read'",
+            [role],
+          );
+          await operator.query('insert into user_roles select $1,$2,now()', [who, role]);
+          const attempt = await db.paymentAttempt.findUniqueOrThrow({
+            where: { idempotencyKey: late },
+          });
+          const webhook = await db.webhookEvent.findFirstOrThrow({
+            where: { providerEventId: lateKey },
+          });
+          const detail = url + '/EVENT/' + webhook.id;
+          assert.equal((await client(base).call(url)).status, 401);
+          assert.equal((await u.call(url)).status, 403);
+          assert.equal((await u.call(detail)).status, 403);
+          const before = async () =>
+            JSON.stringify(
+              await Promise.all([
+                db.paymentAttempt.findUnique({ where: { id: attempt.id } }),
+                db.webhookEvent.findUnique({ where: { id: webhook.id } }),
+                db.order.findUnique({ where: { id: late } }),
+                db.stockReservation.findMany({ where: { orderId: late } }),
+                db.paymentTransaction.count(),
+              ]),
+            );
+          const original = await before();
+          const result = await reviewer.call(detail);
+          assert.equal(result.status, 200);
+          assert.equal(result.data.classification, 'LATE');
+          assert.equal(result.data.reservationStatus, 'EXPIRED');
+          assert.deepEqual(
+            Object.keys(result.data).sort(),
+            [
+              'id',
+              'source',
+              'observedAt',
+              'attemptId',
+              'attemptStatus',
+              'reservationStatus',
+              'expected',
+              'reported',
+              'currency',
+              'reportedCurrency',
+              'classification',
+              'providerOrder',
+              'providerPayment',
+            ].sort(),
+          );
+          assert(!JSON.stringify(result.data).includes(attempt.providerOrderId!));
+          assert.equal((await admin.call(detail)).data.orderNumber, lateOrder.orderNumber);
+          assert.equal(
+            await db.auditLog.count({
+              where: { action: 'payment.review', entityId: webhook.id, actorUserId: who },
+            }),
+            1,
+          );
+          const list = await reviewer.call(url + '?status=LATE');
+          assert.equal(
+            list.data.items.filter((r: { id: string }) => r.id === webhook.id).length,
+            1,
+          );
+          assert(!JSON.stringify(list.data).includes('orderNumber'));
+          assert.equal((await admin.call(url + '?page=0')).status, 400);
+          assert.equal((await admin.call(url + '?from=2025-01-01&to=2024-12-31')).status, 400);
+          assert.deepEqual((await admin.call(url + '?to=1900-01-01')).data.items, []);
+          assert.equal((await admin.call(detail, {})).status, 404);
+          assert.equal(await before(), original);
+          const unmatched = async (paymentId: string) => {
+            const raw = Buffer.from(
+              JSON.stringify({
+                event: 'payment.captured',
+                payload: {
+                  payment: {
+                    entity: {
+                      id: paymentId,
+                      order_id: randomUUID(),
+                      currency: 'INR',
+                      amount: 123,
+                      status: 'captured',
+                      captured: true,
+                    },
+                  },
+                },
+              }),
+            );
+            const sig = createHmac('sha256', secret).update(raw).digest('hex');
+            const name = randomUUID();
+            assert.equal((await payments.receive(raw, sig, name, secret)).status, 'FAILED');
+            return (await db.webhookEvent.findFirstOrThrow({ where: { providerEventId: name } }))
+              .id;
+          };
+          const missing = await unmatched(randomUUID()),
+            mismatch = await unmatched(attempt.providerPaymentId!);
+          assert.equal(
+            (await reviewer.call(url + '/EVENT/' + missing)).data.classification,
+            'UNMATCHED',
+          );
+          assert.equal(
+            (await reviewer.call(url + '/EVENT/' + mismatch)).data.classification,
+            'MISMATCH',
+          );
+          await db.webhookEvent.createMany({
+            data: Array.from({ length: 21 }, () => ({
+              provider: 'RAZORPAY' as const,
+              providerEventId: randomUUID(),
+              eventType: 'payment.captured',
+              processingStatus: 'FAILED' as const,
+              payload: {
+                payment: { id: randomUUID(), order_id: randomUUID(), amount: 100, currency: 'INR' },
+              },
+            })),
+          });
+          const first = (await reviewer.call(url + '?status=UNMATCHED')).data;
+          const second = (await reviewer.call(url + '?status=UNMATCHED&page=2')).data;
+          assert.equal(first.items.length, 20);
+          assert(first.more && second.items.length);
+          assert(!first.items.some((r: { id: string }) => r.id === second.items[0].id));
+          assert.equal(
+            (await admin.call('admin/notifications')).data.items.find(
+              (n: { subject: string }) => n.subject === lateOrder.orderNumber,
+            ).href,
+            '/admin/payments/review',
+          );
+        },
+      );
       const expired = await again();
       assert((await payments.sweep()) >= 1);
       assert.equal(await payments.expire(expired), false);
