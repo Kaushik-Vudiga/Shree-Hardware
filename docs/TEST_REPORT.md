@@ -146,3 +146,7 @@ PASS · npm run db:migrate, isolated demo:setup, integration 24/24, lint, typech
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 PASS · npm run integration 26/26, lint, typecheck and build -w @shree/web. Chrome launch timed out during a 2h clock jump. Docker healthy on recheck. Retry exposed HTTP 429 on the shared identity endpoint. Applied React request-scoped memoization and disabled speculative admin sidebar requests with unchanged API limits. Rebuild + npm run e2e PASS 2/2 including password rotation, new login, both defaults and profile axe. Actions 50053514264 PASS a01556c.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+PASS · npm run integration 27/27, lint, typecheck and build -w @shree/web. Chrome initially found the same name on the global and per-SKU links. Renamed the global control All stock movements. Rebuild and npm run e2e PASS 2/2 including movement filtering, refund lookup and selected axe checks. Actions 50080772112 PASS 7742508.

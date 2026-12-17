@@ -88,3 +88,7 @@ Runtime gains INSERT and DELETE on product_images for atomic replacement. Applic
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 Password changes cannot target another user ID. Current session and reset invalidation are atomic and logged. Sessions API omits IDs, tokens, hashes, IP and user agent. Check rate limiting across multiple processes before launch.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+Closed a disclosure of order numbers and associated return references on GET admin/refunds for payments-only staff. Regression exercises a synthetic payments-only role. The activity endpoint omits staff IDs.

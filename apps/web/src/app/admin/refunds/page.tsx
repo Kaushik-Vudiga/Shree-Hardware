@@ -12,8 +12,8 @@ export default async function Review({
   if (!user?.permissions.includes('payments.read')) return <h1>Payment access required</h1>;
   const input = refundFilter.safeParse(await searchParams);
   if (!input.success) return <Link href="/admin/refunds">Clear invalid filters</Link>;
-  const { page, status } = input.data;
-  const path = (n: number) => '?' + new URLSearchParams({ page: String(n), status });
+  const { page, status, from, to } = input.data;
+  const path = (n: number) => '?' + new URLSearchParams({ from, to, page: String(n), status });
   const { rows, more, lookupEnabled } = await get<{
     lookupEnabled: boolean;
     rows: RefundReview[];
@@ -27,6 +27,14 @@ export default async function Review({
         before any further action. This screen cannot send payments.
       </p>
       <form className="filters">
+        <label>
+          Updated from (IST)
+          <input name="from" type="date" defaultValue={from} />
+        </label>
+        <label>
+          Updated through (IST)
+          <input name="to" type="date" defaultValue={to} />
+        </label>
         <label>
           Refund status
           <select name="status" defaultValue={status}>
@@ -45,8 +53,10 @@ export default async function Review({
             <strong>{row.status}</strong>
           </div>
           <div>
-            {row.paymentAttempt.order.orderNumber}
-            <p>{row.returnRequest?.requestNumber ?? 'No associated return'}</p>
+            {row.paymentAttempt?.order.orderNumber}
+            {row.paymentAttempt && (
+              <p>{row.returnRequest?.requestNumber ?? 'No associated return'}</p>
+            )}
           </div>
           <small>
             Refund {row.id} · Updated{' '}

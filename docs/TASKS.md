@@ -32,3 +32,7 @@ SKU, gallery, archive and retail history checks added. Next focus on profile sec
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 Local self-service password and address controls PASS. Next add movement history filters and improve return/refund queues.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+Queue filters and privacy checks PASS. Next extend promotion search and history without changing commercial eligibility.

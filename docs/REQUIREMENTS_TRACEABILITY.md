@@ -48,3 +48,7 @@ apps/api/src/modules/{catalogue,product-media,price-admin}.ts and apps/web/src/{
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 apps/api/src/modules/{identity,customers}.ts and apps/web/src/app/account/{profile,addresses}. Authenticated GET /api/v1/auth/sessions returns only dates and other active count. POST /auth/password and /auth/sessions/revoke-others require the current password. POST /addresses/:id/default checks type and owner. Existing users, user_sessions, password_resets, customer_addresses and audit logs.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+apps/api/src/modules/{inventory,returns}.ts, packages/contracts, apps/web/src/app/admin/{inventory/movements,returns,refunds}. GET /api/v1/admin/inventory/movements (inventory.read) uses InventoryTransaction, variants and units. GET /admin/returns (orders.read) uses requestedAt and ReturnStatusHistory. GET /admin/refunds (payments.read) uses updatedAt. PARTIAL.

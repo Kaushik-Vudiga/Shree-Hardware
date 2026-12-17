@@ -11,7 +11,16 @@ import {
   Req,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { qty, adjust, id, type Stock, type StockAlerts } from '@shree/contracts';
+import { slice } from './order-history.js';
+import {
+  movementFilter,
+  istBounds,
+  qty,
+  adjust,
+  id,
+  type Stock,
+  type StockAlerts,
+} from '@shree/contracts';
 import { audit, member, type Context } from '../common.js';
 import { Database, type Tx } from '../database.js';
 import { D } from './pricing.js';
@@ -106,6 +115,52 @@ export class Inventory {
       return { updated: true };
     });
   }
+  async movements(raw: unknown) {
+    const { page, q, type, from, to } = movementFilter.parse(raw);
+    const term = { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const };
+    const ref = id.safeParse(q);
+    return slice(
+      await this.db.inventoryTransaction.findMany({
+        where: {
+          location: online,
+          transactionType: type === 'ALL' ? undefined : type,
+          createdAt: istBounds(from, to),
+          ...(q
+            ? {
+                OR: [
+                  { reason: term },
+                  { variant: { sku: term } },
+                  { variant: { product: { name: term } } },
+                  ...(ref.success ? [{ referenceId: ref.data }] : []),
+                ],
+              }
+            : {}),
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: 20 * (page - 1),
+        take: 21,
+        select: {
+          id: true,
+          transactionType: true,
+          createdAt: true,
+          onHandDelta: true,
+          onHandAfter: true,
+          reservedDelta: true,
+          reservedAfter: true,
+          referenceType: true,
+          referenceId: true,
+          reason: true,
+          variant: {
+            select: {
+              sku: true,
+              product: { select: { name: true } },
+              baseUom: { select: { code: true } },
+            },
+          },
+        },
+      }),
+    );
+  }
   history(variantId: string) {
     return this.db.inventoryTransaction.findMany({
       where: { variantId, location: online },
@@ -199,6 +254,10 @@ class InventoryController {
       id.parse(key),
       z.strictObject({ level: qty }).parse(input).level,
     );
+  }
+  @Get('movements') movements(@Req() r: Context, @Query() raw: unknown) {
+    member(r, 'inventory.read');
+    return this.service.movements(raw);
   }
   @Get(':id') history(@Req() req: Context, @Param('id') key: string) {
     member(req, 'inventory.read');

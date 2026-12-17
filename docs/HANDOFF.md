@@ -59,3 +59,7 @@ At /admin/products search by name or SKU. Choose publication status, category an
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 Account → Profile and security. Use synthetic credentials. Verify the current password before ending other sessions. A successful password change requires signing in again. Select address preferences at /account/addresses.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+Use Inventory → All stock movements. Search by SKU, product, reason or exact reference. Filter by movement type and dates. Returns use request dates, refunds use latest update dates.

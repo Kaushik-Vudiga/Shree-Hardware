@@ -11,13 +11,21 @@ export default async function Returns({
   if (!user?.permissions.includes('orders.read')) return <h1>Order access required</h1>;
   const input = returnFilters.safeParse(await searchParams);
   if (!input.success) return <Link href="/admin/returns">Clear invalid filters</Link>;
-  const { q, page, status } = input.data;
-  const path = (n: number) => '?' + new URLSearchParams({ q, status, page: String(n) });
+  const { q, page, status, from, to } = input.data;
+  const path = (n: number) => '?' + new URLSearchParams({ from, to, q, status, page: String(n) });
   const queue = await get<ReturnQueue>('admin/returns' + path(page));
   return (
     <section className="stack">
       <h1>Return requests</h1>
       <form className="filters">
+        <label>
+          Requested from (IST)
+          <input name="from" type="date" defaultValue={from} />
+        </label>
+        <label>
+          Requested through (IST)
+          <input name="to" type="date" defaultValue={to} />
+        </label>
         <label>
           Order or return number
           <input name="q" defaultValue={q} maxLength={80} />

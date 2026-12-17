@@ -44,3 +44,7 @@ Product placeholders only. No licensed product photography, Cloudinary credentia
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 Session overview is aggregate only. No device fingerprints, external reset delivery, email verification or MFA. A default controls address ordering, never overrides an explicit checkout selection or splits billing snapshots.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+No customer contact data or private notes in the new timeline. Only latest 20 return transitions shown. No paid cancellations, automatic restocking, retries of failed refunds or provider calls.

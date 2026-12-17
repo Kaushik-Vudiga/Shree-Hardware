@@ -47,3 +47,7 @@ Boards 15, 17 and 23 reviewed. Refine catalogue filters, compact specification e
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 Boards 10 and 11 inspected. Preserve labelled password controls, clear session expiry, account navigation and independent address choices at narrow widths.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+Inventory board 26 reviewed. Check long SKUs, reference wrapping, date filters and financial permission combinations. Retain independent return and refund filters.

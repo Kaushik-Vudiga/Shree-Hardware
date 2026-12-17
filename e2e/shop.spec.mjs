@@ -225,6 +225,14 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await row.getByLabel('Reorder level in PCS').fill('10');
   await row.getByRole('button', { name: 'Update threshold' }).click();
   await expect(row.getByText('Threshold saved.')).toBeVisible();
+  await page.getByRole('link', { name: 'All stock movements', exact: true }).click();
+  await page.getByLabel('SKU, product, reason or reference').fill(code);
+  await page.getByRole('combobox', { name: 'Movement type' }).selectOption('MANUAL_ADJUSTMENT');
+  await page.getByRole('button', { name: 'Find movements' }).click();
+  await page.waitForURL(/type=MANUAL_ADJUSTMENT/);
+  await expect(page.getByText('Synthetic opening fixture', { exact: true })).toBeVisible();
+  await auditPage(page, 'Stock movement filters');
+  await page.goto('/admin/inventory');
   await page.getByRole('link', { name: 'Stock alerts', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Stock alerts' })).toBeVisible();
   await auditPage(page, 'Stock alerts');

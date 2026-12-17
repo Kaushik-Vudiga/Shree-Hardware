@@ -88,3 +88,7 @@ Use existing owner and primary constraints. Product row lock and ordered ID comp
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 Verify Argon2 credentials outside the transaction. Lock the user, recheck current session, active user and prior hash inside it. Use user-first ordering for reset issue and consumption too. Change revokes all sessions and outstanding resets, followed by fresh login. Shipping and billing choices are independent and serialized per user.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+Use inclusive IST calendar filters, ordered timestamp + ID pagination and parameterized exact UUID reference lookup. Retain legacy stock endpoints. Financial staff need orders.read to see return and order identifiers.

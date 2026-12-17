@@ -16,7 +16,15 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client.js';
-import { returnFilters, refundFilter, id, qty, money, type Member } from '@shree/contracts';
+import {
+  istBounds,
+  returnFilters,
+  refundFilter,
+  id,
+  qty,
+  money,
+  type Member,
+} from '@shree/contracts';
 import { z } from 'zod';
 import { Database } from '../database.js';
 import { audit, member, type Context } from '../common.js';
@@ -268,6 +276,7 @@ class ReturnController {
     financial = true,
     page = 1,
     limit = 100,
+    staffView = false,
   ) {
     const rows = await this.db.returnRequest.findMany({
       where,
@@ -278,6 +287,14 @@ class ReturnController {
         id: true,
         requestNumber: true,
         order: { select: { orderNumber: true } },
+        requestedAt: true,
+        history: staffView
+          ? {
+              orderBy: [{ changedAt: 'desc' }, { id: 'desc' }],
+              take: 20,
+              select: { newStatus: true, changedAt: true },
+            }
+          : false,
         status: true,
         reason: true,
         items: {
@@ -301,23 +318,28 @@ class ReturnController {
   }
   @Get('admin/returns') staff(@Req() r: Context, @Query() query: unknown) {
     const staff = member(r, 'orders.read');
-    const { q, status, page } = returnFilters.parse(query);
+    const { q, status, page, from, to } = returnFilters.parse(query);
     const match = { contains: q, mode: 'insensitive' as const };
     return this.list(
       {
         status: status === 'ALL' ? undefined : status,
+        requestedAt: istBounds(from, to),
         ...(q ? { OR: [{ requestNumber: match }, { order: { orderNumber: match } }] } : {}),
       },
       staff.permissions.includes('payments.read'),
       page,
       20,
+      true,
     );
   }
   @Get('admin/refunds') async refunds(@Req() r: Context, @Query() q: unknown) {
-    member(r, 'payments.read');
-    const { status, page } = refundFilter.parse(q);
+    const orders = member(r, 'payments.read').permissions.includes('orders.read');
+    const { status, page, from, to } = refundFilter.parse(q);
     const rows = await this.db.refund.findMany({
-      where: { status: status === 'OPEN' ? { in: ['PENDING', 'PROCESSING', 'FAILED'] } : status },
+      where: {
+        updatedAt: istBounds(from, to),
+        status: status === 'OPEN' ? { in: ['PENDING', 'PROCESSING', 'FAILED'] } : status,
+      },
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * 25,
       take: 26,
@@ -326,8 +348,8 @@ class ReturnController {
         status: true,
         amount: true,
         updatedAt: true,
-        returnRequest: { select: { requestNumber: true } },
-        paymentAttempt: { select: { order: { select: { orderNumber: true } } } },
+        returnRequest: orders ? { select: { requestNumber: true } } : false,
+        paymentAttempt: orders ? { select: { order: { select: { orderNumber: true } } } } : false,
       },
     });
     return {

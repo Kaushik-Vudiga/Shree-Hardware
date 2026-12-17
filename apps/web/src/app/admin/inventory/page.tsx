@@ -29,6 +29,9 @@ export default async function Inventory({
     <div className="stack">
       <div className="between">
         <h1>Inventory</h1>
+        <Link className="outline" href="/admin/inventory/movements">
+          All stock movements
+        </Link>
         <Link className="outline" href="/admin/inventory/alerts">
           Stock alerts
         </Link>

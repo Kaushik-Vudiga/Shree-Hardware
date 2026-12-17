@@ -304,16 +304,66 @@ export const returnStates = [
   'COMPLETED',
   'CANCELLED',
 ] as const;
-export const returnFilters = z.strictObject({
-  page: z.coerce.number().int().min(1).max(10000).default(1),
-  status: z.enum(returnStates).default('ALL'),
-  q: z
-    .string()
-    .trim()
-    .max(80)
-    .regex(/^[a-zA-Z0-9-]*$/)
-    .default(''),
-});
+const calendar = z
+  .union([z.iso.date().refine((s) => s >= '1900-01-01' && s <= '9999-12-30'), z.literal('')])
+  .default('');
+const dates = { from: calendar, to: calendar };
+const orderedDays = (q: { from: string; to: string }) => !q.from || !q.to || q.from <= q.to;
+export function istBounds(from: string, to: string) {
+  return {
+    gte: from ? new Date(from + 'T00:00:00+05:30') : undefined,
+    lt: to ? new Date(Date.parse(to + 'T00:00:00+05:30') + 86400000) : undefined,
+  };
+}
+export const movementFilter = z
+  .strictObject({
+    ...dates,
+    page: requestFilter.shape.page,
+    q: requestFilter.shape.q,
+    type: z
+      .enum([
+        'ALL',
+        'OPENING_BALANCE',
+        'PURCHASE_RECEIPT',
+        'MANUAL_ADJUSTMENT',
+        'SALE_COMMIT',
+        'RETURN_RESTOCK',
+        'TRANSFER_IN',
+        'TRANSFER_OUT',
+        'RESERVATION',
+        'RESERVATION_RELEASE',
+        'RESERVATION_COMMIT',
+      ])
+      .default('ALL'),
+  })
+  .refine(orderedDays);
+export type Movement = {
+  id: string;
+  transactionType: string;
+  createdAt: string;
+  onHandDelta: string;
+  reservedDelta: string;
+  onHandAfter: string;
+  reservedAfter: string;
+  referenceType: string | null;
+  referenceId: string | null;
+  reason: string | null;
+  variant: { sku: string; product: { name: string }; baseUom: { code: string } };
+};
+
+export const returnFilters = z
+  .strictObject({
+    ...dates,
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+    status: z.enum(returnStates).default('ALL'),
+    q: z
+      .string()
+      .trim()
+      .max(80)
+      .regex(/^[a-zA-Z0-9-]*$/)
+      .default(''),
+  })
+  .refine(orderedDays);
 export type ReturnQueue = {
   more: boolean;
   enabled: boolean;
@@ -321,6 +371,8 @@ export type ReturnQueue = {
     id: string;
     requestNumber: string;
     order: { orderNumber: string };
+    requestedAt: string;
+    history?: { newStatus: string; changedAt: string }[];
     reason: string;
     status: string;
     items: {
@@ -356,19 +408,22 @@ export type AuditEntry = {
   actorUserId: string | null;
   entityId: string | null;
 };
-export const refundFilter = z.strictObject({
-  page: z.coerce.number().int().min(1).max(10000).default(1),
-  status: z
-    .enum(['OPEN', 'PENDING', 'PROCESSING', 'FAILED', 'SUCCEEDED', 'CANCELLED'])
-    .default('OPEN'),
-});
+export const refundFilter = z
+  .strictObject({
+    ...dates,
+    page: z.coerce.number().int().min(1).max(10000).default(1),
+    status: z
+      .enum(['OPEN', 'PENDING', 'PROCESSING', 'FAILED', 'SUCCEEDED', 'CANCELLED'])
+      .default('OPEN'),
+  })
+  .refine(orderedDays);
 export type RefundReview = {
   id: string;
   status: string;
   amount: string;
   updatedAt: string;
   returnRequest: { requestNumber: string } | null;
-  paymentAttempt: { order: { orderNumber: string } };
+  paymentAttempt?: { order: { orderNumber: string } };
 };
 
 const positiveMoney = money.refine((v) => /[1-9]/.test(v), 'Enter a positive amount.');

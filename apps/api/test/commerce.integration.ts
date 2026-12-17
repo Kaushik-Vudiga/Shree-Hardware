@@ -156,6 +156,23 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   };
   const address = await u.call('addresses', details);
   assert.equal(address.status, 201);
+  await t.test('stock movement filters and authorization', async () => {
+    const path = 'admin/inventory/movements?q=' + sku;
+    assert.equal((await u.call(path)).status, 403);
+    const rows = (await admin.call(path + '&type=MANUAL_ADJUSTMENT')).data.items;
+    assert.ok(rows.length);
+    assert.equal(rows[0].variant.sku, sku);
+    assert.ok(rows[0].reason);
+    assert.ok(rows[0].referenceId);
+    assert.equal('performedByUserId' in rows[0], false);
+    assert.equal(
+      (await admin.call('admin/inventory/movements?q=' + rows[0].referenceId)).data.items[0].id,
+      rows[0].id,
+    );
+    assert.deepEqual((await admin.call(path + '&to=2001-01-01')).data.items, []);
+    assert.equal((await admin.call(path + '&page=0')).status, 400);
+  });
+
   await t.test('independent shipping and billing defaults are owner-only and atomic', async () => {
     const second = (await u.call('addresses', { ...details, recipientName: 'Second' })).data;
     const path = (key: string) => 'addresses/' + key + '/default';
@@ -839,6 +856,10 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             const ref = (await db.returnRequest.findUniqueOrThrow({ where: { id: denied } }))
               .requestNumber;
             const filter = 'admin/returns?q=' + ref;
+            assert.equal((await admin.call(filter + '&from=2031-01-01&to=2030-01-01')).status, 400);
+            assert.deepEqual((await admin.call(filter + '&to=2001-01-01')).data.rows, []);
+            assert.ok((await admin.call(filter)).data.rows[0].history.length);
+
             assert.equal((await admin.call(filter + '&status=REJECTED')).data.rows[0].id, denied);
             assert.deepEqual((await admin.call(filter + '&page=2')).data.rows, []);
             assert.deepEqual((await admin.call(filter + '&status=REQUESTED')).data.rows, []);
@@ -1135,6 +1156,12 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             [role],
           );
           await operator.query('insert into user_roles select $1,$2,now()', [who, role]);
+          const hidden = (await reviewer.call('admin/refunds?status=FAILED')).data.rows[0];
+          assert.ok(hidden);
+          assert.equal('paymentAttempt' in hidden, false);
+          assert.equal('returnRequest' in hidden, false);
+          assert.deepEqual((await reviewer.call('admin/refunds?to=2000-01-01')).data.rows, []);
+          assert.equal((await reviewer.call('admin/refunds?from=bad')).status, 400);
           const attempt = await db.paymentAttempt.findUniqueOrThrow({
             where: { idempotencyKey: late },
           });

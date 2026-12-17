@@ -59,3 +59,7 @@ Before licensed photos, specify approved assets, provider credentials, upload mo
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 Approve recovery channel, verification rules, staff MFA and session policy. Confirm state code directory and billing address model before real invoicing.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+Determine retention for operational history and approve refund resolution and inventory disposition procedures. No new live control.

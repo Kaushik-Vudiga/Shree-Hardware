@@ -106,3 +106,7 @@ Reapply npm run db:migrate for dev/test and the documented opt-in demo:setup for
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 No new environment values or database migration. Use two private browser contexts for manual session checks. Do not reuse real passwords.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+No migration. Existing users with inventory.read, orders.read and payments.read have separate scopes.

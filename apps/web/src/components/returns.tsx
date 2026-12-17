@@ -63,7 +63,16 @@ export function ReturnPanel({
               {order ? r.requestNumber : r.order.orderNumber} · {r.status.replaceAll('_', ' ')}
             </summary>
             <div className="stack">
-              <small>{r.requestNumber}</small>
+              <small>
+                {r.requestNumber} · Requested{' '}
+                {new Date(r.requestedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+              </small>
+              {r.history?.map((h, i) => (
+                <small key={i}>
+                  {h.newStatus} ·{' '}
+                  {new Date(h.changedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+                </small>
+              ))}
               {r.items.map((i, k) => (
                 <strong key={k}>
                   {i.orderItem.skuSnapshot} · {i.quantityBase} {i.orderItem.baseUnitCodeSnapshot} ·{' '}

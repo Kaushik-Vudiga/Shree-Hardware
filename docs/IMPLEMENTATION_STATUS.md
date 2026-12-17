@@ -75,3 +75,7 @@ FR-01/02/03/06/19 expanded. Searchable archive, category and sorting filters, st
 ### Phase 5 · FR-04/12/20/21/22 · Account security
 
 FR-04/12/20/21/22 PARTIAL · Dedicated profile, password change with reauthentication, active session summary, sign out other sessions, ownership-safe shipping and billing preferences and support navigation.
+
+### Phase 5 · FR-10/18/20 · Inventory and return queues
+
+FR-10/18/20 expanded · Searchable stock movement history, staff return status timeline and independent return request/refund update dates. Corrected refund field visibility.
