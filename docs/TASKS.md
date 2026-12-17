@@ -36,3 +36,7 @@ Local self-service password and address controls PASS. Next add movement history
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 Queue filters and privacy checks PASS. Next extend promotion search and history without changing commercial eligibility.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+Local search and redemption history covered. Next add reporting metrics with explicit dates and accounting limits.

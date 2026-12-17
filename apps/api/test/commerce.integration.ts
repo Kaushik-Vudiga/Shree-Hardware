@@ -376,6 +376,21 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
       assert.equal(created.status, 201);
       const row = created.data;
       const where = path + '/' + row.id;
+      const history = where + '/history';
+      assert.equal((await u.call(history)).status, 403);
+      assert.equal(
+        (await admin.call(path + '?q=' + draft.code + '&status=DRAFT')).data.rows[0].id,
+        row.id,
+      );
+      assert.deepEqual(
+        (await admin.call(path + '?q=' + draft.code + '&status=ACTIVE')).data.rows,
+        [],
+      );
+      assert.equal((await admin.call(path + '?status=bad')).status, 400);
+      const activity = (await admin.call(history)).data;
+      assert.deepEqual(activity.items, []);
+      assert.equal(activity.changes[0].action, 'coupon.create');
+
       const change = (revision: string, status = 'ACTIVE') =>
         admin.call(where + '/status', { revision, status });
       assert.equal((await change(row.updatedAt)).status, 503);
@@ -1390,6 +1405,11 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
           saved.taxableAmount.plus(saved.taxAmount).plus(saved.deliveryAmount).eq(saved.grandTotal),
         );
         assert.equal(await db.couponRedemption.count({ where: { coupon: { code: coupon } } }), 1);
+        const redemptions = (await admin.call('admin/promotions/' + promo + '/history')).data.items;
+        assert.equal(redemptions.length, 1);
+        assert.ok(redemptions[0].order.orderNumber);
+        assert.equal('userId' in redemptions[0], false);
+
         assert.equal((await winner.call('orders/' + key + '/cancel', {})).status, 201);
       });
       await admin.call(endpoint + '/' + zeroProduct.id, { archive: true }, 'PATCH');

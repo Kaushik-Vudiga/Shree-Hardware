@@ -63,3 +63,7 @@ Approve recovery channel, verification rules, staff MFA and session policy. Conf
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 Determine retention for operational history and approve refund resolution and inventory disposition procedures. No new live control.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+Approve cancellation consumption, scope allocation and tax treatment before enabling redemption in ordinary operation.

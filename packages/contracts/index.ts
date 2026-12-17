@@ -723,3 +723,15 @@ export type ProductPhoto = z.infer<typeof gallery>['images'][number] & { id: str
 export const adminCatalogue = browse.extend({
   state: z.enum(['ACTIVE', 'ARCHIVED']).default('ACTIVE'),
 });
+
+export const promotionSearch = z.strictObject({
+  ...tierPage.shape,
+  q: requestFilter.shape.q,
+  status: z
+    .enum(['ALL', 'DRAFT', 'SCHEDULED', 'ACTIVE', 'PAUSED', 'EXPIRED', 'ARCHIVED'])
+    .default('ALL'),
+});
+export type CouponHistory = PageSlice<{
+  redeemedAt: string;
+  order?: { orderNumber: string; status: string };
+}> & { code: string; changes?: { action: string; createdAt: string }[] };

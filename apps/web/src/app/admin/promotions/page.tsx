@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { get, me } from '../../../lib/server';
-import type { CouponRow } from '@shree/contracts';
+import { promotionSearch, type CouponRow } from '@shree/contracts';
 import { CouponEditor, Toggle } from '../../../components/prices';
 export default async function Promotions({
   searchParams,
@@ -10,11 +10,12 @@ export default async function Promotions({
   const user = await me();
   if (!user?.permissions.includes('pricing.read')) return <h1>Pricing access required</h1>;
   const edit = user.permissions.includes('pricing.manage');
-  const page = Number((await searchParams).page ?? 1);
-  if (!Number.isInteger(page) || page < 1 || page > 10000)
-    return <Link href="/admin/promotions">Return to promotions</Link>;
+  const parsed = promotionSearch.safeParse(await searchParams);
+  if (!parsed.success) return <Link href="/admin/promotions">Clear invalid filters</Link>;
+  const { q, status, page } = parsed.data;
+  const url = (n: number) => '?' + new URLSearchParams({ q, status, page: String(n) });
   const result = await get<{ asOf: number; rows: CouponRow[]; more: boolean; enabled: boolean }>(
-    'admin/promotions?page=' + page,
+    'admin/promotions' + url(page),
   );
   const show = (s: string) => new Date(s).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
   return (
@@ -31,12 +32,30 @@ export default async function Promotions({
         </p>
       )}
       {edit && <CouponEditor />}
+      <form className="filters">
+        <label>
+          Code or campaign
+          <input name="q" maxLength={80} defaultValue={q} />
+        </label>
+        <label>
+          Campaign status
+          <select name="status" defaultValue={status}>
+            {promotionSearch.shape.status.unwrap().options.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <button className="action">Find coupons</button>
+      </form>
       {!result.rows.length && <p>No coupons on this page.</p>}
       {result.rows.map((r) => (
         <article key={r.id} className="panel stack">
           <div className="between">
             <h2 className="gold">{r.coupon.code}</h2>
             <b>{r.status}</b>
+            <Link prefetch={false} className="outline" href={'/admin/promotions/' + r.id}>
+              Redemption history
+            </Link>
           </div>
           <p>
             {r.name} · {r.type === 'PERCENTAGE' ? r.value + '%' : '₹' + r.value} off
@@ -63,8 +82,8 @@ export default async function Promotions({
         </article>
       ))}
       <nav className="between" aria-label="Promotion pages">
-        {page > 1 && <Link href={'?page=' + (page - 1)}>Previous</Link>}
-        {result.more && page < 10000 && <Link href={'?page=' + (page + 1)}>Next</Link>}
+        {page > 1 && <Link href={url(page - 1)}>Previous</Link>}
+        {result.more && page < 10000 && <Link href={url(page + 1)}>Next</Link>}
       </nav>
     </section>
   );

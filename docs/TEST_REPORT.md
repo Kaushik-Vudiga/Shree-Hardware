@@ -150,3 +150,7 @@ PASS · npm run integration 26/26, lint, typecheck and build -w @shree/web. Chro
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 PASS · npm run integration 27/27, lint, typecheck and build -w @shree/web. Chrome initially found the same name on the global and per-SKU links. Renamed the global control All stock movements. Rebuild and npm run e2e PASS 2/2 including movement filtering, refund lookup and selected axe checks. Actions 50080772112 PASS 7742508.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+PASS · npm run integration 27/27 including draft search, permission denial and a single recorded use after a last-use race. PASS lint, typecheck, build -w @shree/web and npm run e2e 2/2 Chrome with coupon history and axe. Actions 50081538149 PASS 4f351f6.

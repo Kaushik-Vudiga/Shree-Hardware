@@ -214,6 +214,14 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(coupon.getByText('DRAFT', { exact: true })).toBeVisible();
   await expect(coupon.getByRole('button', { name: 'Activate coupon' })).toBeDisabled();
   await auditPage(page, 'Promotions');
+  await page.getByLabel('Code or campaign').fill(code);
+  await page.getByRole('combobox', { name: 'Campaign status' }).selectOption('DRAFT');
+  await page.getByRole('button', { name: 'Find coupons' }).click();
+  await page.waitForURL(/status=DRAFT/);
+  await coupon.getByRole('link', { name: 'Redemption history' }).click();
+  await expect(page.getByText('No redemptions on this page.')).toBeVisible();
+  await expect(page.getByText(/coupon.create/)).toBeVisible();
+  await auditPage(page, 'Coupon history');
   await page.getByRole('link', { name: 'Inventory', exact: true }).click();
   const row = page.locator('section.panel').filter({ hasText: code }).first();
   await row.getByText('Adjust stock').click();

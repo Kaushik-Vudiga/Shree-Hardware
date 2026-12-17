@@ -52,3 +52,7 @@ apps/api/src/modules/{identity,customers}.ts and apps/web/src/app/account/{profi
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 apps/api/src/modules/{inventory,returns}.ts, packages/contracts, apps/web/src/app/admin/{inventory/movements,returns,refunds}. GET /api/v1/admin/inventory/movements (inventory.read) uses InventoryTransaction, variants and units. GET /admin/returns (orders.read) uses requestedAt and ReturnStatusHistory. GET /admin/refunds (payments.read) uses updatedAt. PARTIAL.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+apps/api/src/modules/price-admin.ts, apps/web/src/app/admin/promotions and [id], packages/contracts. GET /api/v1/admin/promotions and /admin/promotions/:id/history require pricing.read. CouponRedemption records plus optional Order and AuditLog references. PARTIAL.

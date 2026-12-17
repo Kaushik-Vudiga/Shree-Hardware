@@ -92,3 +92,7 @@ Password changes cannot target another user ID. Current session and reset invali
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 Closed a disclosure of order numbers and associated return references on GET admin/refunds for payments-only staff. Regression exercises a synthetic payments-only role. The activity endpoint omits staff IDs.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+Bound page size to 20 redemptions with timestamp and ID ordering. Omit user IDs, contact details and raw audit snapshots.

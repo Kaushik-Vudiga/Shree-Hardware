@@ -79,3 +79,7 @@ FR-04/12/20/21/22 PARTIAL · Dedicated profile, password change with reauthentic
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 FR-10/18/20 expanded · Searchable stock movement history, staff return status timeline and independent return request/refund update dates. Corrected refund field visibility.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+FR-06/20/21 expanded · Retail coupon search by name/code and status, paginated usage and permission-limited changes.

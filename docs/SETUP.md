@@ -110,3 +110,7 @@ No new environment values or database migration. Use two private browser context
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 No migration. Existing users with inventory.read, orders.read and payments.read have separate scopes.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+No migration or provider configuration. Local coupon activation remains blocked without settlement policy.

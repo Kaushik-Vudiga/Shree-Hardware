@@ -92,3 +92,7 @@ Verify Argon2 credentials outside the transaction. Lock the user, recheck curren
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 Use inclusive IST calendar filters, ordered timestamp + ID pagination and parameterized exact UUID reference lookup. Retain legacy stock endpoints. Financial staff need orders.read to see return and order identifiers.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+Display redemptions including those on subsequently cancelled orders. Existing promotion validity, allocation, activation and limit logic unchanged. Show order references only with orders.read and changes only with audit.read.

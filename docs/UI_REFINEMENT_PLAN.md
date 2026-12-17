@@ -51,3 +51,7 @@ Boards 10 and 11 inspected. Preserve labelled password controls, clear session e
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 Inventory board 26 reviewed. Check long SKUs, reference wrapping, date filters and financial permission combinations. Retain independent return and refund filters.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+Retain distinct empty history and disabled activation states at /admin/promotions and /admin/promotions/[id].

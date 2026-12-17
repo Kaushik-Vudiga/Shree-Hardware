@@ -11,7 +11,7 @@ import {
   Req,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { couponDraft, id, retailChange } from '@shree/contracts';
+import { promotionSearch, tierPage, couponDraft, id, retailChange } from '@shree/contracts';
 import { z } from 'zod';
 import { member, audit, type Context } from '../common.js';
 import { Database, type Tx } from '../database.js';
@@ -118,11 +118,14 @@ class PriceAdmin {
   }
   @Get('promotions') async list(@Req() r: Context, @Query() query: unknown) {
     member(r, 'pricing.read');
-    const { page } = z
-      .strictObject({ page: z.coerce.number().int().min(1).max(10000).default(1) })
-      .parse(query);
+    const { page, status, q } = promotionSearch.parse(query);
+    const term = { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const };
     const rows = await this.db.promotion.findMany({
-      where: editable,
+      where: {
+        ...editable,
+        ...(status === 'ALL' ? {} : { status }),
+        ...(q ? { OR: [{ name: term }, { coupon: { is: { code: term } } }] } : {}),
+      },
       select: fields,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: 25 * (page - 1),
@@ -133,6 +136,43 @@ class PriceAdmin {
       enabled: !!this.policies.settlement?.retailCoupon,
       rows: rows.slice(0, 25),
       more: rows.length > 25,
+    };
+  }
+  @Get('promotions/:id/history')
+  async history(@Req() r: Context, @Query() query: unknown, @Param('id') raw: string) {
+    const actor = member(r, 'pricing.read'),
+      key = id.parse(raw);
+    const { page } = tierPage.parse(query);
+    const coupon = await this.db.coupon.findFirstOrThrow({
+      where: { promotionId: key, promotion: editable },
+      select: {
+        code: true,
+        redemptions: {
+          take: 21,
+          skip: 20 * (page - 1),
+          orderBy: [{ redeemedAt: 'desc' }, { id: 'desc' }],
+          select: {
+            redeemedAt: true,
+            order: actor.permissions.includes('orders.read')
+              ? { select: { orderNumber: true, status: true } }
+              : false,
+          },
+        },
+      },
+    });
+    const changes = actor.permissions.includes('audit.read')
+      ? await this.db.auditLog.findMany({
+          where: { entityId: key, entityType: 'Promotion' },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: 20,
+          select: { action: true, createdAt: true },
+        })
+      : undefined;
+    return {
+      code: coupon.code,
+      items: coupon.redemptions.slice(0, 20),
+      more: coupon.redemptions.length > 20,
+      changes,
     };
   }
   @Post('promotions') create(@Req() r: Context, @Body() body: unknown) {

@@ -48,3 +48,7 @@ Session overview is aggregate only. No device fingerprints, external reset deliv
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 No customer contact data or private notes in the new timeline. Only latest 20 return transitions shown. No paid cancellations, automatic restocking, retries of failed refunds or provider calls.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+Product and category scopes require allocation, tax and cancellation decisions. This queue remains limited to supported catalogue-wide retail coupons. Last 20 changes only.

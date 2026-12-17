@@ -63,3 +63,7 @@ Account → Profile and security. Use synthetic credentials. Verify the current 
 ### Phase 5 · FR-10/18/20 · Inventory and return queues
 
 Use Inventory → All stock movements. Search by SKU, product, reason or exact reference. Filter by movement type and dates. Returns use request dates, refunds use latest update dates.
+
+### Phase 5 · FR-06/20/21 · Promotion usage
+
+Open Retail coupons, filter by status and code and open Redemption history. No new activation workflow.
