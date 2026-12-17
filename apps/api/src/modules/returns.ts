@@ -39,6 +39,8 @@ export type ReturnPolicy = {
     lineTotal: string;
     orderedBase: string;
     returnedBase: string;
+    priorBase: string;
+    priorAmount: string;
     condition: string;
   }) => string;
 };
@@ -138,7 +140,19 @@ export class Returns {
       await lockOrder(tx, target.orderId);
       const row = await tx.returnRequest.findUniqueOrThrow({
         where: { id: key },
-        include: { refunds: true, items: { include: { orderItem: true } } },
+        include: {
+          order: {
+            select: {
+              grandTotal: true,
+              currencyCode: true,
+              customerId: true,
+              status: true,
+              paymentStatus: true,
+            },
+          },
+          refunds: true,
+          items: { include: { orderItem: true } },
+        },
       });
       if (row.status === 'REFUND_PENDING' && row.refunds.length === 1) return row.refunds[0].id;
       if (row.status !== 'INSPECTED' || row.items.length !== 1 || row.refunds.length)
@@ -156,6 +170,11 @@ export class Returns {
       const capture = captures[0];
       if (
         captures.length !== 1 ||
+        row.order.customerId !== row.customerId ||
+        !['DELIVERED', 'PARTIALLY_RETURNED'].includes(row.order.status) ||
+        !['PAID', 'PARTIALLY_REFUNDED'].includes(row.order.paymentStatus) ||
+        row.order.currencyCode !== 'INR' ||
+        !row.order.grandTotal.eq(capture.amount) ||
         capture.currencyCode !== 'INR' ||
         !capture.providerPaymentId ||
         capture.transactions.length !== 1 ||
@@ -164,18 +183,6 @@ export class Returns {
         !capture.amount.eq(capture.transactions[0].amount)
       )
         throw new ConflictException('Reconcile captured payment first.');
-      const amount = money.parse(
-        policy.refundable({
-          lineTotal: item.orderItem.lineTotal.toFixed(2),
-          orderedBase: item.orderItem.quantityBase.toFixed(),
-          returnedBase: item.quantityBase.toFixed(),
-          condition: item.condition,
-        }),
-      );
-      const total = capture.refunds.reduce(
-        (sum, r) => sum.plus(r.amount.toString()),
-        new D(amount),
-      );
       const prior = await tx.refund.aggregate({
         where: {
           returnRequest: { items: { some: { orderItemId: item.orderItemId } } },
@@ -183,6 +190,35 @@ export class Returns {
         },
         _sum: { amount: true },
       });
+      const previous = await tx.returnRequestItem.aggregate({
+        where: {
+          orderItemId: item.orderItemId,
+          returnRequest: {
+            refunds: { some: { status: { in: ['PENDING', 'PROCESSING', 'SUCCEEDED'] } } },
+          },
+        },
+        _sum: { quantityBase: true },
+      });
+      const priorBase = previous._sum.quantityBase?.toFixed() ?? '0';
+      if (
+        new D(priorBase).plus(item.quantityBase.toFixed()).gt(item.orderItem.quantityBase.toFixed())
+      )
+        throw new ConflictException('Review return quantities.');
+      const amount = money.parse(
+        policy.refundable({
+          lineTotal: item.orderItem.lineTotal.toFixed(2),
+          orderedBase: item.orderItem.quantityBase.toFixed(),
+          returnedBase: item.quantityBase.toFixed(),
+          priorBase,
+          priorAmount: prior._sum.amount?.toFixed(2) ?? '0.00',
+          condition: item.condition,
+        }),
+      );
+      const total = capture.refunds.reduce(
+        (sum, r) => sum.plus(r.amount.toString()),
+        new D(amount),
+      );
+
       if (
         new D(amount)
           .plus(prior._sum.amount?.toString() ?? 0)

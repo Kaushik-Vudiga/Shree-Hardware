@@ -101,3 +101,7 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 
 - PASS Actions 49974761324 at 00daa2b. With SHREE_DEMO=local-only, npm run demo:setup twice, npm run api, npm run demo:start and node database/demo-smoke.mjs passed. Chrome and authenticated browser requests exercised synthetic registration/login, address, wishlist, item, coupon, delivery, checkout replay, decline, capture, uncertain verification, invoice download and cross-owner denial, fulfillment, tracking, inspection, refund lookup and single ledger entry, wholesale approval, RFQ acceptance replay, staff notices, directory and reports.
 - PASS rollback-only demo-admin rehearsal, same-session denial after the lock was released with the grant row still present, loopback binding and post-stop cleanup (zero ADMIN and DEMO_SMOKE assignments). PASS production npm run demo:start refused, npm run demo:admin without opt-in refused, lint passed. Durable owner promotion deliberately NOT RUN.
+
+## Phase 4 · financial exceptions
+
+- PASS Actions 49975193636 at 063c651. PASS npm run check (5 tests including the new cumulative rounding and label assertions), npm run integration (19 including matched late capture replay, one alert, one audit and unchanged cancellation enum) and npm run e2e in Chrome (2/2). No live merchant calls.

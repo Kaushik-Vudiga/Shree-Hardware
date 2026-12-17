@@ -1,4 +1,4 @@
-import { notify } from './notifications.js';
+import { alertOperators, notify } from './notifications.js';
 import {
   Body,
   ConflictException,
@@ -55,6 +55,7 @@ function sandbox() {
   } = process.env;
   if (
     simulation ||
+    process.env.NODE_ENV !== 'development' ||
     !key?.startsWith('rzp_test_') ||
     !secret ||
     !webhook ||
@@ -72,16 +73,22 @@ export class Payments {
   async start(customerId: string, orderId: string) {
     const { key, secret } = sandbox();
     const attempt = await this.db.paymentAttempt.findFirstOrThrow({
+      include: { order: { select: { grandTotal: true } } },
       where: {
+        currencyCode: 'INR',
         orderId,
         provider: 'RAZORPAY',
         order: {
           customerId,
+          currencyCode: 'INR',
+          paymentStatus: 'PENDING',
           status: 'PENDING_PAYMENT',
           inventoryReservations: { some: { status: 'ACTIVE', expiresAt: { gt: new Date() } } },
         },
       },
     });
+    if (!attempt.order.grandTotal.eq(attempt.amount))
+      throw new ConflictException('Reconcile order amount first.');
     const amount = asPaise(attempt.amount.toString());
     if (attempt.providerOrderId && attempt.status === 'PENDING')
       return { key, amount, orderId: attempt.providerOrderId };
@@ -181,10 +188,10 @@ export class Payments {
         where: { id: eventId, provider: 'RAZORPAY' },
       });
       if (event.processedAt) return { status: event.processingStatus };
-      const finish = async (status: 'IGNORED' | 'PROCESSED' | 'FAILED') => {
+      const finish = async (status: 'IGNORED' | 'PROCESSED' | 'FAILED', retryable = false) => {
         await t.webhookEvent.update({
           where: { id: event.id },
-          data: { processingStatus: status, processedAt: status === 'FAILED' ? null : new Date() },
+          data: { processingStatus: status, processedAt: retryable ? null : new Date() },
         });
         return { status };
       };
@@ -195,7 +202,9 @@ export class Payments {
           provider_providerOrderId: { provider: 'RAZORPAY', providerOrderId: payment.order_id },
         },
       });
-      if (!match) return finish('FAILED');
+      // A provider order may arrive before its local reference. Only that case
+      // can be retried automatically. Matched exceptions require staff review.
+      if (!match) return finish('FAILED', true);
       await t.$queryRaw`SELECT id FROM orders WHERE id=${match.orderId}::uuid FOR UPDATE`;
       const attempt = await t.paymentAttempt.findUniqueOrThrow({
         where: { id: match.id },
@@ -221,6 +230,7 @@ export class Payments {
           where: { id: attempt.id, status: { not: 'CAPTURED' } },
           data: { status: 'REQUIRES_REVIEW' },
         });
+        await alertOperators(t, 'staff.payment', order.orderNumber);
         await log(t, order.id, 'payment.mismatch_or_late');
         return finish('FAILED');
       }
@@ -230,6 +240,7 @@ export class Payments {
           data: { status: 'REQUIRES_REVIEW', providerPaymentId: payment.id },
         });
         await t.order.update({ where: { id: order.id }, data: { fulfillmentStatus: 'EXCEPTION' } });
+        await alertOperators(t, 'staff.payment', order.orderNumber);
         await log(t, order.id, 'payment.late_review');
         return finish('FAILED');
       }

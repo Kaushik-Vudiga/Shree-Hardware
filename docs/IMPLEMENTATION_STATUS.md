@@ -43,3 +43,5 @@
 - 577094b directory pushed. FR-15/18/20/22. Moved staff returns to /admin/returns with number and status filters. Updated payment labels across staff and customer orders, capped interrupted dispatch, serialized transaction commands and extended database/local.mjs restore probes.
 
 - 00daa2b pushed. FR-04/20. Hardened temporary operator access in identity.ts and database/demo-smoke.mjs. Added rollback-only demo-admin rehearsal in database/local.mjs. Browser smoke includes wishlist, directory, reports and permission removal.
+
+- 063c651 pushed. FR-14/18/22. Signed matched exceptions finish once with a staff alert. Added order and capture consistency checks before refund staging and cumulative demo allocation. No provider access.

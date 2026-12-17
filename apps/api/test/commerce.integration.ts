@@ -1,3 +1,4 @@
+import { paymentLabel } from '@shree/contracts';
 import sharp from 'sharp';
 import { Dispatch } from '../src/modules/notifications.js';
 import { allocate } from '../src/modules/promotions.js';
@@ -1001,7 +1002,27 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         return id;
       };
       const late = await again();
-      assert.equal((await (await eventFor(late))(randomUUID())).status, 'FAILED');
+      const arrived = await eventFor(late),
+        lateKey = randomUUID();
+      const responses = await Promise.all([arrived(lateKey), arrived(lateKey)]);
+      assert(responses.every((r) => r.status === 'FAILED'));
+      assert.equal(
+        await db.auditLog.count({
+          where: {
+            entityId: late,
+            action: { in: ['payment.late_review', 'payment.mismatch_or_late'] },
+          },
+        }),
+        1,
+      );
+      const lateOrder = (await buyer.call('orders/' + late)).data;
+      assert.equal(paymentLabel(lateOrder), 'Verification required');
+      assert.equal(
+        await db.notification.count({
+          where: { userId: aid, templateKey: 'staff.payment', subject: lateOrder.orderNumber },
+        }),
+        1,
+      );
       assert.equal(
         (await db.paymentAttempt.findUniqueOrThrow({ where: { idempotencyKey: late } })).status,
         'REQUIRES_REVIEW',
@@ -1021,6 +1042,9 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         assert.equal((await buyer.call('orders/' + orderId + '/cancel', {})).status, 409);
         const runs = await Promise.all([buyer.call(route, {}), buyer.call(route, {})]);
         assert(runs.every((r) => r.data.status === 'CANCELLED'));
+        const closed = (await buyer.call('orders/' + key)).data;
+        assert.equal(closed.paymentStatus, 'PENDING');
+        assert.equal(paymentLabel(closed), 'Closed unpaid');
         assert.equal(
           await db.stockReservation.count({ where: { orderId: key, status: 'RELEASED' } }),
           1,

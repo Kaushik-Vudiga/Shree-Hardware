@@ -19,4 +19,4 @@ For local development use `npm run demo` once if desired, then `npm run dev`. Op
 
 ## Next task
 
-Harden financial exception handling and complete the engineering review. Demo smoke access now requires an active operator lease. Keep external reset delivery and all provider calls disabled.
+Add owner-scoped checkout confirmation, support pages and permission-aware workspace search. Demo smoke access now requires an active operator lease. Keep external reset delivery and all provider calls disabled.

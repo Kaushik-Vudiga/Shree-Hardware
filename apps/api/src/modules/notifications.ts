@@ -27,6 +27,11 @@ export const staffEvents = {
     path: '/admin/refunds',
     message: 'A refund needs manual review.',
   },
+  'staff.payment': {
+    permission: 'payments.read',
+    path: '/admin/orders',
+    message: 'Payment mismatch or late capture. Reconcile before fulfillment.',
+  },
   'demo.review': {
     permission: 'orders.read',
     path: '/admin/orders',

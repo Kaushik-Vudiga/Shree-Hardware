@@ -24,7 +24,7 @@ import { Payments } from './modules/payments.js';
 import { RefundSettlement, type RefundLookup } from './modules/refunds.js';
 import { Invoicing, lockOrder } from './modules/operations.js';
 import { alertOperators, notify } from './modules/notifications.js';
-import { D } from './modules/pricing.js';
+import { sampleAllocation } from './demo-allocation.js';
 if (
   !simulation ||
   process.env.NODE_ENV !== 'development' ||
@@ -252,8 +252,7 @@ policies.settlement = {
 };
 policies.returns = {
   eligible: () => true,
-  refundable: (line) =>
-    new D(line.lineTotal).times(line.returnedBase).div(line.orderedBase).toFixed(2, D.ROUND_DOWN),
+  refundable: sampleAllocation,
 };
 await app.listen(4100, '127.0.0.1');
 console.log('DEMO ONLY · local synthetic data · no merchant connection');

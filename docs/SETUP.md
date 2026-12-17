@@ -80,3 +80,5 @@ Open /admin/customers as staff with customers.manage. Copy the synthetic account
 Staff handle return requests under /admin/returns. Filter by order or RT number and return status. For local Edge regression after building, set `$env:SHREE_BROWSER='edge'`, run `npm run e2e` and remove that environment variable afterwards. Stop local writers before comparing restored development records.
 
 With demo running, in a second PowerShell window set `$env:SHREE_DEMO='local-only'` then run `node database/demo-smoke.mjs`. This consumes synthetic stock. It creates a restricted staff grant tied to its local operator connection and tests loss of that lease. It never claims the owner's ADMIN slot. With no administrator yet, it rehearses the bootstrap in a transaction that rolls back. To rehearse manually, append `--dry-run` after the UUID in the demo:admin command.
+
+The Razorpay sandbox gate additionally requires a development process. Leave all merchant settings absent. A late or mismatched capture needs payment review even when stock has expired.

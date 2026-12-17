@@ -62,3 +62,5 @@
 - FR-22 and DB01. An expired fifth dispatch lease needs manual review. Preserve concurrent independent transactions while queuing statements on each pg client via the Prisma driver interface. Restore checks temporarily assume the runtime role in a read-only transaction, without granting the app access to the restored database.
 
 - FR-04/20. Smoke uses an explicit permission list in DEMO_SMOKE, never ADMIN. It requires the demo entry point, a recent assignment, and the migrator's session advisory lock in this database. Access fails closed on disconnect, even without final cleanup. First-admin rehearsal uses the same transaction and rolls it back.
+
+- FR-14/18. A signed event without a matching provider order remains retryable. Persist a matched exception once as FAILED with a processing timestamp, emit a staff alert and require intervention. The isolated sample subtracts earlier held and paid amounts from cumulative rounded line value. Production allocation stays unset.
