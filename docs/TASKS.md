@@ -16,3 +16,7 @@ See IMPLEMENTATION_STATUS.md for verified slices and TEST_REPORT.md for evidence
 ### Phase 5 · FR-14/18/20 payment exceptions
 
 Follow with versioned configuration proposals and independent review. No activation. Keep exception visibility distinct from payment resolution.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+Local draft preview, history and endorsement gate PASS. Next implement wholesale queues and pricing history. Before activation require authoritative validation, cross-rule conflict checks, snapshot tests and owner authorization.

@@ -31,3 +31,7 @@ Legacy and alternate boards 25, 38–41, 47, 48 and 50–53 are secondary compos
 ### Phase 5 · FR-14/18/20 payment exceptions
 
 Boards 20 and 02 inform the staff queue and notifications. /admin/payments/review uses responsive cards, an accessible filter form and a separate audited detail route. Keep mobile evidence read-only.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+Review /admin/configuration preview, audit history and long values at narrow widths. Mobile admin tools open via More. Preserve the persistent inactive warning and separate decision form.

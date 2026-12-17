@@ -28,3 +28,7 @@ Development and test only. The original requirements, reviewed package and refer
 ### Phase 5 · FR-14/18/20 payment exceptions
 
 Review shows the newest reservation for a linked attempt. Missing or inconclusive evidence stays under REVIEW. Multiple distinct failed events on one attempt remain distinct. Provider lookup, grouping and disposition are unresolved.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+Shape checks cannot validate a real GST registration, combine tax components, check SKU references or resolve cross-code period conflicts. Never put credentials or real customer information into proposal text. Production activation remains BLOCKED.

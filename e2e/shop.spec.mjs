@@ -77,6 +77,30 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.getByRole('link', { name: 'Admin workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('dashboard.png') });
+  const proposalCode = 'CASE-' + randomUUID().slice(0, 8).toUpperCase();
+  await page.getByRole('link', { name: 'Configuration', exact: true }).click();
+  await page.getByLabel('Topic').selectOption('OPERATIONS');
+  await page.getByLabel('Proposal code').fill(proposalCode);
+  await page.getByRole('button', { name: 'Open history' }).click();
+  await page.getByText('New proposal · ' + proposalCode).click();
+  await page.getByLabel('Proposed start (IST)').fill('2030-01-01');
+  await page.getByLabel('Reservation minutes').fill('20');
+  for (const label of [
+    'Wholesale eligibility',
+    'Return eligibility',
+    'Cancellation policy',
+    'Warranty',
+    'Refund policy reference',
+    'Notification consent boundaries',
+  ])
+    await page.getByLabel(label, { exact: true }).fill('Synthetic only');
+  await page.getByRole('button', { name: 'Validate proposal' }).click();
+  await expect(page.getByText('Validated preview · inactive')).toBeVisible();
+  await auditPage(page, 'Inactive proposal preview');
+  await page.getByRole('button', { name: 'Save inactive draft' }).click();
+  await expect(page.getByText(proposalCode + ' · Version 1')).toBeVisible();
+  await expect(page.getByText(/DRAFT · Inactive/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Record independent review' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Payment review', exact: true }).click();
   await page.getByLabel('Exception', { exact: false }).first().selectOption('UNMATCHED');
   await page.getByRole('button', { name: 'Filter exceptions' }).click();
@@ -92,6 +116,8 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   ).toBeTruthy();
   await auditPage(page, 'Mobile evidence');
   await page.screenshot({ path: info.outputPath('payment-evidence.png'), fullPage: true });
+  await page.getByRole('link', { name: 'More', exact: true }).click();
+  await expect(page.locator('#tools')).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('link', { name: 'Reports', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Daily paid gross' })).toBeVisible();

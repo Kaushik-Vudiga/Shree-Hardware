@@ -460,3 +460,125 @@ export const paymentEvidence = z.strictObject({
   orderNumber: z.string().optional(),
 });
 export type PaymentEvidence = z.infer<typeof paymentEvidence>;
+export const topics = ['SELLER', 'TAX', 'DELIVERY', 'OPERATIONS', 'SUPPORT'] as const;
+export const configTopic = z.enum(topics);
+export type ConfigTopic = z.infer<typeof configTopic>;
+const proposalCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z0-9_-]{1,40}$/);
+const plain = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .refine(
+    (v) =>
+      !/(?:rzp_(?:test|live)_|-----BEGIN |postgres(?:ql)?:\/\/|(?:secret|token|password|api[_ -]?key)\s*[:=])/i.test(
+        v,
+      ),
+    'Do not include credentials',
+  );
+const clockTime = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
+const optionalMoney = z.union([money, z.literal('')]);
+const rate = z.string().regex(/^(?:0|[1-9]\d?)(?:\.\d{1,4})?$|^100(?:\.0{1,4})?$/);
+const day = z.iso.date().refine((v) => v >= '1900-01-01');
+const proposal = {
+  SELLER: z
+    .strictObject({
+      legalName: plain,
+      address: plain,
+      stateCode: z.string().regex(/^\d{2}$/),
+      gstin: z.union([z.literal(''), z.string().regex(/^\d{2}[A-Z0-9]{13}$/)]),
+      invoicePrefix: z.string().regex(/^[A-Z0-9-]{1,20}$/),
+      financialYear: plain,
+      firstNumber: z.string().regex(/^[1-9]\d{0,8}$/),
+      invoiceHeading: plain,
+    })
+    .refine((v) => !v.gstin || v.gstin.startsWith(v.stateCode), 'Check registration state'),
+  TAX: z
+    .strictObject({
+      category: plain,
+      hsn: z.string().regex(/^(?:\d{4}|\d{6}|\d{8})$/),
+      sku: plain,
+      supply: z.enum(['INTRA_STATE', 'INTER_STATE']),
+      component: z.enum(['CGST', 'SGST', 'IGST', 'CESS']),
+      rate,
+    })
+    .refine(
+      (v) =>
+        v.component === 'CESS' ||
+        (v.supply === 'INTRA_STATE' ? v.component !== 'IGST' : v.component === 'IGST'),
+      'Check tax component',
+    ),
+  DELIVERY: z
+    .strictObject({
+      zone: plain,
+      pin: z.string().regex(/^[1-9]\d{5}$/),
+      fee: money,
+      minimum: optionalMoney,
+      opens: clockTime,
+      closes: clockTime,
+      availability: z.enum(['AVAILABLE', 'UNAVAILABLE']),
+    })
+    .refine((v) => v.opens < v.closes, 'End time must follow start time'),
+  OPERATIONS: z.strictObject({
+    holdMinutes: z.string().regex(/^[1-9]\d{0,5}$/),
+    wholesaleEligibility: plain,
+    returnEligibility: plain,
+    cancellation: plain,
+    warranty: plain,
+    refundPolicy: plain,
+    notificationConsent: plain,
+  }),
+  SUPPORT: z.strictObject({
+    contact: email,
+    delivery: plain,
+    returns: plain,
+    warranty: plain,
+    privacy: plain,
+    terms: plain,
+  }),
+};
+export const proposalSchemas = proposal;
+export const draftQuery = z.strictObject({
+  topic: configTopic,
+  code: proposalCode.optional(),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+});
+export const proposalInput = z
+  .strictObject({
+    topic: configTopic,
+    code: proposalCode,
+    baseVersion: z.int().min(0).max(2147483646),
+    validFrom: day,
+    validUntil: z.union([day, z.literal('')]),
+    body: z.record(z.string(), z.string()),
+  })
+  .refine((v) => !v.validUntil || v.validUntil > v.validFrom, 'Check validity interval')
+  .transform((v, ctx) => {
+    const fields = proposal[v.topic].safeParse(v.body);
+    if (!fields.success) {
+      for (const issue of fields.error.issues)
+        ctx.addIssue({ code: 'custom', message: issue.message, path: ['body', ...issue.path] });
+      return z.NEVER;
+    }
+    return { ...v, body: fields.data };
+  });
+export const proposalReview = z.strictObject({
+  decision: z.enum(['ENDORSED', 'REJECTED']),
+  note: plain.refine((s) => s.length >= 3),
+});
+export type ProposalRow = {
+  id: string;
+  code: string;
+  topic: ConfigTopic;
+  version: number;
+  createdAt: string;
+  validFrom: string;
+  validUntil: string | null;
+  body: Record<string, string>;
+  mine: boolean;
+  review: null | { decision: string; note: string; createdAt: string };
+};

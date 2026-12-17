@@ -11,6 +11,8 @@ ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO permissions (id, key, description)
 VALUES
+  (gen_random_uuid(), 'configuration.draft', 'Draft inactive commercial proposals'),
+  (gen_random_uuid(), 'configuration.review', 'Review proposals by other staff'),
   (gen_random_uuid(), 'catalog.read', 'View catalogue records'),
   (gen_random_uuid(), 'catalog.manage', 'Create and manage catalogue records'),
   (gen_random_uuid(), 'pricing.read', 'View pricing configuration'),

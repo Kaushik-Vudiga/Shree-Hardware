@@ -59,3 +59,7 @@ Latest verified application revision `10a0e48` passed local and GitHub checks. S
 ### Phase 5 · FR-14/18/20 payment exceptions
 
 Resumed at 9165424 on feat/initial-fullstack-build. Added apps/api/src/modules/payment-review.ts, shared schemas, staff navigation and evidence pages. No schema or history changes.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+PARTIAL · Configuration proposals for seller and invoice, SKU tax component, delivery, operations and support content are isolated from live tables. Reviewed proposals remain inactive.

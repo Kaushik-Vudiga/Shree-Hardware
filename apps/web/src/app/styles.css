@@ -843,6 +843,8 @@ body:has(.workspace) > .mobile {
   .metrics .row {
     gap: 6px;
   }
+  .workspace aside:not(:target) { display:none; }
+  .workspace aside:target {scroll-margin-top:100px;}
   .workspace aside {
     gap: 6px;
   }

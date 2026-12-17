@@ -72,3 +72,7 @@ See UI_REFINEMENT_PLAN and TEST_REPORT. Actual mobile home, desktop reports and 
 ### Phase 5 · FR-14/18/20 payment exceptions
 
 Added audited visibility for unresolved payment cases. Match by provider and provider order ID. Mask references even with order access. Signed late, conflicting and unmatched cases were exercised. No evidence is treated as payment success.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+Runtime has SELECT/INSERT on both proposal tables. Composite author FK and CHECK exclude self-endorsement, including direct writes. Version and latest-review checks run under an advisory transaction lock. No route exists to mutate an active policy.

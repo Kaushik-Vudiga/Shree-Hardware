@@ -325,6 +325,8 @@ model PasswordReset {
 }
 
 model User {
+  configurationDrafts ConfigurationDraft[]
+  configurationReviews ConfigurationReview[]
   wishlistItems WishlistItem[]
   passwordReset   PasswordReset?
   id              String         @id @default(uuid()) @db.Uuid
@@ -1812,4 +1814,35 @@ model WishlistItem {
  @@id([userId,productId])
  @@index([productId])
  @@map("wishlist_items")
+}
+
+model ConfigurationDraft {
+  id String @id @default(uuid()) @db.Uuid
+  topic String @db.VarChar(24)
+  code String @db.VarChar(40)
+  version Int
+  validFrom DateTime @map("valid_from") @db.Date
+  validUntil DateTime? @map("valid_until") @db.Date
+  body Json
+  authorId String @map("author_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  author User @relation(fields:[authorId], references:[id], onDelete:Restrict)
+  review ConfigurationReview?
+  @@unique([topic,code,version])
+  @@unique([id,authorId])
+  @@index([topic,createdAt,id])
+  @@map("configuration_drafts")
+}
+model ConfigurationReview {
+  draftId String @id @map("draft_id") @db.Uuid
+  authorId String @map("author_id") @db.Uuid
+  reviewerId String @map("reviewer_id") @db.Uuid
+  decision String @db.VarChar(20)
+  note String @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  draft ConfigurationDraft @relation(fields:[draftId,authorId], references:[id,authorId], onDelete:Restrict)
+  reviewer User @relation(fields:[reviewerId], references:[id], onDelete:Restrict)
+  @@index([reviewerId])
+  @@unique([draftId,authorId])
+  @@map("configuration_reviews")
 }

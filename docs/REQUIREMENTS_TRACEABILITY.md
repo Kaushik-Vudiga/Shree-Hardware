@@ -32,3 +32,7 @@ Reports under /admin/reports cover dated order metrics and CSV, excluding settle
 ### Phase 5 · FR-14/18/20 payment exceptions
 
 GET /api/v1/admin/payments/review and /:source/:id read WebhookEvent, PaymentAttempt and StockReservation. /admin/payments/review uses payments.read. Only orders.read adds an order reference. Status remains partial until provider reconciliation.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+FR-12/13/17/18/20/21/22 · apps/api/src/modules/configuration.ts, packages/contracts, apps/web/src/app/admin/configuration. GET /api/v1/admin/configuration (20 per page) requires configuration.draft or configuration.review. POST /preview and /drafts under this prefix require the former, POST /:id/review the latter and a distinct actor. Migration 0011 adds configuration_drafts and configuration_reviews. No activation route or settlement consumer.

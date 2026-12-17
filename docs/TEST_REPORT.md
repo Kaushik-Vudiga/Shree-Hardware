@@ -130,3 +130,7 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 
 PASS synchronized 9165424, draft #1 open and Actions 49978544326. Initial db:up failed with Docker stopped. PASS docker desktop start, npm run db:up, npm run generate, npm run db:migrate (ten migrations) and npm audit (zero advisories). PASS npm run integration 20/20 including financial snapshot comparison and mixed permissions.
 - PASS npm run lint, npm run typecheck, npm run build -w @shree/web and npm run e2e in Chrome. 2/2 journeys including desktop payment filter, 360px detail, hidden order link and 19 selected axe checks. Inspected mobile screenshot. The large mobile staff menu still needs refinement.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+PASS · npm run generate (after correcting P1012 on the unapplied composite relation), db:migrate, db:replay (11 migrations, shree_replay_e88309657010), db:restore-test (shree_restore_d84b37e1c60f, 6 products, 0 orders), demo:setup, integration 21/21 including stale writes and independent review, lint, typecheck, build -w @shree/web, e2e 2/2 Chrome including validate/save and mobile More. Prior Actions 50048670813 PASS for 0650791. Financial restore NOT RUN.

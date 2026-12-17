@@ -90,3 +90,7 @@ Do not launch the browser API using --env-file=.local/db.env. Use npm run e2e. P
 ### Phase 5 · FR-14/18/20 payment exceptions
 
 Use /admin/payments/review with payments.read. Filter source, exception and inclusive IST dates. Open evidence to generate an audit record. No provider credentials needed.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+Run npm run generate then npm run db:migrate and repeat the documented demo:setup opt-in after migration 202612170011_configuration_proposals. No extra environment variables. Use test data only.

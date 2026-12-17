@@ -43,3 +43,7 @@ Require written approval and a separate activation change with fresh tests for e
 ### Phase 5 · FR-14/18/20 payment exceptions
 
 Assign the payments.read reviewer separately from orders.read. Supply authenticated provider lookup, escalation owner and authorized handling before enabling any resolution.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+Supply approved seller and invoice series, tax mappings, zones, operational rules and public support copy separately. Owner authorization, legal review, operator assignments, rollout and rollback design are required before any activation.

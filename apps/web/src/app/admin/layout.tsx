@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
+  Settings,
   ShieldAlert,
   Undo2,
   Users,
@@ -51,6 +52,12 @@ export default async function Admin({ children }: { children: React.ReactNode })
       <aside className="panel stack" id="tools">
         <small>Admin workspace</small>
         {items}
+        {u.permissions.some((p) => ['configuration.draft', 'configuration.review'].includes(p)) && (
+          <Link prefetch={false} className="row" href="/admin/configuration">
+            <Settings size={20} aria-hidden />
+            Configuration
+          </Link>
+        )}
         {u.permissions.some((p) =>
           ['orders.read', 'wholesale.read', 'quotations.manage', 'payments.read'].includes(p),
         ) && (

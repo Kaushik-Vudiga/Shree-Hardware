@@ -72,3 +72,7 @@
 ### Phase 5 · FR-14/18/20 payment exceptions
 
 One row per failed capture, including unmatched events, plus review attempts without a corresponding failed capture. IST dates cover receipt or attempt update. Return only validated projections and masked suffixes. Detail reads use payment.review audit entries. No prefetch, settlement or resend.
+
+### Phase 5 · FR-12/13/17/18/20/21/22 · Inactive configuration
+
+Use append-only versions per topic and code. Require a matching base version under transaction lock and one separate reviewer per latest revision. Date-only proposals use IST calendar days and an exclusive end. Keep historical invoices and commercial policy interfaces independent.
