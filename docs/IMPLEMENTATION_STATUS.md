@@ -41,3 +41,5 @@
 - FR-20/21. Added apps/api/src/modules/directory.ts, shared contracts and /admin/customers list and detail. Only customer profiles without staff privileges qualify. Orders and wholesale status require separate grants. Integration and browser checks in commerce.integration.ts and shop.spec.mjs.
 
 - 577094b directory pushed. FR-15/18/20/22. Moved staff returns to /admin/returns with number and status filters. Updated payment labels across staff and customer orders, capped interrupted dispatch, serialized transaction commands and extended database/local.mjs restore probes.
+
+- 00daa2b pushed. FR-04/20. Hardened temporary operator access in identity.ts and database/demo-smoke.mjs. Added rollback-only demo-admin rehearsal in database/local.mjs. Browser smoke includes wishlist, directory, reports and permission removal.

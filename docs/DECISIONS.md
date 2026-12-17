@@ -60,3 +60,5 @@
 
 - FR-15/18. Keep historical order and attempt states intact. Derive a consistent payment label, giving review priority. Staff returns page queries 20 rows plus one, independent of order filters. Refund fields still require payments.read.
 - FR-22 and DB01. An expired fifth dispatch lease needs manual review. Preserve concurrent independent transactions while queuing statements on each pg client via the Prisma driver interface. Restore checks temporarily assume the runtime role in a read-only transaction, without granting the app access to the restored database.
+
+- FR-04/20. Smoke uses an explicit permission list in DEMO_SMOKE, never ADMIN. It requires the demo entry point, a recent assignment, and the migrator's session advisory lock in this database. Access fails closed on disconnect, even without final cleanup. First-admin rehearsal uses the same transaction and rolls it back.

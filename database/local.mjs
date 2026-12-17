@@ -230,7 +230,9 @@ if (action === 'migrate' || action === 'replay' || action === 'demo-setup') {
   console.log('Local development fixtures ready');
 } else if (action === 'first-admin' || action === 'demo-admin') {
   const id = process.argv[3];
-  assert.match(id, /^[0-9a-f-]{36}$/);
+  assert.match(id, /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/);
+  const rehearsal = isolated && process.argv[4] === '--dry-run';
+  assert(process.argv.length === (rehearsal ? 5 : 4), 'Unexpected arguments');
   await owner(isolated ? demo : dev, async (c) => {
     await c.query('begin');
     await c.query('lock table user_roles in exclusive mode');
@@ -244,7 +246,8 @@ if (action === 'migrate' || action === 'replay' || action === 'demo-setup') {
       "insert into audit_logs(id,action,entity_type,entity_id) values(gen_random_uuid(),'operator.first_admin','User',$1)",
       [id],
     );
-    await c.query('commit');
+    await c.query(rehearsal ? 'rollback' : 'commit');
+    if (rehearsal) console.log('Demo administrator rehearsal rolled back');
   });
 } else if (action === 'restore-test') {
   const dest = 'shree_restore_' + random().slice(0, 12);

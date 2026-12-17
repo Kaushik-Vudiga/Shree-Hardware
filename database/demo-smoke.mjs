@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -66,12 +67,56 @@ try {
   const account = (email) => ({ email, password, firstName: 'Demo', consent: true });
   await read(staff, 'auth/register', account(adminEmail));
   const staffId = (await read(staff, 'me')).id;
+  if (
+    !(
+      await client.query(
+        "select from user_roles u join roles r on r.id=u.role_id where r.name='ADMIN'",
+      )
+    ).rowCount
+  ) {
+    execFileSync(process.execPath, ['database/local.mjs', 'demo-admin', staffId, '--dry-run'], {
+      windowsHide: true,
+      stdio: 'inherit',
+    });
+    assert.equal((await read(staff, 'me')).permissions.length, 0);
+  }
+  const permissions = [
+    'orders.read',
+    'orders.manage',
+    'payments.read',
+    'payments.refund',
+    'delivery.manage',
+    'quotations.manage',
+    'wholesale.read',
+    'wholesale.approve',
+    'reports.read',
+    'customers.manage',
+  ];
+  // No ADMIN grant. The API checks ownership of this lease on every request.
+  await client.query('select pg_advisory_lock(739142,hashtext($1))', [staffId]);
+  await client.query('begin');
+  await client.query(
+    "insert into roles(id,name,description) values(gen_random_uuid(),'DEMO_SMOKE','Local demo runner lease only') on conflict(name) do nothing",
+  );
+  await client.query(
+    "insert into role_permissions select r.id,p.id from roles r,permissions p where r.name='DEMO_SMOKE' and p.key=any($1) on conflict do nothing",
+    [permissions],
+  );
+  const keys = await client.query(
+    "select p.key from role_permissions rp join permissions p on p.id=rp.permission_id join roles r on r.id=rp.role_id where r.name='DEMO_SMOKE'",
+  );
+  assert.deepEqual(keys.rows.map((r) => r.key).sort(), permissions.sort());
   grant = (
     await client.query(
-      "insert into user_roles select $1,id,now() from roles where name='ADMIN' returning user_id,role_id",
+      "insert into user_roles select $1,id,now() from roles where name='DEMO_SMOKE' returning user_id,role_id",
       [staffId],
     )
   ).rows[0];
+  await client.query(
+    "insert into audit_logs(id,action,entity_type,entity_id) values(gen_random_uuid(),'demo.smoke_lease','User',$1)",
+    [staffId],
+  );
+  await client.query('commit');
   await read(staff, 'auth/logout', {});
   await read(staff, 'auth/login', { email: adminEmail, password });
   const email = randomUUID() + '@example.invalid';
@@ -86,7 +131,13 @@ try {
     stateCode: 'XX',
     pincode: '500074',
   });
-  const unitId = (await read(shopper, 'products/demo-pipe-elbow')).variants[0].units[0].id;
+  const product = await read(shopper, 'products/demo-pipe-elbow');
+  const unitId = product.variants[0].units[0].id;
+  await read(shopper, 'wishlist/' + product.id, {});
+  assert.equal((await read(shopper, 'wishlist')).count, 1);
+  const accountId = (await read(shopper, 'me')).id;
+  assert.equal((await read(staff, 'admin/customers/' + accountId)).id, accountId);
+  assert.equal((await read(shopper, 'addresses')).length, 1);
   const button = (p, name) => p.getByRole('button', { name, exact: true });
   async function create() {
     await read(shopper, 'cart/items', { unitId, quantity: '1' });
@@ -210,6 +261,18 @@ try {
   const converted = await accept();
   assert.equal(await accept(), converted);
   await read(shopper, 'orders/' + converted + '/cancel', {});
+  assert((await read(staff, 'admin/reports')).orders > 0);
+  assert(
+    (await read(staff, 'admin/customers/' + accountId)).orders.some(
+      (o) => o.orderNumber === orderNumber,
+    ),
+  );
+  // Simulate the runner losing its connection before cleanup. The user_roles
+  // row still exists here, but this same authenticated session must lose access.
+  await client.query('select pg_advisory_unlock(739142,hashtext($1))', [staffId]);
+  assert.equal((await read(staff, 'me')).permissions.length, 0);
+  assert.equal((await staff.request.get(api + 'admin/reports')).status(), 403);
+  console.log('PASS directory, wishlist, reports and interrupted lease denial');
   await read(shopper, 'auth/register', account(randomUUID() + '@example.invalid'));
   assert.equal(
     await shopper.evaluate(
@@ -222,15 +285,18 @@ try {
     'PASS wholesale approval, tiers, RFQ conversion replay and cross-owner invoice denial',
   );
 } finally {
-  if (grant) {
-    await client.query('delete from user_roles where user_id=$1 and role_id=$2', [
-      grant.user_id,
-      grant.role_id,
-    ]);
-    await client.query('update user_sessions set revoked_at=now() where user_id=$1', [
-      grant.user_id,
-    ]);
+  try {
+    if (grant) {
+      await client.query('delete from user_roles where user_id=$1 and role_id=$2', [
+        grant.user_id,
+        grant.role_id,
+      ]);
+      await client.query('update user_sessions set revoked_at=now() where user_id=$1', [
+        grant.user_id,
+      ]);
+    }
+  } finally {
+    await client.end();
+    await c.close();
   }
-  await client.end();
-  await c.close();
 }

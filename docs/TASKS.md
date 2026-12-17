@@ -8,3 +8,5 @@ See IMPLEMENTATION_STATUS.md for verified slices and TEST_REPORT.md for evidence
 4. **FR-01–06/08/10/11/19** Complete authorized product media, advanced catalogue filtering within approved scope, scheduled price administration and approved eligibility scopes, account verification and secure reset delivery. Confirm coupon retention on cancelled orders, tier rules, tax treatment and limits. Keep advanced campaigns excluded.
 5. **FR-20/21 and §4.3** Add pagination across remaining queues, role-aware global search, delivery and access administration, customer support and policy screens, then additional approved reporting. Improve admin shell and reference fidelity on tablet and mobile.
 6. **§§4.7,11,12** Complete accessibility, performance and security review, CI evidence, monitoring, backup retention, restore and deployment rollback rehearsals. No production deployment or merge in this assignment.
+
+- Demo verification gate passed. Keep smoke accounts synthetic. Before any authorization changes rerun lease-loss and first-admin rollback checks.

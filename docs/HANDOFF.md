@@ -19,4 +19,4 @@ For local development use `npm run demo` once if desired, then `npm run dev`. Op
 
 ## Next task
 
-Verify interruption safety of temporary demo permissions, harden financial paths and complete the engineering review. Keep external reset delivery and all provider calls disabled.
+Harden financial exception handling and complete the engineering review. Demo smoke access now requires an active operator lease. Keep external reset delivery and all provider calls disabled.

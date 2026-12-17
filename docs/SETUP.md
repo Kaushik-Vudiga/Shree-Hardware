@@ -78,3 +78,5 @@ Remove-Item Env:SHREE_DEMO
 Open /admin/customers as staff with customers.manage. Copy the synthetic account ID from the customer's account page. Search with the full ID and account status. Review a record, then check customer.view in /admin/audit with audit.read. Order history and wholesale status require orders.read and wholesale.read respectively.
 
 Staff handle return requests under /admin/returns. Filter by order or RT number and return status. For local Edge regression after building, set `$env:SHREE_BROWSER='edge'`, run `npm run e2e` and remove that environment variable afterwards. Stop local writers before comparing restored development records.
+
+With demo running, in a second PowerShell window set `$env:SHREE_DEMO='local-only'` then run `node database/demo-smoke.mjs`. This consumes synthetic stock. It creates a restricted staff grant tied to its local operator connection and tests loss of that lease. It never claims the owner's ADMIN slot. With no administrator yet, it rehearses the bootstrap in a transaction that rolls back. To rehearse manually, append `--dry-run` after the UUID in the demo:admin command.

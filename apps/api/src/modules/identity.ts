@@ -69,8 +69,10 @@ export class Access implements CanActivate {
               customerProfile: { select: { firstName: true } },
               userRoles: {
                 select: {
+                  assignedAt: true,
                   role: {
                     select: {
+                      name: true,
                       rolePermissions: { select: { permission: { select: { key: true } } } },
                     },
                   },
@@ -82,14 +84,24 @@ export class Access implements CanActivate {
       });
       if (session) {
         const u = session.user;
+        // The smoke runner owns a session advisory lock. Losing that connection
+        // removes access even when its finally block never ran.
+        const roles = u.userRoles.filter((r) => r.role.name !== 'DEMO_SMOKE');
+        const testGrant = u.userRoles.find((r) => r.role.name === 'DEMO_SMOKE');
+        if (simulation && testGrant && +now - Number(testGrant.assignedAt) < 600000) {
+          const leases = await this.db.$queryRaw<{ active: boolean }[]>`SELECT EXISTS (
+           SELECT 1 FROM pg_locks WHERE locktype='advisory' AND granted AND mode='ExclusiveLock'
+           AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
+           AND pid IN (SELECT pid FROM pg_stat_activity WHERE usename='shree_migrator') AND classid=739142 AND objsubid=2 AND objid=hashtext(${u.id}::text)::oid
+          ) as active`;
+          if (leases[0]?.active) roles.push(testGrant);
+        }
         req.actor = {
           id: u.id,
           email: u.email,
           firstName: u.customerProfile?.firstName ?? '',
           permissions: [
-            ...new Set(
-              u.userRoles.flatMap((r) => r.role.rolePermissions.map((p) => p.permission.key)),
-            ),
+            ...new Set(roles.flatMap((r) => r.role.rolePermissions.map((p) => p.permission.key))),
           ],
         };
         if (+now - Number(session.lastSeenAt) > 60000)

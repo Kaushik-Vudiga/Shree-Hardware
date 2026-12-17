@@ -96,3 +96,8 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 
 - PASS Actions 49974130092 at 577094b. PASS npm run typecheck, npm run integration (19 including nested), npm run lint, npm run build -w @shree/web and SHREE_BROWSER=edge npm run e2e (2/2, 15 selected axe screens). No pg concurrency warning observed. Coverage includes filtering after rejection, reason visibility, inspected refund staging and competing workers after an expired fifth lease.
 - PASS npm run db:replay, all 10 migrations on shree_replay_084a9d52d8bf. PASS npm run db:restore-test, shree_restore_9edb222841f0, count and first 200 row fingerprints per selected table, runtime readiness, audit delete denial and stock bounds. Six products and no dev orders. Populated financial recovery NOT RUN.
+
+## Phase 4 · isolated owner demo
+
+- PASS Actions 49974761324 at 00daa2b. With SHREE_DEMO=local-only, npm run demo:setup twice, npm run api, npm run demo:start and node database/demo-smoke.mjs passed. Chrome and authenticated browser requests exercised synthetic registration/login, address, wishlist, item, coupon, delivery, checkout replay, decline, capture, uncertain verification, invoice download and cross-owner denial, fulfillment, tracking, inspection, refund lookup and single ledger entry, wholesale approval, RFQ acceptance replay, staff notices, directory and reports.
+- PASS rollback-only demo-admin rehearsal, same-session denial after the lock was released with the grant row still present, loopback binding and post-stop cleanup (zero ADMIN and DEMO_SMOKE assignments). PASS production npm run demo:start refused, npm run demo:admin without opt-in refused, lint passed. Durable owner promotion deliberately NOT RUN.
