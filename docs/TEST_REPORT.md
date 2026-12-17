@@ -91,3 +91,8 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 - PASS at baseline 038c8ea. GitHub Actions 49881901962, clean synchronized branch and open draft #1 verified. npm run db:up, npm run generate and npm run db:migrate passed with 10 migrations and no outstanding dev/test migrations.
 - PASS npm run api and compiled Node test and integration files together using database/test-env.mjs, 23/23 including the new customer projections, role separation, filters and audit test. PASS npm run lint, npm run typecheck, web workspace build and npm audit (zero advisories).
 - FAIL then PASS npm run e2e. First Chrome run found a product login target-size violation. Changed link to the 44px outline style, rebuilt, reran both journeys successfully with 14 selected axe screens. Checked directory screenshot. NODE_OPTIONS=--trace-deprecation traced the pg warning to Prisma PgTransaction.performIO.
+
+## Phase 4 · return review, operations and recovery
+
+- PASS Actions 49974130092 at 577094b. PASS npm run typecheck, npm run integration (19 including nested), npm run lint, npm run build -w @shree/web and SHREE_BROWSER=edge npm run e2e (2/2, 15 selected axe screens). No pg concurrency warning observed. Coverage includes filtering after rejection, reason visibility, inspected refund staging and competing workers after an expired fifth lease.
+- PASS npm run db:replay, all 10 migrations on shree_replay_084a9d52d8bf. PASS npm run db:restore-test, shree_restore_9edb222841f0, count and first 200 row fingerprints per selected table, runtime readiness, audit delete denial and stock bounds. Six products and no dev orders. Populated financial recovery NOT RUN.

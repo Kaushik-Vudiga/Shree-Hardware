@@ -225,7 +225,17 @@ export type Preview = {
   blocked: string | null;
   digest: string | null;
 };
+export function paymentLabel(
+  order: Pick<OrderSummary, 'status' | 'paymentStatus' | 'paymentAttempts'>,
+) {
+  if (order.paymentAttempts.some((a) => a.status === 'REQUIRES_REVIEW'))
+    return 'Verification required';
+  if (order.status === 'CANCELLED' && order.paymentStatus === 'PENDING') return 'Closed unpaid';
+  if (order.paymentStatus === 'FAILED') return 'Failed';
+  return order.paymentStatus.replaceAll('_', ' ');
+}
 export type OrderSummary = {
+  paymentAttempts: { status: string }[];
   id: string;
   orderNumber: string;
   status: string;
@@ -262,7 +272,31 @@ export type QueueOrder = Omit<OrderSummary, 'createdAt'> & {
   items: { skuSnapshot: string; quantityBase: string; baseUnitCodeSnapshot: string }[];
 };
 export type Notice = { id: string; subject: string; body: string; readAt: string | null };
+export const returnStates = [
+  'ALL',
+  'REQUESTED',
+  'UNDER_REVIEW',
+  'APPROVED',
+  'REJECTED',
+  'PICKUP_SCHEDULED',
+  'RECEIVED',
+  'INSPECTED',
+  'REFUND_PENDING',
+  'COMPLETED',
+  'CANCELLED',
+] as const;
+export const returnFilters = z.strictObject({
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  status: z.enum(returnStates).default('ALL'),
+  q: z
+    .string()
+    .trim()
+    .max(80)
+    .regex(/^[a-zA-Z0-9-]*$/)
+    .default(''),
+});
 export type ReturnQueue = {
+  more: boolean;
   enabled: boolean;
   rows: {
     id: string;

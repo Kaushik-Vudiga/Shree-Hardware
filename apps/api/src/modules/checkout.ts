@@ -36,6 +36,7 @@ const summary = {
   id: true,
   orderNumber: true,
   status: true,
+  paymentAttempts: { select: { status: true } },
   paymentStatus: true,
   grandTotal: true,
   createdAt: true,
@@ -373,7 +374,6 @@ export class Checkout {
       select: {
         ...summary,
         invoice: { select: { invoiceNumber: true } },
-        paymentAttempts: { select: { status: true } },
         inventoryReservations: { where: { status: 'ACTIVE' }, select: { expiresAt: true } },
         addresses: {
           where: { type: 'SHIPPING' },

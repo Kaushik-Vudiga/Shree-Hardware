@@ -76,3 +76,5 @@ Remove-Item Env:SHREE_DEMO
 ## Customer support
 
 Open /admin/customers as staff with customers.manage. Copy the synthetic account ID from the customer's account page. Search with the full ID and account status. Review a record, then check customer.view in /admin/audit with audit.read. Order history and wholesale status require orders.read and wholesale.read respectively.
+
+Staff handle return requests under /admin/returns. Filter by order or RT number and return status. For local Edge regression after building, set `$env:SHREE_BROWSER='edge'`, run `npm run e2e` and remove that environment variable afterwards. Stop local writers before comparing restored development records.

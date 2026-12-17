@@ -661,6 +661,19 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
           assert.equal(await run(), 'PROCESSED');
           assert.equal(await run(), 'SKIPPED');
           assert.equal(calls, 2);
+          const stale = 'order.create.' + orderId;
+          await db.notificationOutbox.update({
+            where: { idempotencyKey: stale },
+            data: { status: 'PROCESSING', attemptCount: 5, availableAt: new Date(0) },
+          });
+          const retry = () =>
+            queue.deliver(stale, {
+              send: async () => {
+                calls++;
+              },
+            });
+          assert.deepEqual((await Promise.all([retry(), retry()])).sort(), ['FAILED', 'SKIPPED']);
+          assert.equal(calls, 2);
         });
         assert.equal((await buyer.call('orders/' + orderId)).data.status, 'DELIVERED');
         assert.equal((await u.call('admin/reports')).status, 403);
@@ -731,6 +744,14 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             assert.equal((await u.call('admin/returns')).status, 403);
             assert.equal((await u.call('admin/returns/' + denied + '/refund', {})).status, 403);
             await returns.advance(staff, denied, 'REJECTED', 'Test rejection');
+            const ref = (await db.returnRequest.findUniqueOrThrow({ where: { id: denied } }))
+              .requestNumber;
+            const filter = 'admin/returns?q=' + ref;
+            assert.equal((await admin.call(filter + '&status=REJECTED')).data.rows[0].id, denied);
+            assert.deepEqual((await admin.call(filter + '&page=2')).data.rows, []);
+            assert.deepEqual((await admin.call(filter + '&status=REQUESTED')).data.rows, []);
+            assert.equal((await admin.call(filter + '&status=bogus')).status, 400);
+            assert.equal((await admin.call('admin/returns?q=%25')).status, 400);
             await t.test(
               'definitive refund failure requires review and never auto-reissues',
               async () => {

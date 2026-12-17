@@ -369,7 +369,14 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await shopper.getByLabel('Reason for return').fill('Test return ' + code);
     await shopper.getByRole('button', { name: 'Submit return' }).click();
     await expect(shopper.getByText(/RT-.*REQUESTED/)).toBeVisible();
-    await page.reload();
+    const returnNumber = (await shopper.getByText(/RT-.*REQUESTED/).textContent())
+      .split(' · ')[0]
+      .trim();
+    await page.getByRole('link', { name: 'Review return requests' }).click();
+    await page.getByLabel('Order or return number').fill(returnNumber);
+    await page.getByRole('button', { name: 'Filter returns' }).click();
+    await page.waitForURL(/status=ALL/);
+    await auditPage(page, 'Staff returns');
     const request = page.locator('details').filter({ hasText: 'Test return ' + code });
     await request.locator('summary').click();
     for (const stage of ['APPROVED', 'RECEIVED', 'INSPECTED']) {

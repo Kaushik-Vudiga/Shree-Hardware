@@ -31,6 +31,46 @@ const connectionString = z
   .string()
   .regex(/^postgresql:\/\/shree_app:[0-9a-f]{64}@127\.0\.0\.1:\d+\/shree_hardware_dev$/)
   .parse(local.DATABASE_URL);
+// Prisma can fan out relation queries within a single transaction. PostgreSQL's
+// wire connection accepts one at a time. Each transaction has its own FIFO,
+// including cleanup after rejection. Pool-level reads remain independent.
+class OrderedPg extends PrismaPg {
+  override async connect() {
+    const adapter = await super.connect();
+    const start = adapter.startTransaction.bind(adapter);
+    adapter.startTransaction = async (level) => {
+      const tx = await start(level);
+      let tail = Promise.resolve();
+      function queue<T>(run: () => Promise<T>) {
+        const result = tail.then(run);
+        tail = result.then(
+          () => undefined,
+          () => undefined,
+        );
+        return result;
+      }
+      return {
+        provider: tx.provider,
+        adapterName: tx.adapterName,
+        options: tx.options,
+        queryRaw: (q) => queue(() => tx.queryRaw(q)),
+        executeRaw: (q) => queue(() => tx.executeRaw(q)),
+        commit: () => queue(() => tx.commit()),
+        rollback: () => queue(() => tx.rollback()),
+        createSavepoint: tx.createSavepoint
+          ? (name) => queue(() => tx.createSavepoint!(name))
+          : undefined,
+        releaseSavepoint: tx.releaseSavepoint
+          ? (name) => queue(() => tx.releaseSavepoint!(name))
+          : undefined,
+        rollbackToSavepoint: tx.rollbackToSavepoint
+          ? (name) => queue(() => tx.rollbackToSavepoint!(name))
+          : undefined,
+      };
+    };
+    return adapter;
+  }
+}
 export type Tx = Prisma.TransactionClient;
 @Injectable()
 export class Database extends PrismaClient implements OnModuleDestroy {
@@ -44,7 +84,7 @@ export class Database extends PrismaClient implements OnModuleDestroy {
             .parse(process.env.TEST_DATABASE_URL)
         : connectionString;
     super({
-      adapter: new PrismaPg({
+      adapter: new OrderedPg({
         connectionString: url,
         max: 10,
         connectionTimeoutMillis: 10000,

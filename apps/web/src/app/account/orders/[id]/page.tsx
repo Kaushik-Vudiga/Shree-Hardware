@@ -1,6 +1,6 @@
 import { CancelOrder } from '../../../../components/order-actions';
 import { redirect } from 'next/navigation';
-import { id, type OrderDetail } from '@shree/contracts';
+import { paymentLabel, id, type OrderDetail } from '@shree/contracts';
 import { Simulation } from '../../../../components/simulation';
 import { demo, me, get } from '../../../../lib/server';
 import { ReturnPanel } from '../../../../components/returns';
@@ -15,14 +15,7 @@ export default async function Order({ params }: { params: Promise<{ id: string }
         <section className="panel stack">
           <small>{order.orderNumber}</small>
           <h2>{order.status.replaceAll('_', ' ')}</h2>
-          <p>
-            Payment ·{' '}
-            {order.status === 'CANCELLED'
-              ? order.paymentStatus === 'FAILED'
-                ? 'Failed · stock released'
-                : 'Closed unpaid'
-              : order.paymentStatus.replaceAll('_', ' ')}
-          </p>
+          <p>Payment · {paymentLabel(order)}</p>
           {demo && <Simulation order={order} />}
           {order.inventoryReservations.map((hold, i) => (
             <p key={i}>

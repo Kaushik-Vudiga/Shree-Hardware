@@ -2,10 +2,9 @@ import { Simulation } from '../../../components/simulation';
 import { demo, me, get } from '../../../lib/server';
 import Link from 'next/link';
 import { OrderFiltersForm, OrderPages, orderPath } from '../../../components/order-filters';
-import { orderFilters, type PageSlice, type QueueOrder } from '@shree/contracts';
+import { paymentLabel, orderFilters, type PageSlice, type QueueOrder } from '@shree/contracts';
 import { Advance } from '../../../components/order-actions';
-import { ReturnPanel } from '../../../components/returns';
-import type { ReturnQueue } from '@shree/contracts';
+
 export default async function Queue({
   searchParams,
 }: {
@@ -29,7 +28,7 @@ export default async function Queue({
             {o.orderNumber} · {o.status.replaceAll('_', ' ')}
           </summary>
           <p>
-            Payment {o.paymentStatus} · Fulfillment {o.fulfillmentStatus} · ₹{o.grandTotal}
+            Payment {paymentLabel(o)} · Fulfillment {o.fulfillmentStatus} · ₹{o.grandTotal}
           </p>
           {demo && <Simulation order={o} permissions={user.permissions} />}
           {o.items.map((l, i) => (
@@ -45,11 +44,9 @@ export default async function Queue({
         </details>
       ))}
       <OrderPages filters={filters.data} more={more} />
-      <p>Return requests are listed separately from the order filters.</p>
-      <ReturnPanel
-        permissions={user.permissions}
-        queue={await get<ReturnQueue>('admin/returns')}
-      />{' '}
+      <Link className="outline" href="/admin/returns">
+        Review return requests
+      </Link>
     </section>
   );
 }

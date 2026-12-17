@@ -57,3 +57,6 @@
 - FR-10/15/20/22. Server order history pages filter before pagination. Stock alerts use a repeatable-read snapshot of available stock at the online location, comparing each SKU to its configured reorder level. Notify staff with relevant permissions inside the source transaction. Recheck the recipient and current permission on read. Keep operational messages separate from customer notifications and external dispatch.
 
 - FR-20/21. Support searches use exact account UUID and status. Keep emails, phone numbers, addresses, credentials and document data out of directory payloads and query strings. Audit each successful detail fetch in its transaction and disable link prefetch. No account mutation or password override.
+
+- FR-15/18. Keep historical order and attempt states intact. Derive a consistent payment label, giving review priority. Staff returns page queries 20 rows plus one, independent of order filters. Refund fields still require payments.read.
+- FR-22 and DB01. An expired fifth dispatch lease needs manual review. Preserve concurrent independent transactions while queuing statements on each pg client via the Prisma driver interface. Restore checks temporarily assume the runtime role in a read-only transaction, without granting the app access to the restored database.

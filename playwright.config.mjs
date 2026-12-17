@@ -7,7 +7,11 @@ export default defineConfig({
   use: {
     actionTimeout: 8000,
     baseURL: 'http://127.0.0.1:3000',
-    channel: process.env.CI ? undefined : 'chrome',
+    channel: process.env.CI
+      ? undefined
+      : process.env.SHREE_BROWSER === 'edge'
+        ? 'msedge'
+        : 'chrome',
     reducedMotion: 'reduce',
   },
   webServer: [

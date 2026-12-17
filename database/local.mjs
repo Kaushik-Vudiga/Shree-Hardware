@@ -268,6 +268,61 @@ if (action === 'migrate' || action === 'replay' || action === 'demo-setup') {
         ).rows,
     );
   assert.deepEqual(await check(dest), await check(dev));
+  // Local verification assumes a quiescent dev DB. Compare aggregate counts
+  // and bounded deterministic fingerprints without emitting business data.
+  const sample = (db) =>
+    owner(db, async (c) => {
+      const answer = [];
+      for (const table of [
+        'products',
+        'product_variants',
+        'variant_sales_units',
+        'retail_prices',
+        'inventory_levels',
+        'orders',
+        'order_items',
+        'payment_transactions',
+        'invoices',
+        'refunds',
+      ]) {
+        const { rows } = await c.query(`select (select count(*) from ${table})::int as n,
+     md5(string_agg(md5(to_jsonb(t)::text),'' order by t.id)) as digest
+     from (select * from ${table} order by id limit 200) t`);
+        answer.push(rows[0]);
+      }
+      return answer;
+    });
+  const restored = await sample(dest);
+  assert(
+    JSON.stringify(restored) === JSON.stringify(await sample(dev)),
+    'Business probes differ. Stop local writers before another drill.',
+  );
+  // Assume the runtime role only in this read-only transaction. Do not give
+  // the application CONNECT on a database containing a restored copy.
+  await root(dest, async (c) => {
+    await c.query('begin read only');
+    await c.query('set local role shree_app');
+    const { rows } = await c.query(`select current_user as actor,
+    exists(select from roles where name='ADMIN') as ready,
+    has_table_privilege('audit_logs','DELETE') as erase,
+    not exists(select from inventory_levels where reserved_quantity<0 or on_hand_quantity<reserved_quantity) as balanced,
+    (select count(*)::int from products) as products,
+    (select count(*)::int from orders) as orders`);
+    assert.deepEqual(rows[0], {
+      actor: 'shree_app',
+      ready: true,
+      erase: false,
+      balanced: true,
+      products: restored[0].n,
+      orders: restored[5].n,
+    });
+    await c.query('rollback');
+    console.log(
+      'Runtime-role readiness and stock bounds verified. Product and order counts',
+      restored[0].n,
+      restored[5].n,
+    );
+  });
   console.log('Restored and verified', dest);
 } else if (action !== 'up')
   throw Error('Use up, migrate, replay, demo, first-admin or restore-test');

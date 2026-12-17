@@ -15,7 +15,8 @@ import {
   Module,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { refundFilter, id, qty, money, type Member } from '@shree/contracts';
+import type { Prisma } from '../generated/prisma/client.js';
+import { returnFilters, refundFilter, id, qty, money, type Member } from '@shree/contracts';
 import { z } from 'zod';
 import { Database } from '../database.js';
 import { audit, member, type Context } from '../common.js';
@@ -226,11 +227,17 @@ class ReturnController {
     private settlement: RefundSettlement,
     private policies: Policies,
   ) {}
-  private async list(where: { orderId?: string; customerId?: string }, financial = true) {
+  private async list(
+    where: Prisma.ReturnRequestWhereInput,
+    financial = true,
+    page = 1,
+    limit = 100,
+  ) {
     const rows = await this.db.returnRequest.findMany({
       where,
-      orderBy: { requestedAt: 'desc' },
-      take: 100,
+      orderBy: [{ requestedAt: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * limit,
+      take: limit + 1,
       select: {
         id: true,
         requestNumber: true,
@@ -249,15 +256,26 @@ class ReturnController {
     });
     return {
       enabled: !!this.policies.returns,
-      rows: rows.map((row) => ({ ...row, refunds: row.refunds ?? [] })),
+      more: rows.length > limit,
+      rows: rows.slice(0, limit).map((row) => ({ ...row, refunds: row.refunds ?? [] })),
     };
   }
   @Get('orders/:id/returns') own(@Req() r: Context, @Param('id') key: string) {
     return this.list({ customerId: member(r).id, orderId: id.parse(key) });
   }
-  @Get('admin/returns') staff(@Req() r: Context) {
+  @Get('admin/returns') staff(@Req() r: Context, @Query() query: unknown) {
     const staff = member(r, 'orders.read');
-    return this.list({}, staff.permissions.includes('payments.read'));
+    const { q, status, page } = returnFilters.parse(query);
+    const match = { contains: q, mode: 'insensitive' as const };
+    return this.list(
+      {
+        status: status === 'ALL' ? undefined : status,
+        ...(q ? { OR: [{ requestNumber: match }, { order: { orderNumber: match } }] } : {}),
+      },
+      staff.permissions.includes('payments.read'),
+      page,
+      20,
+    );
   }
   @Get('admin/refunds') async refunds(@Req() r: Context, @Query() q: unknown) {
     member(r, 'payments.read');

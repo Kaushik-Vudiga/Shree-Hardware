@@ -19,7 +19,7 @@ export const staffEvents = {
   },
   'staff.return': {
     permission: 'orders.read',
-    path: '/admin/orders',
+    path: '/admin/returns',
     message: 'Return request awaiting review.',
   },
   'staff.refund': {
@@ -135,9 +135,21 @@ export class Dispatch {
   constructor(private db: Database) {}
   async deliver(key: string, adapter: DeliveryAdapter) {
     const now = new Date();
+    // A crash on the final lease leaves an unknown outcome. Never send a sixth time.
+    const exhausted = await this.db.notificationOutbox.updateMany({
+      where: {
+        idempotencyKey: key,
+        status: { in: ['PROCESSING', 'PENDING'] },
+        attemptCount: { gte: 5 },
+        availableAt: { lte: now },
+      },
+      data: { status: 'FAILED', lastError: 'Retry limit reached. Verify delivery.' },
+    });
+    if (exhausted.count) return 'FAILED';
     const lease = await this.db.notificationOutbox.updateManyAndReturn({
       where: {
         idempotencyKey: key,
+        attemptCount: { lt: 5 },
         status: { in: ['PENDING', 'PROCESSING'] },
         availableAt: { lte: now },
       },

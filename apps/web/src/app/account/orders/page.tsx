@@ -1,7 +1,13 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { OrderFiltersForm, OrderPages, orderPath } from '../../../components/order-filters';
-import { orderFilters, type PageSlice, type OrderSummary, type Notice } from '@shree/contracts';
+import {
+  paymentLabel,
+  orderFilters,
+  type PageSlice,
+  type OrderSummary,
+  type Notice,
+} from '@shree/contracts';
 import { Empty } from '../../../components/shell';
 import { MarkRead } from '../../../components/order-actions';
 import { me, get } from '../../../lib/server';
@@ -32,14 +38,7 @@ export default async function Orders({
                 <b>
                   {o.status.replaceAll('_', ' ')} · ₹{o.grandTotal}
                 </b>
-                <p>
-                  Payment ·{' '}
-                  {o.status === 'CANCELLED'
-                    ? o.paymentStatus === 'FAILED'
-                      ? 'Failed'
-                      : 'Closed unpaid'
-                    : o.paymentStatus.replaceAll('_', ' ')}
-                </p>
+                <p>Payment · {paymentLabel(o)}</p>
               </Link>
             ))
           ) : (

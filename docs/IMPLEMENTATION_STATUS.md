@@ -39,3 +39,5 @@
 ## Phase 4 · resumed 038c8ea
 
 - FR-20/21. Added apps/api/src/modules/directory.ts, shared contracts and /admin/customers list and detail. Only customer profiles without staff privileges qualify. Orders and wholesale status require separate grants. Integration and browser checks in commerce.integration.ts and shop.spec.mjs.
+
+- 577094b directory pushed. FR-15/18/20/22. Moved staff returns to /admin/returns with number and status filters. Updated payment labels across staff and customer orders, capped interrupted dispatch, serialized transaction commands and extended database/local.mjs restore probes.
