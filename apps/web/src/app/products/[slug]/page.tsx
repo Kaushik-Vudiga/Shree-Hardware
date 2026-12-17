@@ -28,7 +28,7 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
           {viewer ? (
             <SaveProduct product={p} />
           ) : (
-            <Link className="gold" href="/login">
+            <Link className="outline mt-3" href="/login">
               Sign in to save this product
             </Link>
           )}

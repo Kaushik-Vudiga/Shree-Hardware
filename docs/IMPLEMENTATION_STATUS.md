@@ -35,3 +35,7 @@
 - `e63215b` FR-01/02 and §4 wishlist. Migration 0010, apps/api/src/modules/catalogue.ts and /account/wishlist. Save/remove products, select selling units for cart, related products and category filtering.
 - `5afd805` FR-06/11/19 immediate and scheduled retail updates, coupon drafts, editing before use, limits, activation and pause in price-admin.ts and /admin/promotions. Live redemption remains disabled.
 - FR-10/15/20/22 customer and staff order history filters and pagination, staff operational inbox, audited reorder levels, stock alerts and reserved balance in movement history.
+
+## Phase 4 · resumed 038c8ea
+
+- FR-20/21. Added apps/api/src/modules/directory.ts, shared contracts and /admin/customers list and detail. Only customer profiles without staff privileges qualify. Orders and wholesale status require separate grants. Integration and browser checks in commerce.integration.ts and shop.spec.mjs.

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
+  Users,
   Bell,
   Ticket,
   Receipt,
@@ -20,6 +21,7 @@ const links = [
   ['Products', '/admin/products', 'catalog.manage', Package],
   ['Orders', '/admin/orders', 'orders.read', Truck],
   ['Inventory', '/admin/inventory', 'inventory.read', Warehouse],
+  ['Customers', '/admin/customers', 'customers.manage', Users],
   ['Wholesale', '/admin/wholesale', 'wholesale.read', BriefcaseBusiness],
   ['Quotations', '/admin/quotations', 'quotations.manage', FileText],
   ['Promotions', '/admin/promotions', 'pricing.read', Ticket],

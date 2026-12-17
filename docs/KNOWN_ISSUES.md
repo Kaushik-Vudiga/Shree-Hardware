@@ -20,3 +20,5 @@ Development and test only. The original requirements, reviewed package and refer
 - Refund lookup is disabled without server injection. FAILED entries require manual review. One process rejects overlapping checks per refund. Across replicas, order locks and terminal-state checks prevent duplicate ledger writes but multiple reads are possible.
 
 - Simulation only. Staff verify uncertain sample payments before stock expiry. Demo invoices are downloadable text without tax validity. Prorating rounds down per claim, potentially leaving a small residue. No credit note, delivery refund or automatic restock. Automated demo smoke consumes fixture stock. A process interruption during that test can leave its synthetic temporary admin grant, requiring operator review.
+
+- FR-20. Directory is read-only. It requires the customer's full account ID for targeted search. Only the ten newest orders and wholesale status are shown to suitably authorized staff.

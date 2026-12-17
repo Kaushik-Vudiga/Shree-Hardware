@@ -158,6 +158,63 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   assert.equal((await admin.call('addresses/' + address.data.id, details, 'PATCH')).status, 404);
   assert.equal((await admin.call('addresses/' + address.data.id, {}, 'DELETE')).status, 404);
   assert.equal((await u.call('delivery/999999')).data.status, 'UNCONFIGURED');
+  const target = (await u.call('me')).data.id;
+  const directory = 'admin/customers';
+  await t.test('directory filters, deny staff targets, least privilege and audit', async () => {
+    const reviewer = client(base);
+    await reviewer.register();
+    const rid = (await reviewer.call('me')).data.id;
+    const role = randomUUID();
+    const path = directory + '/' + target;
+    assert.equal((await u.call(directory)).status, 403);
+    assert.equal((await u.call(path)).status, 403);
+    assert.equal((await admin.call(directory + '/' + aid)).status, 404);
+    assert.equal((await admin.call(directory + '?page=0')).status, 400);
+    assert.equal((await admin.call(directory + '?email=private')).status, 400);
+    const query = directory + '?account=' + target;
+    const results = (await admin.call(query + '&status=ACTIVE')).data;
+    assert.equal(results.more, false);
+    assert.equal(results.items.length, 1);
+    assert.deepEqual(Object.keys(results.items[0]).sort(), [
+      'createdAt',
+      'customerProfile',
+      'id',
+      'status',
+    ]);
+    assert.deepEqual(Object.keys(results.items[0].customerProfile), ['firstName']);
+    assert.deepEqual((await admin.call(query + '&status=SUSPENDED')).data.items, []);
+    assert.deepEqual((await admin.call(query + '&page=2')).data.items, []);
+    await operator.query("insert into roles(id,name,description) values($1,$2,'Synthetic only')", [
+      role,
+      'DIR_' + role,
+    ]);
+    await operator.query(
+      "insert into role_permissions select $1,id from permissions where key='customers.manage'",
+      [role],
+    );
+    await operator.query('insert into user_roles select $1,$2,now()', [rid, role]);
+    const record = (await reviewer.call(path)).data;
+    assert.deepEqual(Object.keys(record).sort(), [
+      'createdAt',
+      'customerProfile',
+      'id',
+      'status',
+      'verified',
+    ]);
+    assert.equal(
+      await db.auditLog.count({
+        where: { action: 'customer.view', actorUserId: rid, entityId: target },
+      }),
+      1,
+    );
+    await operator.query(
+      "insert into role_permissions select $1,id from permissions where key='orders.read'",
+      [role],
+    );
+    const expanded = (await reviewer.call(path)).data;
+    assert.deepEqual(expanded.orders, []);
+    assert.equal('wholesaleAccount' in expanded, false);
+  });
   const application = {
     businessName: 'Fixture',
     businessType: 'OTHER',
@@ -314,6 +371,9 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     admin.call(endpointReview, decision),
     admin.call(endpointReview, decision),
   ]);
+  assert.deepEqual((await admin.call(directory + '/' + target)).data.wholesaleAccount, {
+    status: 'ACTIVE',
+  });
   assert.equal((await admin.call('admin/proofs/' + proofId, {})).status, 404);
   assert.deepEqual(reviews.map((x) => x.status).sort(), [201, 409]);
   assert.equal((await u.call('me')).status, 401);

@@ -19,4 +19,4 @@ For local development use `npm run demo` once if desired, then `npm run dev`. Op
 
 ## Next task
 
-FR-20 customer directory. Require customers.manage, keep list fields minimal and audit detail reads. Gate recent orders separately with orders.read and wholesale information with wholesale.read. Keep external reset delivery disabled. Continue remaining gate 5 in TASKS.md.
+Continue FR-18/20 with a filtered, paginated staff return queue. Check cancellation display and reconciliation, demo grants, worker leases and database recovery. Keep external reset delivery and all provider calls disabled.

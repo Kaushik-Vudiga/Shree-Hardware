@@ -85,3 +85,9 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 
 - PASS GitHub Actions at 5afd805 (49880035987). Initial Prisma union type mismatch fixed by sharing query shape. First inventory test used an anonymous client and expected 403. Split into 401 guest and 403 customer assertions. PASS 22/22 compiled tests covering stock counts, threshold precision, order search, ownership, staff-only inbox and mark-read. Lint passed.
 - PASS npm run typecheck, Next production build and npm run e2e 2/2. Chrome exercised threshold updates, stock alerts, customer and admin order filters, staff notice visibility and 12 selected axe screens.
+
+## Phase 4 · directory
+
+- PASS at baseline 038c8ea. GitHub Actions 49881901962, clean synchronized branch and open draft #1 verified. npm run db:up, npm run generate and npm run db:migrate passed with 10 migrations and no outstanding dev/test migrations.
+- PASS npm run api and compiled Node test and integration files together using database/test-env.mjs, 23/23 including the new customer projections, role separation, filters and audit test. PASS npm run lint, npm run typecheck, web workspace build and npm audit (zero advisories).
+- FAIL then PASS npm run e2e. First Chrome run found a product login target-size violation. Changed link to the 44px outline style, rebuilt, reran both journeys successfully with 14 selected axe screens. Checked directory screenshot. NODE_OPTIONS=--trace-deprecation traced the pg warning to Prisma PgTransaction.performIO.

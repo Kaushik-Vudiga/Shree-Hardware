@@ -379,3 +379,19 @@ export const orderFilters = z.strictObject({
 export type OrderFilters = z.infer<typeof orderFilters>;
 export type PageSlice<T> = { items: T[]; more: boolean };
 export type StockAlerts = PageSlice<Stock & { reorder: string }> & { low: number; out: number };
+export const directoryQuery = z.strictObject({
+  account: z.union([id, z.literal('')]).optional(),
+  page: z.coerce.number().int().min(1).max(10000).default(1),
+  status: z.enum(['ALL', 'ACTIVE', 'PENDING_VERIFICATION', 'SUSPENDED']).default('ALL'),
+});
+export type DirectoryCustomer = {
+  id: string;
+  createdAt: string;
+  status: string;
+  customerProfile: { firstName: string };
+};
+export type CustomerView = DirectoryCustomer & {
+  verified: boolean;
+  orders?: { orderNumber: string; status: string; createdAt: string }[];
+  wholesaleAccount?: { status: string } | null;
+};
