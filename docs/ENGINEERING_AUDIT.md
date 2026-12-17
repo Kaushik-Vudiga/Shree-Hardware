@@ -1,6 +1,6 @@
 # Engineering audit · Phase 4
 
-Reviewed the existing private implementation at 038c8ea and follow-up changes on feat/initial-fullstack-build. Scope covers the V2 master, DB01 addendum, reviewed schema and hardening sources, app code, synthetic PostgreSQL, local demo, browser journeys and CI. No production access, live provider, personal data or third-party penetration testing. This is an engineering review of the owned development system. It provides no compliance certification.
+Reviewed the existing private implementation at 038c8ea and follow-up changes through 10a0e48 on feat/initial-fullstack-build. Scope covers the V2 master, DB01 addendum, reviewed schema and hardening sources, app code, synthetic PostgreSQL, local demo, browser journeys and CI. No production access, live provider, personal data or third-party penetration testing. This is an engineering review of the owned development system. It provides no compliance certification.
 
 ## Findings and remediation order
 
