@@ -1,19 +1,22 @@
 import { get, me } from '../../../lib/server';
-import type { Category, Listing } from '@shree/contracts';
+import { browse, type Category, type Listing } from '@shree/contracts';
 import { Publish, Edit } from '../../../components/admin';
 import Link from 'next/link';
 export default async function Products({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   const u = await me();
   if (!u?.permissions.includes('catalog.manage')) return <h1>Product access required</h1>;
-  const { page = '1' } = await searchParams;
+  const search = browse.pick({ q: true, page: true }).safeParse(await searchParams);
+  if (!search.success) return <Link href="/admin/products">Clear invalid filters</Link>;
+  const { page, q } = search.data;
+  const path = (n: number) => '?' + new URLSearchParams({ q, page: String(n) });
   const [categories, units, list] = await Promise.all([
     get<Category[]>('categories'),
     get<{ code: string; dimension: string }[]>('admin/units'),
-    get<Listing>('products?page=' + encodeURIComponent(page)),
+    get<Listing>('products' + path(page)),
   ]);
   return (
     <div className="stack">
@@ -22,6 +25,15 @@ export default async function Products({
         <Publish categories={categories} units={units} />
       )}
       <h2>Published ({list.count})</h2>
+      {q && (
+        <p>
+          Results for {q} ·{' '}
+          <Link className="gold" href="/admin/products">
+            Clear search
+          </Link>
+        </p>
+      )}
+      {list.count === 0 && <p>No published products found.</p>}
       {list.items.map((p) => (
         <Edit
           pricing={
@@ -32,8 +44,8 @@ export default async function Products({
         />
       ))}
       <div className="between">
-        {list.page > 1 && <Link href={'?page=' + (list.page - 1)}>Previous</Link>}
-        {list.page < list.pages && <Link href={'?page=' + (list.page + 1)}>Next</Link>}
+        {list.page > 1 && <Link href={path(list.page - 1)}>Previous</Link>}
+        {list.page < list.pages && <Link href={path(list.page + 1)}>Next</Link>}
       </div>
     </div>
   );

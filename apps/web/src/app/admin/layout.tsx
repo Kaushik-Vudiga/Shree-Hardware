@@ -16,6 +16,7 @@ import {
   LayoutDashboard,
   Menu,
 } from 'lucide-react';
+import { WorkspaceSearch } from '../../components/workspace-search';
 import { me } from '../../lib/server';
 const links = [
   ['Dashboard', '/admin', '', LayoutDashboard],
@@ -57,7 +58,10 @@ export default async function Admin({ children }: { children: React.ReactNode })
           </Link>
         )}
       </aside>
-      <section>{children}</section>
+      <section>
+        <WorkspaceSearch permissions={u.permissions} />
+        {children}
+      </section>
       <nav className="mobile staff-mobile" aria-label="Staff navigation">
         {items.slice(0, 4)}
         <a href="#tools">

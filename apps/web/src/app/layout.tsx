@@ -1,5 +1,6 @@
 import '@fontsource-variable/inter/index.css';
 import './styles.css';
+import Link from 'next/link';
 import { demo } from '../lib/server';
 import { Header } from '../components/shell';
 export const metadata = {
@@ -18,6 +19,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </main>
         <footer className="wrap between">
           <strong>Shree Hardware</strong>
+          <nav aria-label="Customer service" className="row">
+            <Link className="outline" href="/support">
+              Support
+            </Link>
+            <Link className="outline" href="/policies">
+              Policies
+            </Link>
+          </nav>
           <span>Local development · Prices exclude tax and delivery</span>
         </footer>
       </body>

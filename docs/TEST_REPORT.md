@@ -105,3 +105,11 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 ## Phase 4 · financial exceptions
 
 - PASS Actions 49975193636 at 063c651. PASS npm run check (5 tests including the new cumulative rounding and label assertions), npm run integration (19 including matched late capture replay, one alert, one audit and unchanged cancellation enum) and npm run e2e in Chrome (2/2). No live merchant calls.
+
+## Phase 4 · checkout, navigation and independent review
+
+- PASS Actions 49976055675 for 18f8522 including clean npm ci. PASS lint, typecheck and web build. FAIL then PASS npm run e2e, 2/2 Chrome. Replaced an exact nested-label selector with the accessible combobox role and name from the snapshot. New coverage includes staff search, owner-only confirmation, signed transition from awaiting payment to confirmed, support, unpublished policies and 17 selected axe scans. Inspected directory, mobile home, reports and confirmation images. The fixed bottom bar crossed the confirmation summary in a full-page capture, prompting a workflow-specific CSS adjustment.
+- PASS read-only test-catalog and EXPLAIN ANALYZE probes reported in ENGINEERING_AUDIT.md. PASS tracked paths and git check-ignore review for local environment, dump, demo image and runtime files. Static web bundle search found no matches for merchant secrets, migrator URLs, runtime PostgreSQL URLs or private key markers. Pattern checks have limited coverage.
+- NOT RUN local fresh npm ci to preserve the installed workspace. CI performs a clean installation. NOT RUN live merchant, external delivery, fiscal approval, screen reader lab, production security and disaster recovery exercises. BLOCKED real trading decisions listed in OWNER_CONFIGURATION_CHECKLIST.md.
+
+- PASS npm run build -w @shree/web and npm run e2e on Chrome after hiding mobile navigation during checkout and confirmation. 2/2 passed including the new hidden-navigation and mobile overflow assertions. Inspected the corrected screenshot.

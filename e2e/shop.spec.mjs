@@ -170,8 +170,13 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   const buyer = await register(shopper);
   const key = (await (await shopper.request.get('/api/v1/me')).json()).data.id;
   expect((await shopper.request.get('/api/v1/admin/customers/' + key)).status()).toBe(403);
-  await page.goto('/admin/customers');
-  await page.getByLabel('Account ID').fill(key);
+  await page.goto('/admin');
+  await page.getByText('Search workspace', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Search in', exact: true }).selectOption('customers');
+  await page.getByLabel('Reference or keyword').fill(key);
+  await page.getByRole('button', { name: 'Find records' }).click();
+  await expect(page.getByRole('textbox', { name: 'Account ID', exact: true })).toHaveValue(key);
+  await page.getByRole('textbox', { name: 'Account ID', exact: true }).fill(key);
   await page.getByLabel('Account status').selectOption('ACTIVE');
   await page.getByRole('button', { name: 'Search customers' }).click();
   await expect(page).toHaveURL(/status=ACTIVE/);
@@ -335,8 +340,17 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await shopper.getByRole('button', { name: 'Check delivery' }).click();
     await expect(shopper.getByText('₹303.97')).toBeVisible();
     await shopper.getByRole('button', { name: 'Place local test order' }).click();
-    await expect(shopper.getByRole('heading', { name: 'Order details' })).toBeVisible();
-    const orderId = new URL(shopper.url()).pathname.split('/').at(-1);
+    await expect(shopper.getByRole('heading', { name: 'Awaiting payment' })).toBeVisible();
+    await expect(shopper.getByRole('heading', { name: 'Order confirmed' })).toHaveCount(0);
+    const orderId = new URL(shopper.url()).pathname.split('/').at(-2);
+    await page.goto('/orders/' + orderId + '/confirmation');
+    await expect(page.getByText('Page unavailable')).toBeVisible();
+    await expect(page.getByText('Awaiting payment')).toHaveCount(0);
+    await expect(shopper.getByRole('navigation', { name: 'Mobile navigation' })).toBeHidden();
+    expect(
+      await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBeTruthy();
+    await auditPage(shopper, 'Pending confirmation');
     execFileSync(
       process.execPath,
       [
@@ -349,6 +363,11 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
       ],
       { windowsHide: true, timeout: 15000 },
     );
+    await shopper.reload();
+    await expect(shopper.getByRole('heading', { name: 'Order confirmed' })).toBeVisible();
+    await shopper.screenshot({ path: info.outputPath('confirmation.png'), fullPage: true });
+    await shopper.getByRole('link', { name: 'Track order' }).click();
+    await expect(shopper.getByRole('heading', { name: 'Order details' })).toBeVisible();
     await page.goto('/admin/notifications');
     await expect(page.getByText('Paid order ready for processing.').first()).toBeVisible();
     await page.goto('/admin/orders');
@@ -446,6 +465,10 @@ test('responsive home, keyboard, empty, errors and reduced motion', async ({ pag
   await auditPage(page, 'Home');
   await page.keyboard.press('Tab');
   await expect(page.getByText('Skip to content')).toBeFocused();
+  await page.goto('/support');
+  await auditPage(page, 'Support');
+  await page.getByRole('link', { name: 'View store policies' }).click();
+  await expect(page.getByText(/Commercial terms are awaiting approval/)).toBeVisible();
   await page.goto('/cart');
   await expect(page.getByText('Your cart is empty')).toBeVisible();
   await page.goto('/login');

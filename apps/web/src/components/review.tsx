@@ -16,7 +16,7 @@ export function Review({ addresses }: { addresses: Address[] }) {
     show(null);
   }
   return (
-    <div className="columns">
+    <div className="columns checkout-flow">
       <div className="panel stack">
         <Form
           label="Check delivery"
@@ -101,7 +101,7 @@ export function Review({ addresses }: { addresses: Address[] }) {
                     coupon,
                     digest,
                   });
-                  router.push('/account/orders/' + id);
+                  router.push('/orders/' + id + '/confirmation');
                 }}
               >
                 <p>Local testing only. Payments are disabled.</p>

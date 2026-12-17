@@ -1,6 +1,6 @@
 # Shree Hardware local implementation
 
-2026-12-17 · Branch `feat/initial-fullstack-build` · Baseline `9beafbb` · Resumed at verified `986e113`.
+2026-12-17 · Branch `feat/initial-fullstack-build` · Baseline `9beafbb` · Phase 4 resumed at verified `038c8ea`. See [the current coverage matrix](REQUIREMENTS_TRACEABILITY.md) and [independent review](ENGINEERING_AUDIT.md).
 
 **PARTIAL. Development and test only.** All external merchant and messaging behavior stays disabled. Local PASS refers to the stated subset. See TEST_REPORT.md for commands, KNOWN_ISSUES.md for gaps and SETUP.md to run.
 
@@ -14,7 +14,7 @@
 | FR-12–15          | PARTIAL      | Delivery checks, preview and conditional submission, reservations, cancellation and expiry, signed capture inbox, exceptions and order history                                                  |
 | FR-16–18          | PARTIAL      | Whole-order shipment controls, internal invoice issuance and reconciliation, inspected returns and locked refundable balance                                                                    |
 | FR-20–22          | PARTIAL      | Role-based dashboard, operational queues, inventory history, dated paid sales, restricted export, audit view, transactional messages and retry adapter                                          |
-| §§4,11,12         | PARTIAL      | Responsive dark storefront and admin, Chrome journeys and component states. Release, production monitoring and owner approvals outstanding                                                      |
+| §§4,11,12         | PARTIAL      | Responsive dark storefront and admin, Chrome and Edge journeys and component states. Release, production monitoring and owner approvals outstanding                                             |
 
 ## Checkpoints after resuming
 
@@ -45,3 +45,5 @@
 - 00daa2b pushed. FR-04/20. Hardened temporary operator access in identity.ts and database/demo-smoke.mjs. Added rollback-only demo-admin rehearsal in database/local.mjs. Browser smoke includes wishlist, directory, reports and permission removal.
 
 - 063c651 pushed. FR-14/18/22. Signed matched exceptions finish once with a staff alert. Added order and capture consistency checks before refund staging and cumulative demo allocation. No provider access.
+
+- 18f8522 pushed. FR-13/15/20 and §4.3. Added order confirmation under /orders/[id]/confirmation, permission-aware workspace search, support and unpublished policies. Review findings and next tasks are in ENGINEERING_AUDIT.md, OWNER_CONFIGURATION_CHECKLIST.md, REQUIREMENTS_TRACEABILITY.md and UI_REFINEMENT_PLAN.md.
