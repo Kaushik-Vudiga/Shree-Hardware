@@ -19,7 +19,14 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
 import argon2 from 'argon2';
-import { credentials, registration, email, password } from '@shree/contracts';
+import {
+  confirmPassword,
+  passwordChange,
+  credentials,
+  registration,
+  email,
+  password,
+} from '@shree/contracts';
 import { simulation, Database, origin, type Tx } from '../database.js';
 import {
   cookieName,
@@ -176,18 +183,96 @@ export class Identity {
     res.cookie(cookieName('sh_session'), raw, { ...cookie, maxAge: lifetime });
     return { signedIn: true };
   }
+  async sessionSummary(req: Context) {
+    const userId = member(req).id;
+    const now = new Date();
+    const where = {
+      userId,
+      revokedAt: null,
+      expiresAt: { gt: now },
+      lastSeenAt: { gt: new Date(+now - 1800000) },
+    };
+    const current = hash(readCookie(req)!);
+    const [session, others] = await this.db.$transaction([
+      this.db.userSession.findFirst({
+        where: { ...where, sessionTokenHash: current },
+        select: { createdAt: true, expiresAt: true },
+      }),
+      this.db.userSession.count({ where: { ...where, sessionTokenHash: { not: current } } }),
+    ]);
+    if (!session) throw invalid();
+    return { ...session, others };
+  }
+  async secure(req: Context, input: { currentPassword: string; newPassword?: string }) {
+    const userId = member(req).id;
+    const sessionTokenHash = hash(readCookie(req)!);
+    const existing = await this.db.user.findUnique({
+      where: { id: userId, status: 'ACTIVE' },
+      select: { passwordHash: true },
+    });
+    if (
+      !existing?.passwordHash ||
+      !(await argon2.verify(existing.passwordHash, input.currentPassword))
+    )
+      throw invalid();
+    const next = input.newPassword ? await argon2.hash(input.newPassword, options) : null;
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      const now = new Date();
+      if (
+        !(await tx.userSession.findFirst({
+          where: {
+            userId,
+            sessionTokenHash,
+            revokedAt: null,
+            expiresAt: { gt: now },
+            lastSeenAt: { gt: new Date(+now - 1800000) },
+            user: { status: 'ACTIVE', passwordHash: existing.passwordHash },
+          },
+          select: { id: true },
+        }))
+      )
+        throw invalid();
+      if (next) {
+        await tx.user.update({ where: { id: userId }, data: { passwordHash: next } });
+        await tx.passwordReset.deleteMany({ where: { userId } });
+        await notify(tx, userId, 'account.reset', randomUUID(), 'Account security');
+      }
+      const { count } = await tx.userSession.updateMany({
+        where: {
+          userId,
+          revokedAt: null,
+          ...(next ? {} : { sessionTokenHash: { not: sessionTokenHash } }),
+        },
+        data: { revokedAt: now },
+      });
+      await audit(tx, userId, next ? 'account.password' : 'account.revokeOthers', 'User', userId);
+      return { revoked: count };
+    });
+  }
   async requestReset(address: string, send?: (email: string, raw: string) => Promise<void>) {
     if (!send) throw new ServiceUnavailableException('Reset email is not configured.');
     const u = await this.db.user.findUnique({ where: { email: address, status: 'ACTIVE' } });
     if (u) {
       const raw = token(),
         data = { tokenHash: hash(raw), expiresAt: new Date(Date.now() + 900000) };
-      await this.db.passwordReset.upsert({
-        where: { userId: u.id },
-        create: { ...data, userId: u.id },
-        update: data,
+      const issued = await this.db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM users WHERE id=${u.id}::uuid FOR UPDATE`;
+        if (
+          !(await tx.user.findFirst({
+            where: { id: u.id, passwordHash: u.passwordHash, status: 'ACTIVE', email: address },
+            select: { id: true },
+          }))
+        )
+          return false;
+        await tx.passwordReset.upsert({
+          where: { userId: u.id },
+          create: { ...data, userId: u.id },
+          update: data,
+        });
+        return true;
       });
-      await send(address, raw);
+      if (issued) await send(address, raw);
     }
     return { received: true };
   }
@@ -197,6 +282,8 @@ export class Identity {
       .parse(body);
     const passwordHash = await argon2.hash(input.password, options);
     return this.db.$transaction(async (tx) => {
+      // Match password-change lock order before consuming a candidate reset.
+      await tx.$queryRaw`SELECT u.id FROM users u JOIN password_resets p ON p.user_id=u.id WHERE p.token_hash=${hash(input.token)} FOR UPDATE OF u`;
       const [row] = await tx.$queryRaw<
         { user_id: string }[]
       >`DELETE FROM password_resets WHERE token_hash=${hash(input.token)} AND expires_at>now() RETURNING user_id`;
@@ -235,6 +322,25 @@ class AuthController {
     @Body() body: unknown,
   ) {
     return this.service.authenticate(req, res, body, false);
+  }
+  @Throttle({ default: { limit: 60, ttl: 60000 } })
+  @Get('sessions')
+  sessions(@Req() req: Context) {
+    return this.service.sessionSummary(req);
+  }
+  @Post('sessions/revoke-others') revokeOthers(@Req() req: Context, @Body() body: unknown) {
+    member(req);
+    return this.service.secure(req, confirmPassword.parse(body));
+  }
+  @Post('password') async passwordChange(
+    @Req() req: Context,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    member(req);
+    const result = await this.service.secure(req, passwordChange.parse(body));
+    res.clearCookie(cookieName('sh_session'), cookie);
+    return result;
   }
   @Post('logout') async logout(@Req() req: Context, @Res({ passthrough: true }) res: Response) {
     await this.service.revoke(this.db, req);

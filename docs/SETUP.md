@@ -102,3 +102,7 @@ No migration. Refresh after a 409. Clients must pass expected (account updatedAt
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 Reapply npm run db:migrate for dev/test and the documented opt-in demo:setup for updated database/grants.sql. No new schema migration or external asset account.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+No new environment values or database migration. Use two private browser contexts for manual session checks. Do not reuse real passwords.

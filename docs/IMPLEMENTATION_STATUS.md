@@ -71,3 +71,7 @@ FR-07/08/20/21/22 expanded. Separate application and account lists with status, 
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 FR-01/02/03/06/19 expanded. Searchable archive, category and sorting filters, staff specification inputs, new SKU with optional pack, read-only unit conversions, retail history and product placeholder galleries. No remote media connection.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+FR-04/12/20/21/22 PARTIAL · Dedicated profile, password change with reauthentication, active session summary, sign out other sessions, ownership-safe shipping and billing preferences and support navigation.

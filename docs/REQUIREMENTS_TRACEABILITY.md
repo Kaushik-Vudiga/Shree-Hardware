@@ -44,3 +44,7 @@ apps/api/src/modules/wholesale{,-directory}.ts, pricing.ts, notifications.ts, co
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 apps/api/src/modules/{catalogue,product-media,price-admin}.ts and apps/web/src/{components/gallery.tsx,app/admin/products,app/products}. GET /api/v1/admin/products, PUT /admin/products/:id/images (catalog.manage), POST /admin/products/:id/variants also requires pricing.manage. GET /admin/retail-prices/:id and /admin/products/retail/[id] UI require pricing.read + pricing.manage. Existing ProductImage, ProductVariant, attributes, units, stock and retail prices. Product cards and detail show local assets only. PARTIAL.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+apps/api/src/modules/{identity,customers}.ts and apps/web/src/app/account/{profile,addresses}. Authenticated GET /api/v1/auth/sessions returns only dates and other active count. POST /auth/password and /auth/sessions/revoke-others require the current password. POST /addresses/:id/default checks type and owner. Existing users, user_sessions, password_resets, customer_addresses and audit logs.

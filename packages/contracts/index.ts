@@ -116,10 +116,20 @@ export const address = z.strictObject({
   addressLine1: name,
   city: name,
   state: name,
-  stateCode: name.max(10),
+  stateCode: name.toUpperCase().regex(/^[A-Z0-9-]{2,10}$/),
   pincode: z.string().regex(/^[1-9]\d{5}$/),
 });
-export type Address = z.infer<typeof address> & { id: string };
+export const defaultAddress = z.strictObject({ kind: z.enum(['shipping', 'billing']) });
+export type Address = z.infer<typeof address> & {
+  id: string;
+  isDefaultShipping?: boolean;
+  isDefaultBilling?: boolean;
+};
+export const confirmPassword = z.strictObject({ currentPassword: password });
+export const passwordChange = confirmPassword
+  .extend({ newPassword: password })
+  .refine((v) => v.currentPassword !== v.newPassword, 'Choose a different password');
+export type SessionSummary = { createdAt: string; expiresAt: string; others: number };
 export const apply = z.strictObject({
   businessName: name,
   businessType: z.enum([

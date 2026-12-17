@@ -84,3 +84,7 @@ Use the application ID across queues. Preserve the combined route. Reinstatement
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 Use existing owner and primary constraints. Product row lock and ordered ID comparison guard whole-gallery replacement. Accept only known views and nonempty alt text. SKU additions use the existing validated publication path and DEV_UNCLASSIFIED. Existing conversions remain immutable.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+Verify Argon2 credentials outside the transaction. Lock the user, recheck current session, active user and prior hash inside it. Use user-first ordering for reset issue and consumption too. Change revokes all sessions and outstanding resets, followed by fresh login. Shipping and billing choices are independent and serialized per user.

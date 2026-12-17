@@ -28,3 +28,7 @@ Wholesale directories, status changes and tier history PASS. Next expand searcha
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 SKU, gallery, archive and retail history checks added. Next focus on profile security and saved address defaults.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+Local self-service password and address controls PASS. Next add movement history filters and improve return/refund queues.

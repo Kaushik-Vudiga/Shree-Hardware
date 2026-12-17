@@ -84,3 +84,7 @@ Removed document IDs for staff lacking independent proof permissions. Orders, qu
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 Runtime gains INSERT and DELETE on product_images for atomic replacement. Application only replaces local, current product metadata. Reevaluate table privileges and add provider ownership enforcement before remote media. No arbitrary URL, upload, file path or owner accepted.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+Password changes cannot target another user ID. Current session and reset invalidation are atomic and logged. Sessions API omits IDs, tokens, hashes, IP and user agent. Check rate limiting across multiple processes before launch.

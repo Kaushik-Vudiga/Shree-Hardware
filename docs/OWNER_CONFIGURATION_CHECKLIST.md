@@ -55,3 +55,7 @@ Confirm reinstatement and verification renewal procedures before commercial use.
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 Before licensed photos, specify approved assets, provider credentials, upload moderation, retention and deletion procedures. Tier and retail tax configuration remains inactive.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+Approve recovery channel, verification rules, staff MFA and session policy. Confirm state code directory and billing address model before real invoicing.

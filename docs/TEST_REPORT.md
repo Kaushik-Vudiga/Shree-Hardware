@@ -142,3 +142,7 @@ PASS · npm run integration 23/23 after aligning TypeScript narrowing with the a
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 PASS · npm run db:migrate, isolated demo:setup, integration 24/24, lint, typecheck and build -w @shree/web. First Chrome run matched both category controls. Scoped the selector, then axe detected adjacent undersized pricing links. Increased touch heights to 44px and corrected radio sizing. Rebuilt and reran npm run e2e PASS 2/2 including gallery editor and product detail. Inspected corrected screenshot. Actions 50051869610 PASS on f5ba390.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+PASS · npm run integration 26/26, lint, typecheck and build -w @shree/web. Chrome launch timed out during a 2h clock jump. Docker healthy on recheck. Retry exposed HTTP 429 on the shared identity endpoint. Applied React request-scoped memoization and disabled speculative admin sidebar requests with unchanged API limits. Rebuild + npm run e2e PASS 2/2 including password rotation, new login, both defaults and profile axe. Actions 50053514264 PASS a01556c.

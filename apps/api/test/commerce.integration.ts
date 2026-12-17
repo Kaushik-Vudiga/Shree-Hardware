@@ -156,6 +156,28 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   };
   const address = await u.call('addresses', details);
   assert.equal(address.status, 201);
+  await t.test('independent shipping and billing defaults are owner-only and atomic', async () => {
+    const second = (await u.call('addresses', { ...details, recipientName: 'Second' })).data;
+    const path = (key: string) => 'addresses/' + key + '/default';
+    assert.equal((await u.call('addresses', { ...details, stateCode: '!' })).status, 400);
+    assert.equal((await admin.call(path(second.id), { kind: 'shipping' })).status, 404);
+    assert.equal((await u.call(path(second.id), { kind: 'both' })).status, 400);
+    const pair = await Promise.all(
+      [second.id, address.data.id].map((key) => u.call(path(key), { kind: 'shipping' })),
+    );
+    assert.deepEqual(
+      pair.map((x) => x.status),
+      [201, 201],
+    );
+    const [first, other] = (await u.call('addresses')).data;
+    assert.equal(first.isDefaultShipping, true);
+    assert.equal(other.isDefaultShipping, false);
+    assert.equal((await u.call(path(other.id), { kind: 'billing' })).status, 201);
+    const rows = (await u.call('addresses')).data;
+    assert.equal(rows[0].id, first.id);
+    assert.equal(rows[1].isDefaultBilling, true);
+    assert.equal((await u.call('addresses/' + second.id, {}, 'DELETE')).status, 200);
+  });
   assert.equal((await admin.call('addresses/' + address.data.id, details, 'PATCH')).status, 404);
   assert.equal((await admin.call('addresses/' + address.data.id, {}, 'DELETE')).status, 404);
   assert.equal((await u.call('delivery/999999')).data.status, 'UNCONFIGURED');

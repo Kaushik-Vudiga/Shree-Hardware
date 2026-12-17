@@ -43,3 +43,7 @@ Boards 12, 31 and 44 reviewed. Refine /admin/wholesale/accounts and /application
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 Boards 15, 17 and 23 reviewed. Refine catalogue filters, compact specification entry, gallery positions and price timeline. Keep local placeholder labels and alt text until licensed photos exist.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+Boards 10 and 11 inspected. Preserve labelled password controls, clear session expiry, account navigation and independent address choices at narrow widths.

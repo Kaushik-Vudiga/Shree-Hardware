@@ -1,6 +1,6 @@
 import { get, me } from '../../../lib/server';
 import { redirect } from 'next/navigation';
-import { AddressForm } from '../../../components/customer';
+import { AddressDefaults, AddressForm } from '../../../components/customer';
 import type { Address, Delivery } from '@shree/contracts';
 import Link from 'next/link';
 async function Coverage({ pin }: { pin: string }) {
@@ -36,6 +36,7 @@ export default async function Addresses() {
             </p>
             <p>{a.phone}</p>
             <Coverage pin={a.pincode} />
+            <AddressDefaults item={a} />
             <AddressForm address={a} />
           </article>
         ))}

@@ -10,9 +10,9 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { address, profile, id, type Delivery } from '@shree/contracts';
+import { defaultAddress, address, profile, id, type Delivery } from '@shree/contracts';
 import type { z } from 'zod';
-import { member, type Context } from '../common.js';
+import { audit, member, type Context } from '../common.js';
 import { Database, type Tx } from '../database.js';
 const fields = {
   id: true,
@@ -30,15 +30,41 @@ export const ownedAddress = (tx: Tx, userId: string, key: string) =>
 export class Customers {
   constructor(private db: Database) {}
   async profile(userId: string, data: z.infer<typeof profile>) {
-    await this.db.customerProfile.update({ where: { userId }, data });
+    await this.db.$transaction(async (tx) => {
+      await tx.customerProfile.update({ where: { userId }, data });
+      await audit(tx, userId, 'account.profile', 'User', userId);
+    });
     return data;
   }
   addresses(userId: string) {
     return this.db.customerAddress.findMany({
       where: { userId },
-      select: fields,
-      orderBy: { createdAt: 'desc' },
+      select: { ...fields, isDefaultShipping: true, isDefaultBilling: true },
+      orderBy: [
+        { isDefaultShipping: 'desc' },
+        { isDefaultBilling: 'desc' },
+        { createdAt: 'desc' },
+        { id: 'asc' },
+      ],
       take: 100,
+    });
+  }
+  choose(userId: string, key: string, kind: 'shipping' | 'billing') {
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM users WHERE id=${userId}::uuid FOR UPDATE`;
+      const shipping = kind === 'shipping';
+      const field = shipping ? 'isDefaultShipping' : 'isDefaultBilling';
+      await tx.customerAddress.findFirstOrThrow({
+        where: { id: key, userId, type: { in: ['BOTH', shipping ? 'SHIPPING' : 'BILLING'] } },
+        select: { id: true },
+      });
+      await tx.customerAddress.updateMany({
+        where: { userId, [field]: true },
+        data: { [field]: false },
+      });
+      await tx.customerAddress.update({ where: { id: key, userId }, data: { [field]: true } });
+      await audit(tx, userId, 'address.default.' + kind, 'CustomerAddress', key);
+      return { id: key, kind };
     });
   }
   create(userId: string, data: z.infer<typeof address>) {
@@ -94,6 +120,13 @@ class CustomerController {
   }
   @Post('addresses') save(@Req() r: Context, @Body() body: unknown) {
     return this.customers.create(member(r).id, address.parse(body));
+  }
+  @Post('addresses/:id/default') choose(
+    @Req() r: Context,
+    @Param('id') key: string,
+    @Body() body: unknown,
+  ) {
+    return this.customers.choose(member(r).id, id.parse(key), defaultAddress.parse(body).kind);
   }
   @Patch('addresses/:id') edit(@Req() r: Context, @Param('id') key: string, @Body() body: unknown) {
     return this.customers.edit(member(r).id, id.parse(key), address.parse(body));

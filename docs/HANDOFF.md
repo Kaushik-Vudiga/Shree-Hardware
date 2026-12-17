@@ -55,3 +55,7 @@ Follow Wholesale review → Applications or Wholesale accounts. Open an applicat
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 At /admin/products search by name or SKU. Choose publication status, category and sort. Open a published item for gallery, SKU and price history controls. Use placeholder descriptions only.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+Account → Profile and security. Use synthetic credentials. Verify the current password before ending other sessions. A successful password change requires signing in again. Select address preferences at /account/addresses.

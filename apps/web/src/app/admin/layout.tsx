@@ -41,7 +41,7 @@ export default async function Admin({ children }: { children: React.ReactNode })
   if (!u.permissions.length) return <h1>Staff access required</h1>;
   const items = links.map(([name, href, permission, Icon]) =>
     !permission || u.permissions.includes(permission) ? (
-      <Link href={href} key={name} className="row">
+      <Link prefetch={false} href={href} key={name} className="row">
         <Icon aria-hidden="true" size={20} />
         {name}
       </Link>
@@ -61,7 +61,7 @@ export default async function Admin({ children }: { children: React.ReactNode })
         {u.permissions.some((p) =>
           ['orders.read', 'wholesale.read', 'quotations.manage', 'payments.read'].includes(p),
         ) && (
-          <Link className="row" href="/admin/notifications">
+          <Link prefetch={false} className="row" href="/admin/notifications">
             <Bell size={20} aria-hidden />
             Notifications
           </Link>

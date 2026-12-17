@@ -17,6 +17,26 @@ export function Profile({ name }: { name: string }) {
     </details>
   );
 }
+export function AddressDefaults({ item }: { item: Address }) {
+  return (
+    <div className="stack">
+      {(['shipping', 'billing'] as const).map((kind) =>
+        (kind === 'shipping' ? item.isDefaultShipping : item.isDefaultBilling) ? (
+          <strong key={kind} className="gold">
+            Default {kind} address
+          </strong>
+        ) : (
+          <Form
+            key={kind}
+            secondary
+            label={'Use for ' + kind + ' by default'}
+            run={() => send('addresses/' + item.id + '/default', { kind })}
+          />
+        ),
+      )}
+    </div>
+  );
+}
 export function AddressForm({ address: a }: { address?: Address }) {
   const [revision, setRevision] = useState(0);
   return (

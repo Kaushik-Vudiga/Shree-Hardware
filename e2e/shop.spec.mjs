@@ -303,6 +303,10 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await shopper.getByLabel(label, { exact: true }).fill(val);
   await shopper.getByRole('button', { name: 'Save address' }).click();
   await expect(shopper.getByText('Delivery coverage not configured.')).toBeVisible();
+  await shopper.getByRole('button', { name: 'Use for shipping by default' }).click();
+  await expect(shopper.getByText('Default shipping address')).toBeVisible();
+  await shopper.getByRole('button', { name: 'Use for billing by default' }).click();
+  await expect(shopper.getByText('Default billing address')).toBeVisible();
   await shopper.goto('/checkout');
   await shopper.getByRole('button', { name: 'Check delivery' }).click();
   await expect(
@@ -551,6 +555,21 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await fixture.query('delete from delivery_zones where id=$1', [zone]);
     await fixture.end();
   }
+  await shopper.goto('/account');
+  await shopper.getByRole('link', { name: 'Profile and security' }).click();
+  await shopper.getByText('Change password', { exact: true }).click();
+  await auditPage(shopper, 'Profile security');
+  await shopper.screenshot({ path: info.outputPath('account-security.png'), fullPage: true });
+  const newSecret = randomUUID();
+  await shopper.getByLabel('Current password', { exact: true }).fill(buyer.password);
+  await shopper.getByLabel('New password', { exact: true }).fill(newSecret);
+  await shopper.getByLabel('Repeat new password').fill(newSecret);
+  await shopper.getByRole('button', { name: 'Change password and sign out' }).click();
+  await shopper.waitForURL('**/login');
+  await shopper.getByLabel('Email').fill(buyer.email);
+  await shopper.getByLabel('Password').fill(newSecret);
+  await shopper.getByRole('button', { name: 'Sign in' }).click();
+  await expect(shopper.getByText(buyer.email)).toBeVisible();
   await shopContext.close();
 });
 test('responsive home, keyboard, empty, errors and reduced motion', async ({ page }, info) => {

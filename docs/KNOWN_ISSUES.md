@@ -40,3 +40,7 @@ No real verification, re-verification or scheduled-tier cancellation. Historical
 ### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
 
 Product placeholders only. No licensed product photography, Cloudinary credentials, variant imagery, archive recovery, category editing, bulk imports, in-place variant conversions or approved product tax assignment. Archive view covers products with active category/default unit. Product lists still limit category choices to 100.
+
+### Phase 5 · FR-04/12/20/21/22 · Account security
+
+Session overview is aggregate only. No device fingerprints, external reset delivery, email verification or MFA. A default controls address ordering, never overrides an explicit checkout selection or splits billing snapshots.

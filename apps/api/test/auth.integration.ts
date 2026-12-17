@@ -49,3 +49,53 @@ test('CSRF, escalation, rotation, revocation, expiry, reset replay and rate limi
   for (let i = 0; i < 8; i++) await u.call('auth/login', {});
   assert.equal((await login()).status, 429);
 });
+
+test('password reauthentication, revocation, reset fencing and session privacy', async (t) => {
+  const app = await bootstrap();
+  t.after(() => app.close());
+  await app.listen(0, '127.0.0.1');
+  const base = await app.getUrl(),
+    a = client(base),
+    b = client(base),
+    other = client(base);
+  const { email, password } = a.details,
+    db = app.get(Database);
+  const change = 'auth/password',
+    revoke = 'auth/sessions/revoke-others',
+    list = 'auth/sessions';
+  const payload = { currentPassword: password, newPassword: password + '#' };
+  assert.equal((await a.call(change, payload)).status, 401);
+  await a.register();
+  await other.register();
+  const profile = (await a.call('me')).data;
+  const login = () => b.call('auth/login', { email, password });
+  assert.equal((await login()).status, 201);
+  const sessions = (await a.call(list)).data;
+  assert.deepEqual(Object.keys(sessions).sort(), ['createdAt', 'expiresAt', 'others']);
+  assert.equal(sessions.others, 1);
+  assert.equal((await a.call(revoke, { currentPassword: password + '!' })).status, 401);
+  assert.equal((await b.call('me')).status, 200);
+  assert.equal((await a.call(revoke, { currentPassword: password })).status, 201);
+  assert.equal((await b.call('me')).status, 401);
+  assert.equal((await a.call(list)).data.others, 0);
+  await login();
+  assert.equal((await a.call(change, { ...payload, userId: profile.id })).status, 400);
+  assert.equal((await a.call(change, { ...payload, newPassword: password })).status, 400);
+  assert.equal((await a.call(change, { ...payload, currentPassword: password + '!' })).status, 401);
+  let secret = '';
+  await app.get(Identity).requestReset(email, async (_, value) => {
+    secret = value;
+  });
+  const race = await Promise.all([a.call(change, payload), b.call(change, payload)]);
+  assert.deepEqual(race.map((r) => r.status).sort(), [201, 401]);
+  assert.equal((await a.call('me')).status, 401);
+  assert.equal((await b.call('me')).status, 401);
+  assert.equal((await other.call('me')).status, 200);
+  assert.equal((await a.call('auth/reset', { token: secret, password })).status, 401);
+  assert.equal((await login()).status, 401);
+  assert.equal((await a.call('auth/login', { email, password: payload.newPassword })).status, 201);
+  assert.equal(
+    await db.auditLog.count({ where: { action: 'account.password', entityId: profile.id } }),
+    1,
+  );
+});

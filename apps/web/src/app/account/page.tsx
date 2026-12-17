@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { me } from '../../lib/server';
-import { Profile } from '../../components/customer';
+
 import { Logout } from '../../components/access';
 import Link from 'next/link';
 export default async function Account() {
@@ -27,7 +27,12 @@ export default async function Account() {
       <Link href="/account/wishlist" className="outline">
         Wishlist
       </Link>
-      <Profile name={u.firstName} />
+      <Link href="/account/profile" className="outline">
+        Profile and security
+      </Link>
+      <Link href="/support" className="outline">
+        Support
+      </Link>
       <Link href="/account/addresses" className="outline">
         Saved addresses
       </Link>
