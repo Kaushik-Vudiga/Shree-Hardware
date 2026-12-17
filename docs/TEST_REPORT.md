@@ -138,3 +138,7 @@ PASS · npm run generate (after correcting P1012 on the unapplied composite rela
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 PASS · npm run integration 23/23 after aligning TypeScript narrowing with the account-only branch. Concurrent transitions, stale updates, evidence restrictions, schedule conflicts and entitlement regression. PASS lint, typecheck, build -w @shree/web. Chrome initial selector timeout on Status, role-based locator fixed. npm run e2e rerun PASS 2/2 including suspended → reinstated, history, proof, tier and selected axe checks. Desktop account detail screenshot inspected. Actions 50050215786 PASS on ff5de45.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+PASS · npm run db:migrate, isolated demo:setup, integration 24/24, lint, typecheck and build -w @shree/web. First Chrome run matched both category controls. Scoped the selector, then axe detected adjacent undersized pricing links. Increased touch heights to 44px and corrected radio sizing. Rebuilt and reran npm run e2e PASS 2/2 including gallery editor and product detail. Inspected corrected screenshot. Actions 50051869610 PASS on f5ba390.

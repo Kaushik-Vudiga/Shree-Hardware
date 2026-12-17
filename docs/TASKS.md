@@ -24,3 +24,7 @@ Local draft preview, history and endorsement gate PASS. Next implement wholesale
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 Wholesale directories, status changes and tier history PASS. Next expand searchable catalogue, product metadata and image controls.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+SKU, gallery, archive and retail history checks added. Next focus on profile security and saved address defaults.

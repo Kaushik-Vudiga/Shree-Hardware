@@ -55,6 +55,21 @@ class PriceAdmin {
     private db: Database,
     private policies: Policies,
   ) {}
+  @Get('retail-prices/:id')
+  async retailHistory(@Req() r: Context, @Param('id') raw: string, @Query() q: unknown) {
+    member(r, 'pricing.read', 'pricing.manage');
+    const { page } = z
+      .strictObject({ page: z.coerce.number().int().min(1).max(10000).default(1) })
+      .parse(q);
+    const rows = await this.db.retailPrice.findMany({
+      where: { salesUnitId: id.parse(raw), currencyCode: 'INR' },
+      orderBy: [{ validFrom: 'desc' }, { id: 'desc' }],
+      skip: (page - 1) * 20,
+      take: 21,
+      select: { id: true, unitPrice: true, validFrom: true, validTo: true, isTaxInclusive: true },
+    });
+    return { items: rows.slice(0, 20), more: rows.length > 20 };
+  }
   @Post('retail-prices') retail(@Req() r: Context, @Body() body: unknown) {
     const actor = member(r, 'pricing.read', 'pricing.manage');
     const { unitId, expected, price, effectiveAt } = retailChange.parse(body);

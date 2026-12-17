@@ -23,3 +23,6 @@ GRANT SELECT,INSERT,DELETE ON wishlist_items TO RUNTIME_ROLE;
 GRANT INSERT ON promotions,coupons TO RUNTIME_ROLE;
 GRANT UPDATE(name,type,status,value,maximum_discount,minimum_order_amount,usage_limit,per_customer_limit,starts_at,ends_at) ON promotions TO RUNTIME_ROLE;
 GRANT SELECT, INSERT ON configuration_drafts, configuration_reviews TO RUNTIME_ROLE;
+
+-- Product-level synthetic galleries are replaced atomically. No updates to image owners.
+GRANT INSERT, DELETE ON product_images TO RUNTIME_ROLE;

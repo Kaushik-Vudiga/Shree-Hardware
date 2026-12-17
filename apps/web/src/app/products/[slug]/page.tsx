@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { Purchase } from '../../../components/purchase';
 import { Glyph } from '../../../components/shell';
 import { SaveProduct } from '../../../components/wishlist';
@@ -20,8 +21,27 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
       </Link>
       <div className="columns">
         <div className="panel empty">
-          <Glyph label={p.category} size={112} />
-          <p>Product photo unavailable</p>
+          {p.images.length ? (
+            <div className="stack">
+              {p.images.map((i) => (
+                <figure key={i.id}>
+                  <Image
+                    unoptimized
+                    src={'/placeholders/' + i.view + '.svg'}
+                    width={300}
+                    height={214}
+                    alt={i.alt}
+                  />
+                  <figcaption>{i.primary ? 'Primary · ' : ''}Illustration only</figcaption>
+                </figure>
+              ))}
+            </div>
+          ) : (
+            <>
+              <Glyph label={p.category} size={112} />
+              <p>Product photo unavailable</p>
+            </>
+          )}
         </div>
         <section className="panel">
           <Purchase product={p} />

@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { Glyph, Empty } from './shell';
 import { browse, type Category, type Listing, type Product } from '@shree/contracts';
@@ -8,11 +9,22 @@ export function Cards({ items }: { items: Product[] }) {
     <div className="cards">
       {items.map((p) => {
         const v = p.variants[0],
-          u = v.units[0];
+          u = v.units[0],
+          photo = p.images.find((i) => i.primary);
         return (
           <Link href={'/products/' + p.slug} key={p.id} className="panel product">
             <div className="art">
-              <Glyph label={p.category} size={64} />
+              {photo ? (
+                <Image
+                  src={'/placeholders/' + photo.view + '.svg'}
+                  alt={photo.alt}
+                  unoptimized
+                  fill
+                  style={{ objectFit: 'contain' }}
+                />
+              ) : (
+                <Glyph label={p.category} size={64} />
+              )}
               <ArrowUpRight className="arrow" size={18} />
             </div>
             <div className="copy">

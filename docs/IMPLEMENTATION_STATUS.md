@@ -67,3 +67,7 @@ PARTIAL · Configuration proposals for seller and invoice, SKU tax component, de
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 FR-07/08/20/21/22 expanded. Separate application and account lists with status, paginated business/city search, detail, review, suspension and reinstatement. Unit history supports immediate and scheduled wholesale rates.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+FR-01/02/03/06/19 expanded. Searchable archive, category and sorting filters, staff specification inputs, new SKU with optional pack, read-only unit conversions, retail history and product placeholder galleries. No remote media connection.

@@ -13,6 +13,8 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
+import { ProductMedia, localPhoto } from './product-media.js';
+import { adminCatalogue } from '@shree/contracts';
 import { z } from 'zod';
 import {
   browse,
@@ -102,12 +104,14 @@ export class Catalogue {
     userId?: string,
     detail?: string,
     savedOnly = false,
+    state: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE',
   ): Promise<Listing> {
-    const { page, q } = params;
+    const { page } = params;
+    const q = params.q.replace(/[\\%_]/g, '\\$&');
     const where: Prisma.ProductWhereInput = {
       slug: detail,
       ...(savedOnly ? { wishlistItems: { some: { userId: id.parse(userId) } } } : {}),
-      status: 'ACTIVE',
+      status: state,
       categories: { some: { category: { slug: params.category, isActive: true } } },
       variants: {
         some: { ...active, isDefault: true, salesUnits: { some: { ...listed, isDefault: true } } },
@@ -134,6 +138,7 @@ export class Catalogue {
             { id: 'asc' },
           ],
           include: {
+            images: { orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }], take: 3 },
             wishlistItems: { where: { userId: userId ?? { in: [] } }, select: { productId: true } },
             categories: { where: { category: { isActive: true } }, include: { category: true } },
             variants: {
@@ -154,6 +159,7 @@ export class Catalogue {
           name: p.name,
           description: p.description ?? '',
           category: p.categories[0].category.name,
+          images: p.images.flatMap((x) => localPhoto(p.id, x)),
           categorySlug: p.categories[0].category.slug,
           saved: p.wishlistItems.length > 0,
           variants: p.variants
@@ -231,6 +237,26 @@ export class Catalogue {
       });
       await audit(tx, actor, 'product.publish', 'Product', product.id);
       return { id: product.id, slug: p.slug };
+    });
+  }
+  addVariant(
+    actor: string,
+    productId: string,
+    input: z.infer<typeof productInput>['variants'][number],
+  ) {
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM products WHERE id=${productId}::uuid FOR UPDATE`;
+      const p = await tx.product.findUniqueOrThrow({
+        where: { id: productId, status: 'ACTIVE' },
+        select: { _count: { select: { variants: true } } },
+      });
+      if (p._count.variants >= 20) throw new ConflictException('Variant limit reached.');
+      const tax = await tx.taxCategory.findUniqueOrThrow({
+        where: { code: 'DEV_UNCLASSIFIED', isActive: false },
+      });
+      await this.variant(tx, productId, tax.id, input, false);
+      await audit(tx, actor, 'product.variant', 'Product', productId);
+      return { sku: input.sku };
     });
   }
   private async variant(
@@ -343,6 +369,11 @@ class CatalogueController {
     if (!result.items.length) throw new NotFoundException();
     return result.items[0];
   }
+  @Get('admin/products') adminList(@Req() r: Context, @Query() raw: unknown) {
+    const actor = member(r, 'catalog.manage');
+    const { state, ...query } = adminCatalogue.parse(raw);
+    return this.service.list(query, actor.id, undefined, false, state);
+  }
   @Get('admin/units') units(@Req() req: Context) {
     member(req, 'catalog.manage');
     return this.service.units();
@@ -354,6 +385,14 @@ class CatalogueController {
     return this.service.create(
       member(req, 'catalog.manage', 'pricing.manage').id,
       productInput.parse(body),
+    );
+  }
+  @Post('admin/products/:id/variants')
+  addVariant(@Req() r: Context, @Param('id') key: string, @Body() raw: unknown) {
+    return this.service.addVariant(
+      member(r, 'catalog.manage', 'pricing.manage').id,
+      id.parse(key),
+      productInput.shape.variants.element.parse(raw),
     );
   }
   @Patch('admin/products/:id') edit(
@@ -373,5 +412,5 @@ class CatalogueController {
     );
   }
 }
-@Module({ controllers: [CatalogueController], providers: [Catalogue] })
+@Module({ controllers: [CatalogueController, ProductMedia], providers: [Catalogue] })
 export class CatalogueModule {}

@@ -39,3 +39,7 @@ Review /admin/configuration preview, audit history and long values at narrow wid
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 Boards 12, 31 and 44 reviewed. Refine /admin/wholesale/accounts and /applications, selected detail, decision history and /pricing/[id] without broadening access. Retain existing inline confirmation and reauthentication warning.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+Boards 15, 17 and 23 reviewed. Refine catalogue filters, compact specification entry, gallery positions and price timeline. Keep local placeholder labels and alt text until licensed photos exist.

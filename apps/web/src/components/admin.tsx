@@ -1,4 +1,5 @@
 'use client';
+import { Gallery, Specs, specs, AddVariant } from './gallery';
 import { useRef, useState } from 'react';
 import { Form, Field, value } from './forms';
 import { send } from '../lib/api';
@@ -47,7 +48,13 @@ export function Publish({
                 description: value(f, 'description'),
                 categoryId: value(f, 'category'),
                 variants: [
-                  { sku: value(f, 'sku'), label: value(f, 'label'), base, units: selling },
+                  {
+                    sku: value(f, 'sku'),
+                    label: value(f, 'label'),
+                    base,
+                    specs: specs(f),
+                    units: selling,
+                  },
                 ],
               });
               reset(key + 1);
@@ -101,6 +108,7 @@ export function Publish({
                 <Field label="Pack price (₹)" name="unitPrice" inputMode="decimal" />
               </>
             )}
+            <Specs />
             <p>Starts with zero stock. Tax classification pending.</p>
           </Form>
         </details>
@@ -110,7 +118,15 @@ export function Publish({
 }
 import { RetailForm } from './prices';
 import Link from 'next/link';
-export function Edit({ item, pricing }: { item: Product; pricing: boolean }) {
+export function Edit({
+  item,
+  pricing,
+  units,
+}: {
+  item: Product;
+  pricing: boolean;
+  units: { code: string; dimension: string }[];
+}) {
   return (
     <details className="panel">
       <summary>
@@ -135,9 +151,29 @@ export function Edit({ item, pricing }: { item: Product; pricing: boolean }) {
           defaultValue={item.description}
         />
       </Form>
+      <Gallery item={item} />
+      {item.variants.map((v) => (
+        <p key={v.id}>
+          {v.sku} ·{' '}
+          {v.units.map((u) => '1 ' + u.code + ' = ' + u.factor + ' ' + v.base).join(' · ')}
+        </p>
+      ))}
       {pricing && (
         <>
+          <AddVariant item={item} units={units} />
           <RetailForm item={item} />
+          {item.variants.flatMap((v) =>
+            v.units.map((u) => (
+              <Link
+                prefetch={false}
+                className="row gold"
+                key={u.id}
+                href={'/admin/products/retail/' + u.id}
+              >
+                Retail history · {v.sku} · {u.code}
+              </Link>
+            )),
+          )}
           {item.variants.flatMap((v) =>
             v.units.map((u) => (
               <Link className="row gold" key={u.id} href={'/admin/wholesale/pricing/' + u.id}>

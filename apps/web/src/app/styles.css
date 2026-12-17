@@ -195,6 +195,13 @@ select {
 input::placeholder {
   color: var(--muted);
 }
+details a.row.gold {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+input[type='radio'],
 input[type='checkbox'] {
   width: 22px;
   accent-color: var(--gold);

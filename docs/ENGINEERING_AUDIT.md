@@ -80,3 +80,7 @@ Runtime has SELECT/INSERT on both proposal tables. Composite author FK and CHECK
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 Removed document IDs for staff lacking independent proof permissions. Orders, quotations, decision audit and notes require orders.read, quotations.manage, audit.read and wholesale.approve respectively. User lock precedes review and revocation. Suspension/reinstatement notifications use distinct event keys.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+Runtime gains INSERT and DELETE on product_images for atomic replacement. Application only replaces local, current product metadata. Reevaluate table privileges and add provider ownership enforcement before remote media. No arbitrary URL, upload, file path or owner accepted.

@@ -141,7 +141,13 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.getByLabel('Category name').fill('Hand tools ' + code);
   await page.getByLabel('URL slug').first().fill(code);
   await page.getByRole('button', { name: 'Create category' }).click();
-  await expect(page.locator('option').filter({ hasText: 'Hand tools ' + code })).toHaveCount(1);
+  await expect(
+    page
+      .locator('select[name=category]')
+      .and(page.locator('details select'))
+      .locator('option')
+      .filter({ hasText: 'Hand tools ' + code }),
+  ).toHaveCount(1);
   await page.getByText('New product', { exact: true }).click();
   await page
     .getByLabel('Product name', { exact: true })
@@ -152,6 +158,8 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await form.getByLabel('Description').fill('Synthetic test fixture');
   await form.getByLabel('Category').selectOption({ label: 'Hand tools ' + code });
   await form.getByLabel('SKU').fill(code);
+  await form.getByLabel('Attribute 1').fill('Fixture');
+  await form.getByLabel('Value 1').fill('Synthetic');
   await form.getByLabel('Variant name').fill('Test');
   await form.getByLabel(/Retail price/).fill('100.00');
   await form.getByRole('button', { name: 'Publish product' }).click();
@@ -166,6 +174,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   page.once('dialog', (dialog) => dialog.accept());
   await editor.getByRole('button', { name: 'Set retail price' }).click();
   await expect(editor.getByText(/PCS · ₹99.95/)).toBeVisible();
+  await editor.getByText('Product images', { exact: true }).click();
+  await editor.getByRole('combobox', { name: 'View 1' }).selectOption('front');
+  await editor.getByLabel('Alternative text 1').fill('Box front placeholder');
+  page.once('dialog', (d) => d.accept());
+  const savedGallery = page.waitForResponse(
+    (r) => r.url().endsWith('/images') && r.request().method() === 'PUT',
+  );
+  await editor.getByRole('button', { name: 'Save gallery' }).click();
+  expect((await savedGallery).ok()).toBeTruthy();
+  await auditPage(page, 'Gallery editor');
   await page.screenshot({ path: info.outputPath('products.png') });
   await editor
     .getByRole('link', { name: /Wholesale pricing/ })
@@ -261,6 +279,8 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await auditPage(shopper, 'Cart');
   await shopper.screenshot({ path: info.outputPath('cart.png'), fullPage: true });
   await shopper.goto('/products/' + code);
+  await expect(shopper.getByRole('img', { name: 'Box front placeholder' })).toBeVisible();
+  await expect(shopper.getByText('Primary · Illustration only')).toBeVisible();
   await shopper.getByRole('button', { name: 'Save to wishlist' }).click();
   await expect(shopper.getByRole('button', { name: 'Remove from wishlist' })).toBeVisible();
   await shopper.goto('/account/wishlist');

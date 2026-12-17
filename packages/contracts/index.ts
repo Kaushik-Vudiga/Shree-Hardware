@@ -78,6 +78,7 @@ export type Variant = {
   specs: { name: string; value: string }[];
 };
 export type Product = Category & {
+  images: ProductPhoto[];
   saved: boolean;
   categorySlug: string;
   description: string;
@@ -632,3 +633,28 @@ export type TierHistory = PageSlice<{
     variant: { sku: string; status: string; product: { status: string } };
   };
 };
+
+export const asset = z.enum(['front', 'side', 'detail']);
+export const gallery = z
+  .strictObject({
+    expected: z.array(id).max(3),
+    images: z
+      .array(
+        z.strictObject({
+          view: asset,
+          alt: z.string().trim().min(3).max(200),
+          primary: z.boolean(),
+        }),
+      )
+      .max(3),
+  })
+  .refine(
+    ({ images }) =>
+      new Set(images.map((i) => i.view)).size === images.length &&
+      (!images.length || images.filter((i) => i.primary).length === 1),
+    'Select different views and exactly one primary.',
+  );
+export type ProductPhoto = z.infer<typeof gallery>['images'][number] & { id: string };
+export const adminCatalogue = browse.extend({
+  state: z.enum(['ACTIVE', 'ARCHIVED']).default('ACTIVE'),
+});

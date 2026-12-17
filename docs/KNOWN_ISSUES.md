@@ -36,3 +36,7 @@ Shape checks cannot validate a real GST registration, combine tax components, ch
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 No real verification, re-verification or scheduled-tier cancellation. Historical evidence is limited to decisions recorded in this system. Related orders and requests capped at ten each, decision history at twenty. Legacy combined list is a shortcut only.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+Product placeholders only. No licensed product photography, Cloudinary credentials, variant imagery, archive recovery, category editing, bulk imports, in-place variant conversions or approved product tax assignment. Archive view covers products with active category/default unit. Product lists still limit category choices to 100.

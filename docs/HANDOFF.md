@@ -51,3 +51,7 @@ Use /admin/configuration with an authorized local user, choose topic and a uniqu
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 Follow Wholesale review → Applications or Wholesale accounts. Open an application to inspect permissions and decision state. Products → Wholesale pricing opens a selling unit’s history. Test using a synthetic application only.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+At /admin/products search by name or SKU. Choose publication status, category and sort. Open a published item for gallery, SKU and price history controls. Use placeholder descriptions only.

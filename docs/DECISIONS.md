@@ -80,3 +80,7 @@ Use append-only versions per topic and code. Require a matching base version und
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 Use the application ID across queues. Preserve the combined route. Reinstatement requires approved history and an active user. With proof keys enabled the operator needs proof access and the original approver must have reviewed the sealed proof. Account updatedAt guards repeat decisions. Tier writes lock the sales unit and require the latest row ID after first publication. Scheduled replacement ends current tiers at the new start.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+Use existing owner and primary constraints. Product row lock and ordered ID comparison guard whole-gallery replacement. Accept only known views and nonempty alt text. SKU additions use the existing validated publication path and DEV_UNCLASSIFIED. Existing conversions remain immutable.

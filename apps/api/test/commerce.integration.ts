@@ -1349,7 +1349,82 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     },
   );
   if (!(await u.call('cart')).data.lines.length) await add('1');
-  await admin.call(endpoint + '/' + found.items[0].id, { archive: true }, 'PATCH');
+  await t.test('staff gallery, SKU additions, conversions, archive and history', async () => {
+    const productId = found.items[0].id;
+    const path = endpoint + '/' + productId;
+    const pictures = path + '/images';
+    const before = await db.inventoryLevel.findFirstOrThrow({ where: { variantId: v.id } });
+    const img = { view: 'front', alt: 'Test box', primary: true };
+    const data = { expected: [], images: [img, { ...img, view: 'side', primary: false }] };
+    assert.equal((await u.call(endpoint)).status, 403);
+    assert.equal((await u.call(pictures, data, 'PUT')).status, 403);
+    for (const images of [
+      [{ ...img, alt: '' }],
+      [{ ...img, primary: false }],
+      [img, img],
+      [{ ...img, imageUrl: 'invalid' }],
+      [{ ...img, view: '../' }],
+    ]) {
+      assert.equal((await admin.call(pictures, { ...data, images }, 'PUT')).status, 400);
+    }
+    const replace = () => admin.call(pictures, data, 'PUT');
+    assert.deepEqual(
+      (await Promise.all([replace(), replace()])).map((x) => x.status).sort(),
+      [200, 409],
+    );
+    const saved = (await u.call('products/' + slug)).data.images;
+    assert.equal(saved.length, 2);
+    assert.equal(saved[0].primary, true);
+    assert.equal(saved[1].view, 'side');
+    assert.equal('storageKey' in saved[0], false);
+    assert.equal(
+      (await admin.call(pictures, { images: [], expected: [randomUUID()] }, 'PUT')).status,
+      409,
+    );
+    assert.equal(
+      (
+        await admin.call(
+          pictures,
+          { images: [], expected: saved.map((x: { id: string }) => x.id) },
+          'PUT',
+        )
+      ).status,
+      200,
+    );
+    const another = {
+      ...item.variants[0],
+      sku: randomUUID(),
+      specs: [{ name: 'Finish', value: 'Synthetic' }],
+    };
+    const variants = path + '/variants';
+    assert.equal((await u.call(variants, another)).status, 403);
+    assert.equal(
+      (await admin.call(variants, { ...another, units: [{ ...pcs, factor: '2' }] })).status,
+      409,
+    );
+    assert.equal((await admin.call(variants, another)).status, 201);
+    const next = (
+      await admin.call(endpoint + '?q=' + another.sku + '&category=' + slug + '&sort=name')
+    ).data.items[0];
+    assert.equal(next.variants[1].specs[0].value, 'Synthetic');
+    assert.equal(next.variants[1].units[0].available, false);
+    const history = 'admin/retail-prices/' + unitId;
+    assert.equal((await u.call(history)).status, 403);
+    assert.ok((await admin.call(history)).data.items.length >= 3);
+    assert.equal((await admin.call(path, { archive: true }, 'PATCH')).status, 200);
+    assert.equal((await admin.call(variants, { ...another, sku: randomUUID() })).status, 404);
+    assert.equal((await admin.call(pictures, data, 'PUT')).status, 404);
+    assert.equal(
+      (await admin.call(endpoint + '?state=ARCHIVED&q=' + sku)).data.items[0].id,
+      productId,
+    );
+    assert.equal((await admin.call(endpoint + '?q=' + sku)).data.count, 0);
+    assert.equal((await add('1')).status, 409);
+    assert.deepEqual(
+      await db.inventoryLevel.findFirstOrThrow({ where: { variantId: v.id } }),
+      before,
+    );
+  });
   assert.equal((await u.call('cart')).data.subtotal, null);
   assert.equal((await u.call('products/' + slug)).status, 404);
 });

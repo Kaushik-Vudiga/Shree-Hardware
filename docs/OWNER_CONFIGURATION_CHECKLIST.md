@@ -51,3 +51,7 @@ Supply approved seller and invoice series, tax mappings, zones, operational rule
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 Confirm reinstatement and verification renewal procedures before commercial use. No membership, credit, external delivery or real proof intake.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+Before licensed photos, specify approved assets, provider credentials, upload moderation, retention and deletion procedures. Tier and retail tax configuration remains inactive.

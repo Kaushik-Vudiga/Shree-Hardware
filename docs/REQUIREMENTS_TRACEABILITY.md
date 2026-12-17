@@ -40,3 +40,7 @@ FR-12/13/17/18/20/21/22 · apps/api/src/modules/configuration.ts, packages/contr
 ### Phase 5 · FR-07/08/20/21/22 · Wholesale queues and pricing
 
 apps/api/src/modules/wholesale{,-directory}.ts, pricing.ts, notifications.ts, contracts and apps/web/src/app/admin/wholesale. GET /api/v1/admin/wholesale/{applications,accounts}[/:applicationId] maps to /admin/wholesale/{applications,accounts}?record=… (wholesale.read). POST /admin/wholesale/:id also requires wholesale.approve. GET /admin/tiers/:unitId and POST /admin/tiers use pricing.read + pricing.manage. UI /admin/wholesale/pricing/[id]. Existing application/account, proof, audit, session, outbox and wholesale tier tables. PARTIAL pending real verification rules.
+
+### Phase 5 · FR-01/02/03/06/19 · Catalogue and galleries
+
+apps/api/src/modules/{catalogue,product-media,price-admin}.ts and apps/web/src/{components/gallery.tsx,app/admin/products,app/products}. GET /api/v1/admin/products, PUT /admin/products/:id/images (catalog.manage), POST /admin/products/:id/variants also requires pricing.manage. GET /admin/retail-prices/:id and /admin/products/retail/[id] UI require pricing.read + pricing.manage. Existing ProductImage, ProductVariant, attributes, units, stock and retail prices. Product cards and detail show local assets only. PARTIAL.
