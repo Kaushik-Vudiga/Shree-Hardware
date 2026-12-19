@@ -82,3 +82,8 @@ Android, iOS, screen reader and high zoom matrix incomplete.
 ### Phase 6 · FR-09–22 · Financial restore and measurements
 
 Off-host recovery, key escrow, PITR and full HTTP cutover still require infrastructure. Demo setup is separate.
+
+
+### Phase 6 · FR-04/09/14–22 · Isolated demonstration
+
+The demo writes synthetic records and consumes sample stock. Never reuse its policies for live operations.

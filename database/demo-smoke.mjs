@@ -25,6 +25,7 @@ const staff = await c.newPage({ baseURL });
 const adminEmail = randomUUID() + '@example.invalid',
   password = randomUUID();
 let grant;
+let reviewGrant;
 try {
   for (const p of [staff, shopper]) {
     p.setDefaultTimeout(45000);
@@ -90,6 +91,9 @@ try {
     'wholesale.read',
     'wholesale.approve',
     'reports.read',
+    'operations.read',
+    'configuration.draft',
+    'configuration.review',
     'customers.manage',
   ];
   // No ADMIN grant. The API checks ownership of this lease on every request.
@@ -264,11 +268,68 @@ try {
   assert.equal(await accept(), converted);
   await read(shopper, 'orders/' + converted + '/cancel', {});
   assert((await read(staff, 'admin/reports')).orders > 0);
+  const health = await read(staff, 'admin/diagnostics');
+  assert(health.reservations.enabled && health.quotations.enabled);
+  assert.equal(health.outbox.external, false);
+  assert.equal(health.financial.polling, false);
+  assert.equal((await shopper.request.get(api + 'admin/diagnostics')).status(), 403);
+  assert.ok((await read(staff, 'admin/reports/activity')).payments);
+  assert.ok(Array.isArray((await read(staff, 'admin/payments/review')).items));
+  assert.ok((await read(shopper, 'auth/sessions')).expiresAt);
+  console.log(
+    'PASS isolated health, disabled integrations, activity report, payment queue and session summary',
+  );
   assert(
     (await read(staff, 'admin/customers/' + accountId)).orders.some(
       (o) => o.orderNumber === orderNumber,
     ),
   );
+  const reviewer = await c.newPage({ baseURL });
+  await reviewer.goto('/register');
+  await read(reviewer, 'auth/register', account(randomUUID() + '@example.invalid'));
+  const reviewerId = (await read(reviewer, 'me')).id;
+  await client.query('select pg_advisory_lock(739142,hashtext($1))', [reviewerId]);
+  reviewGrant = (
+    await client.query(
+      "insert into user_roles select $1,id,now() from roles where name='DEMO_SMOKE' returning user_id,role_id",
+      [reviewerId],
+    )
+  ).rows[0];
+  await client.query(
+    "insert into audit_logs(id,action,entity_type,entity_id) values(gen_random_uuid(),'demo.smoke_lease','User',$1)",
+    [reviewerId],
+  );
+  const configPath = 'admin/configuration';
+  const draft = await read(staff, configPath + '/drafts', {
+    topic: 'DELIVERY',
+    code: randomUUID().toUpperCase(),
+    validFrom: '2030-02-01',
+    validUntil: '2030-03-01',
+    baseVersion: 0,
+    body: {
+      zone: 'Synthetic',
+      pin: '999999',
+      fee: '1.00',
+      minimum: '',
+      opens: '08:00',
+      closes: '12:00',
+      availability: 'UNAVAILABLE',
+    },
+  });
+  const reviewUrl = configPath + '/' + draft.id + '/review',
+    decision = { decision: 'ENDORSED', note: 'Synthetic demo only' };
+  assert.equal((await post(staff, reviewUrl, decision)).code, 403);
+  assert.equal((await read(reviewer, reviewUrl, decision)).decision, 'ENDORSED');
+  await client.query('select pg_advisory_unlock(739142,hashtext($1))', [reviewerId]);
+  assert.equal((await read(reviewer, 'me')).permissions.length, 0);
+  const updated = await shopper.request.patch(api + 'me', {
+    headers: { origin: baseURL, 'x-shree': '1' },
+    data: { firstName: 'Fixture' },
+  });
+  assert.equal(updated.status(), 200);
+  assert.equal((await read(shopper, 'me')).firstName, 'Fixture');
+  await read(shopper, 'auth/sessions/revoke-others', { currentPassword: password });
+  console.log('PASS profile, session reauthentication and two-person inactive proposal review');
   // Simulate the runner losing its connection before cleanup. The user_roles
   // row still exists here, but this same authenticated session must lose access.
   await client.query('select pg_advisory_unlock(739142,hashtext($1))', [staffId]);
@@ -288,15 +349,27 @@ try {
   );
 } finally {
   try {
-    if (grant) {
-      await client.query('delete from user_roles where user_id=$1 and role_id=$2', [
-        grant.user_id,
-        grant.role_id,
-      ]);
-      await client.query('update user_sessions set revoked_at=now() where user_id=$1', [
-        grant.user_id,
-      ]);
-    }
+    await client.query('rollback');
+    for (const lease of [reviewGrant, grant])
+      if (lease) {
+        const grant = lease;
+        await client.query('delete from user_roles where user_id=$1 and role_id=$2', [
+          grant.user_id,
+          grant.role_id,
+        ]);
+        await client.query('update user_sessions set revoked_at=now() where user_id=$1', [
+          grant.user_id,
+        ]);
+        assert.equal(
+          (
+            await client.query('select from user_roles where user_id=$1 and role_id=$2', [
+              grant.user_id,
+              grant.role_id,
+            ])
+          ).rowCount,
+          0,
+        );
+      }
   } finally {
     await client.end();
     await c.close();

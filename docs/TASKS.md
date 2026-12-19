@@ -70,3 +70,8 @@ Measure synthetic latency, verify isolated demo, perform release rehearsal.
 ### Phase 6 · FR-09–22 · Financial restore and measurements
 
 Complete sequential regression, startup checks and the owner handoff.
+
+
+### Phase 6 · FR-04/09/14–22 · Isolated demonstration
+
+Preserve active branch and verify CI before the backlog test in HANDOFF.md.

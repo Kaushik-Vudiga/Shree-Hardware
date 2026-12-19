@@ -126,3 +126,8 @@ The previous fragment target could survive client navigation, obscuring reports.
 ### Phase 6 · FR-09–22 · Financial restore and measurements
 
 Use new databases with PUBLIC revoked, one source-only failure fixture, read-only service projections and rolled-back scale probes.
+
+
+### Phase 6 · FR-04/09/14–22 · Isolated demonstration
+
+Use independent synthetic staff identities under the existing short-lived DEMO_SMOKE lease. Check assignment removal and lost access before browser shutdown.

@@ -184,3 +184,8 @@ PASS web production build, npm run lint and Chrome 2/2. Tested staff dialog axe,
 ### Phase 6 · FR-09–22 · Financial restore and measurements
 
 PASS local populated restore after correcting a role assumption in plan measurement. 81 table counts and fingerprints, 349 orders and 132 refund rows. Read-only customer and staff services passed. 12 HTTP endpoints measured at concurrency 1 and 4.
+
+
+### Phase 6 · FR-04/09/14–22 · Isolated demonstration
+
+PASS npm run dev, readiness and health, ordinary home and 404 demo payment route. PASS explicit isolated demo:setup twice, demo:start and node database/demo-smoke.mjs. Both temporary assignments removed. Verified Tab, Enter, Tab from demo skip link to Shop all products and Enter to the six-product search page.
