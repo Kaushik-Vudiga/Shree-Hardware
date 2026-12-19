@@ -760,3 +760,29 @@ export type Activity = {
     failedEvents: number;
   };
 };
+
+const tally = z.int().nonnegative();
+const loopStatus = z.strictObject({
+  enabled: z.boolean(),
+  busy: z.boolean(),
+  lastSuccess: z.iso.datetime().nullable(),
+  lastFailure: z.iso.datetime().nullable(),
+  durationMs: tally.nullable(),
+  completed: tally,
+  failed: tally.nullable(),
+  due: tally,
+  oldest: tally.nullable(),
+});
+export const workerSummary = z.strictObject({
+  asOf: z.iso.datetime(),
+  reservations: loopStatus,
+  quotations: loopStatus,
+  outbox: z.strictObject({
+    external: z.literal(false),
+    waiting: tally,
+    oldest: tally.nullable(),
+    exhausted: tally,
+  }),
+  financial: z.strictObject({ held: tally, events: tally, polling: z.literal(false) }).optional(),
+});
+export type WorkerSummary = z.infer<typeof workerSummary>;

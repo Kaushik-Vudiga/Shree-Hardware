@@ -802,6 +802,18 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
               },
             });
           assert.deepEqual((await Promise.all([retry(), retry()])).sort(), ['FAILED', 'SKIPPED']);
+          const endpoint = 'admin/diagnostics';
+          assert.equal((await u.call(endpoint)).status, 403);
+          const health = (await admin.call(endpoint)).data;
+          assert.equal(health.reservations.enabled, false);
+          assert.equal(health.quotations.lastSuccess, null);
+          assert.ok(health.outbox.exhausted >= 1);
+          assert.equal(health.outbox.external, false);
+          assert.equal(health.financial.polling, false);
+          assert.doesNotMatch(
+            JSON.stringify(health),
+            /idempotencyKey|noticeId|payload|lastError|userId/,
+          );
           assert.equal(calls, 2);
         });
         assert.equal((await buyer.call('orders/' + orderId)).data.status, 'DELIVERED');

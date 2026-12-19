@@ -74,6 +74,11 @@ Open Retail coupons, filter by status and code and open Redemption history. No n
 Complete the reporting checkpoint, then worker diagnostics.
 
 
-### Phase 6 · FR-17 · Reporting and immutable dimensions
+### Phase 6 · FR-20/21 · Reporting and immutable dimensions
 
 Add permissioned worker diagnostics, bounded expiry sweeps and shutdown tests.
+
+
+### Phase 6 · FR-09/10/20/22 · Worker diagnostics
+
+Verify recovery on a populated synthetic clone, conflict handling, role isolation and claim interruption.

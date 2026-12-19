@@ -1,3 +1,4 @@
+import { runBatch } from '../batch.js';
 import { notify } from './notifications.js';
 import { Policies } from '../policies.js';
 import {
@@ -51,16 +52,29 @@ export class Quotes {
     private db: Database,
     private checkout: Checkout,
   ) {}
+  private after?: { validUntil: Date; id: string };
   async sweep() {
+    const mark = this.after;
     const due = await this.db.quotation.findMany({
-      where: { status: 'SENT', validUntil: { lte: new Date() } },
+      where: {
+        status: 'SENT',
+        validUntil: { lte: new Date() },
+        ...(mark
+          ? {
+              OR: [
+                { validUntil: { gt: mark.validUntil } },
+                { validUntil: mark.validUntil, id: { gt: mark.id } },
+              ],
+            }
+          : {}),
+      },
       orderBy: [{ validUntil: 'asc' }, { id: 'asc' }],
       take: 50,
-      select: { id: true, requestId: true },
+      select: { id: true, requestId: true, validUntil: true },
     });
-    let count = 0;
-    for (const quote of due) {
-      const expired = await this.db.$transaction(async (tx) => {
+    this.after = due.length === 50 ? due.at(-1) : undefined;
+    return runBatch(due, (quote) =>
+      this.db.$transaction(async (tx) => {
         // All close, conversion, revision and expiry paths take the request lock first.
         const request = await loadRequest(tx, quote.requestId);
         const result = await tx.quotation.updateMany({
@@ -84,10 +98,8 @@ export class Quotes {
           data: { action: 'quote.expire', entityType: 'Quotation', entityId: quote.id },
         });
         return true;
-      });
-      if (expired) count++;
-    }
-    return count;
+      }),
+    );
   }
   private async calculation(
     t: Tx,

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { Diagnostics, ExpirySupervisor } from './expiry.js';
 import { type Type, Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DatabaseModule, Database } from './database.js';
@@ -46,6 +47,7 @@ class HealthController {
 }
 @Module({
   providers: [
+    ExpirySupervisor,
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: Access },
   ],
@@ -71,7 +73,7 @@ class HealthController {
     IdentityModule,
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 240 }]),
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, Diagnostics],
 })
 export class AppModule {}
 export async function bootstrap(root: Type = AppModule) {

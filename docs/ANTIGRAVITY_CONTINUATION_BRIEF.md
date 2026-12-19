@@ -34,6 +34,11 @@ Demo ports are 3100 and 4100. Preserve the DEMO ONLY indicator, separate cookies
 Reconciled 5cac433, draft PR 1 and successful run 50082086388. Desktop and 360px coupon coverage in e2e/shop.spec.mjs exercises pricing.read history, empty results and inactive activation on /admin/promotions and /admin/promotions/[id]. Ordinary activation still needs approved settlement policy. No live transactions.
 
 
-### Phase 6 · FR-17 · Reporting and immutable dimensions
+### Phase 6 · FR-20/21 · Reporting and immutable dimensions
 
 GET /api/v1/admin/reports/activity and /admin/reports use IST intervals. reports.read gates orders, segment, SKU and category. Inventory, customer, promotion, RFQ, wholesale, return and payment metrics additionally check domain permissions. Migration 202612190012_reporting_snapshots preserves eligibility at checkout and single-category slugs. Multi-category rows are unattributed. Each report request has its own snapshot. Current statuses and inventory are not historical reconstructions.
+
+
+### Phase 6 · FR-09/10/20/22 · Worker diagnostics
+
+GET /api/v1/admin/diagnostics and /admin/diagnostics require operations.read. Financial queue counts also require payments.read. Expiry sweeps page through 50 due rows with transaction guards and isolate failures. Local timers reset on restart. No distributed health history, merchant polling, refund transfers or external sends.

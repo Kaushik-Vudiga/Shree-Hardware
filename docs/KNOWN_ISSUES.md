@@ -59,6 +59,11 @@ Product and category scopes require allocation, tax and cancellation decisions. 
 Ordinary activation still needs approved settlement policy. No live transactions.
 
 
-### Phase 6 · FR-17 · Reporting and immutable dimensions
+### Phase 6 · FR-20/21 · Reporting and immutable dimensions
 
 Multi-category rows are unattributed. Each report request has its own snapshot. Current statuses and inventory are not historical reconstructions.
+
+
+### Phase 6 · FR-09/10/20/22 · Worker diagnostics
+
+Local timers reset on restart. No distributed health history, merchant polling, refund transfers or external sends.

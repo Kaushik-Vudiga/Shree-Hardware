@@ -1,4 +1,4 @@
-import { Global, Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
+import { Global, Injectable, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, type Prisma } from './generated/prisma/client.js';
 import { readFileSync } from 'node:fs';
@@ -81,7 +81,7 @@ class OrderedPg extends PrismaPg {
 }
 export type Tx = Prisma.TransactionClient;
 @Injectable()
-export class Database extends PrismaClient implements OnModuleDestroy {
+export class Database extends PrismaClient implements OnApplicationShutdown {
   constructor() {
     const url = simulation
       ? demoUrl()
@@ -100,7 +100,7 @@ export class Database extends PrismaClient implements OnModuleDestroy {
       }),
     });
   }
-  async onModuleDestroy() {
+  async onApplicationShutdown() {
     await this.$disconnect();
   }
 }

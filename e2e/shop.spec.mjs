@@ -77,6 +77,10 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.getByRole('link', { name: 'Admin workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('dashboard.png') });
+  await page.getByRole('link', { name: 'Diagnostics', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Worker diagnostics' })).toBeVisible();
+  await expect(page.getByText(/External delivery disabled/)).toBeVisible();
+  await auditPage(page, 'Worker diagnostics');
   const proposalCode = 'CASE-' + randomUUID().slice(0, 8).toUpperCase();
   await page.getByRole('link', { name: 'Configuration', exact: true }).click();
   await page.getByLabel('Topic').selectOption('OPERATIONS');

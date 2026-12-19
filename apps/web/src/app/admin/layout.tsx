@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
+  Activity,
   Settings,
   ShieldAlert,
   Undo2,
@@ -33,6 +34,7 @@ const links = [
   ['Returns', '/admin/returns', 'orders.read', Undo2],
   ['Payment review', '/admin/payments/review', 'payments.read', ShieldAlert],
   ['Refunds', '/admin/refunds', 'payments.read', Receipt],
+  ['Diagnostics', '/admin/diagnostics', 'operations.read', Activity],
   ['Audit', '/admin/audit', 'audit.read', History],
 ] as const;
 export default async function Admin({ children }: { children: React.ReactNode }) {

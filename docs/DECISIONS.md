@@ -103,6 +103,11 @@ Display redemptions including those on subsequently cancelled orders. Existing p
 Separate the tested mobile coupon assertions from the interrupted reporting edits.
 
 
-### Phase 6 · FR-17 · Reporting and immutable dimensions
+### Phase 6 · FR-20/21 · Reporting and immutable dimensions
 
 Historical rows stay unknown. Placed value includes cancelled and unpaid orders. Paid rankings use saved lines, cash events use successful ledger entries and their own timestamps. No settlement assertion.
+
+
+### Phase 6 · FR-09/10/20/22 · Worker diagnostics
+
+Stop scheduling and drain current sweeps before disconnecting the database. Keep process times separate from database-wide counts.

@@ -1,3 +1,4 @@
+import { runBatch } from '../batch.js';
 import { alertOperators, notify } from './notifications.js';
 import {
   Body,
@@ -271,20 +272,29 @@ export class Payments {
       return finish('PROCESSED');
     });
   }
+  private after?: { expiresAt: Date; id: string };
   async sweep() {
+    const mark = this.after;
     const rows = await this.db.stockReservation.findMany({
       where: {
         status: 'ACTIVE',
         expiresAt: { lte: new Date() },
+        ...(mark
+          ? {
+              OR: [
+                { expiresAt: { gt: mark.expiresAt } },
+                { expiresAt: mark.expiresAt, id: { gt: mark.id } },
+              ],
+            }
+          : {}),
         order: { status: 'PENDING_PAYMENT' },
       },
-      orderBy: { expiresAt: 'asc' },
-      select: { orderId: true },
+      orderBy: [{ expiresAt: 'asc' }, { id: 'asc' }],
+      select: { orderId: true, expiresAt: true, id: true },
       take: 50,
     });
-    let expired = 0;
-    for (const row of rows) if (await this.expire(row.orderId)) expired++;
-    return expired;
+    this.after = rows.length === 50 ? rows.at(-1) : undefined;
+    return runBatch(rows, (row) => this.expire(row.orderId));
   }
   async expire(orderId: string) {
     return this.db.$transaction(async (t) => {
@@ -344,5 +354,5 @@ class PaymentController {
     return result;
   }
 }
-@Module({ providers: [Payments], controllers: [PaymentController] })
+@Module({ providers: [Payments], controllers: [PaymentController], exports: [Payments] })
 export class PaymentsModule {}

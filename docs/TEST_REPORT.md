@@ -161,6 +161,11 @@ PASS · npm run integration 27/27 including draft search, permission denial and 
 PASS npm run db:up, generate, db:migrate (11 applied), integration 27/27, build -w @shree/web, e2e Chrome 2/2 including mobile overflow and selected axe. Initial TS2345 in interrupted report corrected by validating Prisma group results. Working tree contained reporting changes during testing.
 
 
-### Phase 6 · FR-17 · Reporting and immutable dimensions
+### Phase 6 · FR-20/21 · Reporting and immutable dimensions
 
 PASS generate, db:migrate on dev/test, integration 27/27 including eligibility and immutable snapshots, web build and Chrome e2e 2/2 including report filters, widths, axe and export. Actions 50479469424 passed for 1519c00.
+
+
+### Phase 6 · FR-09/10/20/22 · Worker diagnostics
+
+PASS db:migrate, npm run check (6/6 unit and health), integration 27/27 and Chrome 2/2 with axe on diagnostics. CI 50480093465 passed on b3a5ad7.
