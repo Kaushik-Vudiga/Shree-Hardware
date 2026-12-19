@@ -116,3 +116,8 @@ Stop scheduling and drain current sweeps before disconnecting the database. Keep
 ### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
 
 No user-triggered reconciliation writes or merchant transport. Definitive evidence is required. Stop before test delivery in the interruption drill, recover only after an expired lease.
+
+
+### Phase 6 · FR-20 · Mobile staff navigation
+
+The previous fragment target could survive client navigation, obscuring reports. Keep one server permission filter for both presentations.

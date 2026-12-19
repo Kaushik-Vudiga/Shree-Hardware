@@ -174,3 +174,8 @@ PASS db:migrate, npm run check (6/6 unit and health), integration 27/27 and Chro
 ### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
 
 PASS npm run api, compiled unit/health 7/7, npm run integration 29/29 including wrong currency, amount, conflicting prior payment, signature, reused event, no stock or ledger changes, suspended and idle session, 18 prohibited SQL operations, abrupt loss after a committed outbox claim and fresh-process recovery. Initial invalid reservation column removed. First integration 28/29 exposed a fixture using runtime to age a session. Moved setup to isolated test operator and reran. PASS lint, demo:setup and npm audit (zero). CI 50480698880 passed for e8057d7.
+
+
+### Phase 6 · FR-20 · Mobile staff navigation
+
+PASS web production build, npm run lint and Chrome 2/2. Tested staff dialog axe, Escape focus restoration, report navigation, closed state at 320/390/768, and desktop. Compared local 320px screenshots before and after. Hosted browser gate pending.

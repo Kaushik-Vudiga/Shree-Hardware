@@ -47,3 +47,8 @@ GET /api/v1/admin/diagnostics and /admin/diagnostics require operations.read. Fi
 ### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
 
 Signed capture evidence is deduplicated without editing event identity. Payment processing serializes provider payment IDs and checks references, currency, totals and state. Refund adapters get cancellation and a ten-second deadline. Runtime UPDATE grants narrowed on 14 tables. No proof of exactly-once external sends after ambiguous transport. Provider IDs still need update grants for initial binding. Verify them with merchant evidence before live resolution.
+
+
+### Phase 6 · FR-20 · Mobile staff navigation
+
+Replaced persistent fragment navigation with an accessible native workspace dialog. Desktop permission-filtered links are reused. Browser CI runs after integration with bundled Chromium and no retained checkout token. Android, iOS, screen reader and high zoom matrix incomplete.

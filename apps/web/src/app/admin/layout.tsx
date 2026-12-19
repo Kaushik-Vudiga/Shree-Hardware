@@ -1,3 +1,4 @@
+import { StaffMenu } from './staff-menu';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
@@ -17,7 +18,6 @@ import {
   FileText,
   History,
   LayoutDashboard,
-  Menu,
 } from 'lucide-react';
 import { WorkspaceSearch } from '../../components/workspace-search';
 import { me } from '../../lib/server';
@@ -49,25 +49,30 @@ export default async function Admin({ children }: { children: React.ReactNode })
       </Link>
     ) : null,
   );
+  const tools = (
+    <>
+      {items}
+      {u.permissions.some((p) => ['configuration.draft', 'configuration.review'].includes(p)) && (
+        <Link prefetch={false} className="row" href="/admin/configuration">
+          <Settings size={20} aria-hidden />
+          Configuration
+        </Link>
+      )}
+      {u.permissions.some((p) =>
+        ['orders.read', 'wholesale.read', 'quotations.manage', 'payments.read'].includes(p),
+      ) && (
+        <Link prefetch={false} className="row" href="/admin/notifications">
+          <Bell size={20} aria-hidden />
+          Notifications
+        </Link>
+      )}
+    </>
+  );
   return (
     <div className="workspace">
       <aside className="panel stack" id="tools">
         <small>Admin workspace</small>
-        {items}
-        {u.permissions.some((p) => ['configuration.draft', 'configuration.review'].includes(p)) && (
-          <Link prefetch={false} className="row" href="/admin/configuration">
-            <Settings size={20} aria-hidden />
-            Configuration
-          </Link>
-        )}
-        {u.permissions.some((p) =>
-          ['orders.read', 'wholesale.read', 'quotations.manage', 'payments.read'].includes(p),
-        ) && (
-          <Link prefetch={false} className="row" href="/admin/notifications">
-            <Bell size={20} aria-hidden />
-            Notifications
-          </Link>
-        )}
+        {tools}
       </aside>
       <section>
         <WorkspaceSearch permissions={u.permissions} />
@@ -75,10 +80,7 @@ export default async function Admin({ children }: { children: React.ReactNode })
       </section>
       <nav className="mobile staff-mobile" aria-label="Staff navigation">
         {items.slice(0, 4)}
-        <a href="#tools">
-          <Menu aria-hidden="true" />
-          More
-        </a>
+        <StaffMenu>{tools}</StaffMenu>
       </nav>
     </div>
   );

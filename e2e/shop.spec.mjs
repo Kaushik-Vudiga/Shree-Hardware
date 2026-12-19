@@ -120,10 +120,18 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   ).toBeTruthy();
   await auditPage(page, 'Mobile evidence');
   await page.screenshot({ path: info.outputPath('payment-evidence.png'), fullPage: true });
-  await page.getByRole('link', { name: 'More', exact: true }).click();
-  await expect(page.locator('#tools')).toBeVisible();
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  await more.click();
+  const tools = page.getByRole('dialog', { name: 'Admin workspace' });
+  await expect(tools).toBeVisible();
+  await auditPage(page, 'Mobile staff menu');
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
+  await more.click();
+  await tools.getByRole('link', { name: 'Reports', exact: true }).click();
+  await expect(tools).toBeHidden();
+  await expect(page.locator('#tools')).toBeHidden();
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: 'Reports', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Daily paid gross' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Successful ledger entries' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Top SKUs by paid line value' })).toBeVisible();
@@ -134,6 +142,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   expect((await csv).suggestedFilename()).toMatch(/^orders-.*\.csv$/);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    if (width < 800) await expect(page.locator('#tools')).toBeHidden();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBeTruthy();

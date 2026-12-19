@@ -87,3 +87,8 @@ Verify recovery on a populated synthetic clone, conflict handling, role isolatio
 ### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
 
 Rehearse populated recovery with revised grants. Verify mobile navigation, isolated demo and CI browser coverage.
+
+
+### Phase 6 · FR-20 · Mobile staff navigation
+
+Measure synthetic latency, verify isolated demo, perform release rehearsal.

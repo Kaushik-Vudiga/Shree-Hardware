@@ -850,15 +850,13 @@ body:has(.workspace) > .mobile {
   .metrics .row {
     gap: 6px;
   }
-  .workspace aside:not(:target) { display:none; }
-  .workspace aside:target {scroll-margin-top:100px;}
   .workspace aside {
-    gap: 6px;
+    display: none;
   }
   .workspace aside a {
     font-size: 14px;
   }
-  .staff-mobile a {
+  .staff-mobile > a {
     gap: 4px;
     font-size: 11px;
   }
@@ -871,7 +869,7 @@ body:has(.workspace) > .mobile {
   }
 }
 @media (max-width: 380px) {
-  .staff-mobile a {
+  .staff-mobile > a {
     font-size: 10px;
   }
   .metrics .panel .row {
@@ -907,7 +905,7 @@ body:has(.workspace) .staff-mobile {
   }
 }
 @media (max-width: 800px) {
-  .staff-mobile a {
+  .staff-mobile > a {
     flex-direction: column;
   }
 }
@@ -915,10 +913,10 @@ body:has(.workspace) .staff-mobile {
   clip-path: inset(50%);
   pointer-events: none;
 }
-body:has(.workspace) .staff-mobile a {
+body:has(.workspace) .staff-mobile > a {
   min-width: 0;
 }
-body:has(.workspace) .staff-mobile a svg {
+body:has(.workspace) .staff-mobile > a svg {
   flex: none;
 }
 .demo-band {
@@ -959,4 +957,65 @@ html:has(.demo-band) {
   .saved-row {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.staff-mobile .more {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 11px;
+  min-height: 64px;
+  padding: 0;
+  background: transparent;
+  color: var(--foreground);
+}
+dialog.staff-tools {
+  margin: auto auto 0;
+  width: min(100%, 520px);
+  max-width: 100%;
+  max-height: 85dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--foreground);
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+}
+.staff-tools:not([open]) {
+  display: none;
+}
+.staff-tools::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+.staff-tools h2 {
+  font-size: 20px;
+}
+.staff-tools .tool-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 4px;
+  margin-top: 12px;
+}
+.staff-tools .tool-links a {
+  min-height: 48px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 6px;
+  font-size: 14px;
+  border-radius: 6px;
+}
+.staff-tools .tool-links svg {
+  color: var(--gold);
+  flex: none;
+}
+.staff-tools .tool-links a:hover,
+.staff-mobile .more:hover {
+  background: var(--elevated);
+}
+body:has(.staff-tools[open]) {
+  overflow: hidden;
 }
