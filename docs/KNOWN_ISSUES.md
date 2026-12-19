@@ -52,3 +52,8 @@ No customer contact data or private notes in the new timeline. Only latest 20 re
 ### Phase 5 · FR-06/20/21 · Promotion usage
 
 Product and category scopes require allocation, tax and cancellation decisions. This queue remains limited to supported catalogue-wide retail coupons. Last 20 changes only.
+
+
+### Phase 6 · FR-06/20 · Coupon verification
+
+Ordinary activation still needs approved settlement policy. No live transactions.

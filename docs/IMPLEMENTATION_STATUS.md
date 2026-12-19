@@ -83,3 +83,8 @@ FR-10/18/20 expanded · Searchable stock movement history, staff return status t
 ### Phase 5 · FR-06/20/21 · Promotion usage
 
 FR-06/20/21 expanded · Retail coupon search by name/code and status, paginated usage and permission-limited changes.
+
+
+### Phase 6 · FR-06/20 · Coupon verification
+
+Reconciled 5cac433, draft PR 1 and successful run 50082086388. Desktop and 360px coupon coverage in e2e/shop.spec.mjs exercises pricing.read history, empty results and inactive activation on /admin/promotions and /admin/promotions/[id].

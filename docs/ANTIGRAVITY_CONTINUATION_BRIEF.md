@@ -1,0 +1,34 @@
+# Antigravity implementation brief
+
+Continue Shree Hardware on feat/initial-fullstack-build in the private [repository](https://github.com/Kaushik-Vudiga/Shree-Hardware) and keep [PR 1](https://github.com/Kaushik-Vudiga/Shree-Hardware/pull/1) in draft. Single seller, online orders, one fulfillment location, local delivery, retail and approved wholesale with RFQs. No real transactions, personal documents, external messages, production credentials, deployment or merge.
+
+Read AGENTS.md, apps/web/AGENTS.md, README, specifications/MASTER_SPECIFICATION.md and chapter extracts, DATABASE_SPECIFICATION.md, reviewed database sources and design-references/REFERENCE_MANIFEST.md. Owner instructions take precedence, then V2, DB01 infrastructure, reviewed physical schema and finally the reference boards. Never edit source materials or applied migrations. Inspect git status -sb, git log -8 --oneline and the remote head before editing. Use docs/HANDOFF.md, SETUP.md, REQUIREMENTS_TRACEABILITY.md, ENGINEERING_AUDIT.md, OWNER_CONFIGURATION_CHECKLIST.md, TEST_REPORT.md and UI_REFINEMENT_PLAN.md for state and evidence.
+
+## Environment
+
+Use Windows PowerShell from the repository root with Node 24.19.0, npm 11.17.0, Docker Desktop and PostgreSQL 17. Install with npm ci on a fresh checkout. Stop other servers before builds. Keep .local, credentials and dumps private.
+
+```powershell
+npm run db:up
+npm run generate
+npm run db:migrate
+npm run check
+npm run integration
+npm run e2e
+npm run dev
+```
+
+Use 127.0.0.1 ports 3000 and 4000. Stop with Ctrl+C. In a separate PowerShell session after ordinary setup, use only synthetic addresses and example.invalid accounts for the isolated demo.
+
+```powershell
+$env:SHREE_DEMO='local-only'
+npm run demo:setup
+npm run demo:start
+```
+
+Demo ports are 3100 and 4100. Preserve the DEMO ONLY indicator, separate cookies, role and database. Never enable demo by default or replace the temporary smoke-test lease with a persistent grant.
+
+
+### Phase 6 · FR-06/20 · Coupon verification
+
+Reconciled 5cac433, draft PR 1 and successful run 50082086388. Desktop and 360px coupon coverage in e2e/shop.spec.mjs exercises pricing.read history, empty results and inactive activation on /admin/promotions and /admin/promotions/[id]. Ordinary activation still needs approved settlement policy. No live transactions.

@@ -67,3 +67,8 @@ Use Inventory → All stock movements. Search by SKU, product, reason or exact r
 ### Phase 5 · FR-06/20/21 · Promotion usage
 
 Open Retail coupons, filter by status and code and open Redemption history. No new activation workflow.
+
+
+### Phase 6 · FR-06/20 · Coupon verification
+
+Complete the reporting checkpoint, then worker diagnostics.

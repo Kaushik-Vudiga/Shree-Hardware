@@ -56,3 +56,8 @@ apps/api/src/modules/{inventory,returns}.ts, packages/contracts, apps/web/src/ap
 ### Phase 5 · FR-06/20/21 · Promotion usage
 
 apps/api/src/modules/price-admin.ts, apps/web/src/app/admin/promotions and [id], packages/contracts. GET /api/v1/admin/promotions and /admin/promotions/:id/history require pricing.read. CouponRedemption records plus optional Order and AuditLog references. PARTIAL.
+
+
+### Phase 6 · FR-06/20 · Coupon verification
+
+Reconciled 5cac433, draft PR 1 and successful run 50082086388. Desktop and 360px coupon coverage in e2e/shop.spec.mjs exercises pricing.read history, empty results and inactive activation on /admin/promotions and /admin/promotions/[id]. Ordinary activation still needs approved settlement policy. No live transactions.

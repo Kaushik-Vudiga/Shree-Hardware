@@ -214,6 +214,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(coupon.getByText('DRAFT', { exact: true })).toBeVisible();
   await expect(coupon.getByRole('button', { name: 'Activate coupon' })).toBeDisabled();
   await auditPage(page, 'Promotions');
+  await page.setViewportSize({ width: 360, height: 800 });
   await page.getByLabel('Code or campaign').fill(code);
   await page.getByRole('combobox', { name: 'Campaign status' }).selectOption('DRAFT');
   await page.getByRole('button', { name: 'Find coupons' }).click();
@@ -222,6 +223,11 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(page.getByText('No redemptions on this page.')).toBeVisible();
   await expect(page.getByText(/coupon.create/)).toBeVisible();
   await auditPage(page, 'Coupon history');
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
+  await page.screenshot({ path: info.outputPath('coupon-mobile.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('link', { name: 'Inventory', exact: true }).click();
   const row = page.locator('section.panel').filter({ hasText: code }).first();
   await row.getByText('Adjust stock').click();

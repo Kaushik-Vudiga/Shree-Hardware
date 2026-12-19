@@ -154,3 +154,8 @@ PASS · npm run integration 27/27, lint, typecheck and build -w @shree/web. Chro
 ### Phase 5 · FR-06/20/21 · Promotion usage
 
 PASS · npm run integration 27/27 including draft search, permission denial and a single recorded use after a last-use race. PASS lint, typecheck, build -w @shree/web and npm run e2e 2/2 Chrome with coupon history and axe. Actions 50081538149 PASS 4f351f6.
+
+
+### Phase 6 · FR-06/20 · Coupon verification
+
+PASS npm run db:up, generate, db:migrate (11 applied), integration 27/27, build -w @shree/web, e2e Chrome 2/2 including mobile overflow and selected axe. Initial TS2345 in interrupted report corrected by validating Prisma group results. Working tree contained reporting changes during testing.

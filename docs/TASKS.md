@@ -40,3 +40,8 @@ Queue filters and privacy checks PASS. Next extend promotion search and history 
 ### Phase 5 · FR-06/20/21 · Promotion usage
 
 Local search and redemption history covered. Next add reporting metrics with explicit dates and accounting limits.
+
+
+### Phase 6 · FR-06/20 · Coupon verification
+
+Complete the reporting checkpoint, then worker diagnostics.

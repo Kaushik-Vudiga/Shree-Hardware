@@ -96,3 +96,8 @@ Use inclusive IST calendar filters, ordered timestamp + ID pagination and parame
 ### Phase 5 · FR-06/20/21 · Promotion usage
 
 Display redemptions including those on subsequently cancelled orders. Existing promotion validity, allocation, activation and limit logic unchanged. Show order references only with orders.read and changes only with audit.read.
+
+
+### Phase 6 · FR-06/20 · Coupon verification
+
+Separate the tested mobile coupon assertions from the interrupted reporting edits.
