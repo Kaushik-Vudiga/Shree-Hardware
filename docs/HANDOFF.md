@@ -72,3 +72,8 @@ Open Retail coupons, filter by status and code and open Redemption history. No n
 ### Phase 6 · FR-06/20 · Coupon verification
 
 Complete the reporting checkpoint, then worker diagnostics.
+
+
+### Phase 6 · FR-17 · Reporting and immutable dimensions
+
+Add permissioned worker diagnostics, bounded expiry sweeps and shutdown tests.

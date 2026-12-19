@@ -27,7 +27,7 @@ import {
 } from '@shree/contracts';
 import { Database, type Tx } from '../database.js';
 import { audit, hash, type Context, member } from '../common.js';
-import { D, amount } from './pricing.js';
+import { D, amount, entitlement } from './pricing.js';
 import { CartModule, Cart, lock } from './cart.js';
 import { ownedAddress, DeliveryService, CustomersModule } from './customers.js';
 import { reserve, finishReservation } from './inventory.js';
@@ -114,7 +114,18 @@ export class Checkout {
       where: { id: { in: basket.lines.map((l) => l.unitId) } },
       include: {
         sellingUom: true,
-        variant: { include: { product: true, baseUom: true, taxCategory: true } },
+        variant: {
+          include: {
+            product: {
+              select: {
+                status: true,
+                categories: { select: { category: { select: { slug: true } } }, take: 2 },
+              },
+            },
+            baseUom: true,
+            taxCategory: true,
+          },
+        },
       },
     });
     const charge = taxLines(fee, policy.rates(address, 'DELIVERY'));
@@ -183,6 +194,15 @@ export class Checkout {
       digest,
       address,
       snapshots,
+      // Reporting metadata stays out of the pricing digest and existing quote contracts.
+      categories: new Map(
+        units.map(({ variant }) => [
+          variant.id,
+          variant.product.categories.length === 1
+            ? variant.product.categories[0].category.slug
+            : null,
+        ]),
+      ),
       chargeLines: charge.lines,
       cartId: sourceId,
       subtotal: basket.subtotal,
@@ -254,6 +274,7 @@ export class Checkout {
     const order = await t.order.create({
       data: {
         customerId: userId,
+        customerSegmentSnapshot: (await entitlement(t, userId)) ? 'WHOLESALE' : 'RETAIL',
         quotationId,
         orderNumber: (simulation ? 'DM-' : 'SH-') + randomUUID(),
         submissionKey,
@@ -290,7 +311,12 @@ export class Checkout {
             pincode,
           },
         },
-        items: { create: data.snapshots },
+        items: {
+          create: data.snapshots.map((line) => ({
+            ...line,
+            categorySlugSnapshot: data.categories.get(line.variantId),
+          })),
+        },
         chargeTaxLines: {
           create: data.chargeLines.map((l) => ({ ...l, chargeType: 'DELIVERY' })),
         },

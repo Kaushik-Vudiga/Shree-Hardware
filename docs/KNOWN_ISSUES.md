@@ -57,3 +57,8 @@ Product and category scopes require allocation, tax and cancellation decisions. 
 ### Phase 6 · FR-06/20 · Coupon verification
 
 Ordinary activation still needs approved settlement policy. No live transactions.
+
+
+### Phase 6 · FR-17 · Reporting and immutable dimensions
+
+Multi-category rows are unattributed. Each report request has its own snapshot. Current statuses and inventory are not historical reconstructions.

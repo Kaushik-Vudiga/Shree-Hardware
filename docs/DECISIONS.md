@@ -101,3 +101,8 @@ Display redemptions including those on subsequently cancelled orders. Existing p
 ### Phase 6 · FR-06/20 · Coupon verification
 
 Separate the tested mobile coupon assertions from the interrupted reporting edits.
+
+
+### Phase 6 · FR-17 · Reporting and immutable dimensions
+
+Historical rows stay unknown. Placed value includes cancelled and unpaid orders. Paid rankings use saved lines, cash events use successful ledger entries and their own timestamps. No settlement assertion.

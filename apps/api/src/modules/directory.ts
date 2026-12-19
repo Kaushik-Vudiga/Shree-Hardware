@@ -6,7 +6,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import { slice } from './order-history.js';
 
 // Staff can also have shopping profiles. Never list privileged identities here.
-const customer: Prisma.UserWhereInput = {
+export const customer: Prisma.UserWhereInput = {
   customerProfile: { isNot: null },
   userRoles: { none: { role: { OR: [{ name: 'ADMIN' }, { rolePermissions: { some: {} } }] } } },
 };

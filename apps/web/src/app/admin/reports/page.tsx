@@ -1,5 +1,6 @@
 import { me, get } from '../../../lib/server';
-import { range, type Metrics } from '@shree/contracts';
+import { ActivityReport } from './activity';
+import { range, type Activity, type Metrics } from '@shree/contracts';
 import { Indicators, SalesChart } from '../../../components/metrics';
 export default async function Reports({
   searchParams,
@@ -14,7 +15,12 @@ export default async function Reports({
     Date.parse(parsed.data.to) - Date.parse(parsed.data.from) <= 365 * 86400000;
   const dates = parsed.success ? parsed.data : range.parse({});
   const query = new URLSearchParams(dates).toString();
-  const report = valid ? await get<Metrics>('admin/reports?' + query) : null;
+  const [report, activity] = valid
+    ? await Promise.all([
+        get<Metrics>('admin/reports?' + query),
+        get<Activity>('admin/reports/activity?' + query),
+      ])
+    : [null, null];
   return (
     <section className="stack">
       <div className="between">
@@ -45,6 +51,7 @@ export default async function Reports({
             uses the paid count.
           </p>
           <SalesChart report={report} />
+          {activity && <ActivityReport data={activity} />}
         </>
       ) : (
         <p className="error" role="alert">

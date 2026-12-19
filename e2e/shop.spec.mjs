@@ -121,6 +121,9 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('link', { name: 'Reports', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Daily paid gross' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Successful ledger entries' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Top SKUs by paid line value' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Online inventory', exact: true })).toBeVisible();
   await auditPage(page, 'Reports');
   const csv = page.waitForEvent('download');
   await page.getByText('Export daily CSV').click();

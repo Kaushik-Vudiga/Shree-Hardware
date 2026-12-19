@@ -45,3 +45,8 @@ Local search and redemption history covered. Next add reporting metrics with exp
 ### Phase 6 · FR-06/20 · Coupon verification
 
 Complete the reporting checkpoint, then worker diagnostics.
+
+
+### Phase 6 · FR-17 · Reporting and immutable dimensions
+
+Add permissioned worker diagnostics, bounded expiry sweeps and shutdown tests.

@@ -566,7 +566,12 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     const declined = await svc.issue(staff, { ...input, requestId: another.data.id }, policy);
     assert.equal((await u.call('quotes/' + declined.id + '/decline', {})).status, 201);
     await assert.rejects(svc.accept(user.id, declined.id, input.addressId, policy));
-    assert.equal(await db.order.count({ where: { quotationId: revised.id } }), 1);
+    assert.equal(
+      await db.order.count({
+        where: { quotationId: revised.id, customerSegmentSnapshot: 'WHOLESALE' },
+      }),
+      1,
+    );
     assert.equal(
       (
         await db.inventoryLevel.findFirstOrThrow({ where: { variantId } })
@@ -805,6 +810,55 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
           const report = await admin.call('admin/reports');
           assert.equal(report.status, 200);
           assert.equal(report.data.days.length, 30);
+          const endpoint = 'admin/reports/activity';
+          assert.equal((await u.call(endpoint)).status, 403);
+          assert.equal((await admin.call(endpoint + '?from=2020-01-01&to=2021-12-01')).status, 400);
+          const empty = (await admin.call(endpoint + '?from=2024-02-29&to=2024-02-29')).data;
+          assert.deepEqual(empty.orders, []);
+          assert.equal(empty.payments.captured, '0.00');
+          const detail = (await admin.call(endpoint)).data;
+          const expected = await db.paymentTransaction.aggregate({
+            where: {
+              transactionType: 'CAPTURE',
+              status: 'SUCCESS',
+              createdAt: {
+                gte: new Date(detail.from + 'T00:00:00+05:30'),
+                lt: new Date(Date.parse(detail.to + 'T00:00:00+05:30') + 86400000),
+              },
+              paymentAttempt: {
+                currencyCode: 'INR',
+                order: { currencyCode: 'INR', salesChannel: 'ONLINE' },
+              },
+            },
+            _sum: { amount: true },
+          });
+          assert.equal(detail.payments.captured, expected._sum.amount!.toFixed(2));
+          const snapshot = await db.order.findUniqueOrThrow({
+            where: { id: orderId },
+            include: { items: true },
+          });
+          assert.equal(snapshot.customerSegmentSnapshot, 'RETAIL');
+          assert.equal(snapshot.items[0].categorySlugSnapshot, slug);
+          assert.ok(detail.inventory.movements > 0 && detail.customers > 0);
+          assert.equal(
+            detail.segments.reduce((n: number, x: { count: number }) => n + x.count, 0),
+            report.data.orders,
+          );
+          assert.equal(empty.placed, '0.00');
+          assert.ok(detail.categories.length > 0);
+          await assert.rejects(
+            db.order.update({
+              where: { id: orderId },
+              data: { customerSegmentSnapshot: 'WHOLESALE' },
+            }),
+          );
+          assert.equal(
+            detail.orders.reduce((n: number, r: { count: number }) => n + r.count, 0),
+            report.data.orders,
+          );
+          assert.ok(detail.top.length > 0 && detail.top.length <= 10);
+          assert.equal(JSON.stringify(detail).includes('userId'), false);
+
           assert(report.data.count >= 1);
           assert.equal(
             (await admin.call('admin/reports?from=2024-02-29&to=2024-02-29')).data.gross,

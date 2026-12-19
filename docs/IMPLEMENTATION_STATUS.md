@@ -88,3 +88,8 @@ FR-06/20/21 expanded · Retail coupon search by name/code and status, paginated 
 ### Phase 6 · FR-06/20 · Coupon verification
 
 Reconciled 5cac433, draft PR 1 and successful run 50082086388. Desktop and 360px coupon coverage in e2e/shop.spec.mjs exercises pricing.read history, empty results and inactive activation on /admin/promotions and /admin/promotions/[id].
+
+
+### Phase 6 · FR-17 · Reporting and immutable dimensions
+
+GET /api/v1/admin/reports/activity and /admin/reports use IST intervals. reports.read gates orders, segment, SKU and category. Inventory, customer, promotion, RFQ, wholesale, return and payment metrics additionally check domain permissions. Migration 202612190012_reporting_snapshots preserves eligibility at checkout and single-category slugs.

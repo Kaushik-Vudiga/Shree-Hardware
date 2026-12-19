@@ -735,3 +735,28 @@ export type CouponHistory = PageSlice<{
   redeemedAt: string;
   order?: { orderNumber: string; status: string };
 }> & { code: string; changes?: { action: string; createdAt: string }[] };
+
+export type StatusCount = { status: string; count: number };
+export type Activity = {
+  from: string;
+  to: string;
+  orders: StatusCount[];
+  quoted: number;
+  placed: string;
+  customers?: number;
+  segments: StatusCount[];
+  categories: { category: string | null; total: string }[];
+  inventory?: { available: number; low: number; out: number; movements: number };
+  top: { sku: string; total: string }[];
+  applications?: StatusCount[];
+  quotations?: StatusCount[];
+  returns?: StatusCount[];
+  redemptions?: number;
+  payments?: {
+    attempts: StatusCount[];
+    refunds: StatusCount[];
+    captured: string;
+    refunded: string;
+    failedEvents: number;
+  };
+};
