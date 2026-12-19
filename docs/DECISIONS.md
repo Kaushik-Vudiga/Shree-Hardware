@@ -121,3 +121,8 @@ No user-triggered reconciliation writes or merchant transport. Definitive eviden
 ### Phase 6 · FR-20 · Mobile staff navigation
 
 The previous fragment target could survive client navigation, obscuring reports. Keep one server permission filter for both presentations.
+
+
+### Phase 6 · FR-09–22 · Financial restore and measurements
+
+Use new databases with PUBLIC revoked, one source-only failure fixture, read-only service projections and rolled-back scale probes.

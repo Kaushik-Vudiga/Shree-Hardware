@@ -249,6 +249,20 @@ if (action === 'migrate' || action === 'replay' || action === 'demo-setup') {
     await c.query(rehearsal ? 'rollback' : 'commit');
     if (rehearsal) console.log('Demo administrator rehearsal rolled back');
   });
+} else if (action === 'financial-drill') {
+  const { drill } = await import('./financial-drill.mjs');
+  await drill({
+    owner,
+    root,
+    docker,
+    save,
+    random,
+    dir,
+    restricted(database) {
+      assert.match(database, /^shree_recovered_[a-f0-9]{12}$/);
+      return { host: '127.0.0.1', port, user: 'shree_db_admin', password: admin, database };
+    },
+  });
 } else if (action === 'restore-test') {
   const dest = 'shree_restore_' + random().slice(0, 12);
   const run = ['exec', '-T', 'postgres'];

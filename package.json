@@ -20,6 +20,8 @@
     "db:up": "node database/local.mjs up",
     "db:migrate": "node database/local.mjs migrate",
     "db:replay": "node database/local.mjs replay",
+    "measure": "npm run api && node --import ./database/test-env.mjs database/measure.mjs",
+    "db:financial-drill": "npm run api && node database/local.mjs financial-drill",
     "db:restore-test": "node database/local.mjs restore-test",
     "generate": "npm run prisma -w @shree/api -- generate",
     "integration": "npm run api && node --env-file=.local/db.env --import ./database/test-env.mjs --test apps/api/dist/test/*.integration.js",

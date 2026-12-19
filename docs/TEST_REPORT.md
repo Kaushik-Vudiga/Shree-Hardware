@@ -179,3 +179,8 @@ PASS npm run api, compiled unit/health 7/7, npm run integration 29/29 including 
 ### Phase 6 · FR-20 · Mobile staff navigation
 
 PASS web production build, npm run lint and Chrome 2/2. Tested staff dialog axe, Escape focus restoration, report navigation, closed state at 320/390/768, and desktop. Compared local 320px screenshots before and after. Hosted browser gate pending.
+
+
+### Phase 6 · FR-09–22 · Financial restore and measurements
+
+PASS local populated restore after correcting a role assumption in plan measurement. 81 table counts and fingerprints, 349 orders and 132 refund rows. Read-only customer and staff services passed. 12 HTTP endpoints measured at concurrency 1 and 4.

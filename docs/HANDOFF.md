@@ -92,3 +92,8 @@ Rehearse populated recovery with revised grants. Verify mobile navigation, isola
 ### Phase 6 · FR-20 · Mobile staff navigation
 
 Measure synthetic latency, verify isolated demo, perform release rehearsal.
+
+
+### Phase 6 · FR-09–22 · Financial restore and measurements
+
+Complete sequential regression, startup checks and the owner handoff.

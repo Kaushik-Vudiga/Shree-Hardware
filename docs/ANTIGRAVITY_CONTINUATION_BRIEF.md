@@ -52,3 +52,8 @@ Signed capture evidence is deduplicated without editing event identity. Payment 
 ### Phase 6 · FR-20 · Mobile staff navigation
 
 Replaced persistent fragment navigation with an accessible native workspace dialog. Desktop permission-filtered links are reused. Browser CI runs after integration with bundled Chromium and no retained checkout token. Android, iOS, screen reader and high zoom matrix incomplete.
+
+
+### Phase 6 · FR-09–22 · Financial restore and measurements
+
+Added npm run db:financial-drill and npm run measure. See RECOVERY_AND_PERFORMANCE.md for isolated restore, measured latency and proposed objectives. Off-host recovery, key escrow, PITR and full HTTP cutover still require infrastructure. Demo setup is separate.

@@ -77,3 +77,8 @@ No proof of exactly-once external sends after ambiguous transport. Provider IDs 
 ### Phase 6 · FR-20 · Mobile staff navigation
 
 Android, iOS, screen reader and high zoom matrix incomplete.
+
+
+### Phase 6 · FR-09–22 · Financial restore and measurements
+
+Off-host recovery, key escrow, PITR and full HTTP cutover still require infrastructure. Demo setup is separate.
