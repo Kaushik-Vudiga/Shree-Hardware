@@ -578,10 +578,10 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
       ).reservedQuantity.toFixed(),
       '5',
     );
-    await db.stockReservation.updateMany({
-      where: { orderId: first },
-      data: { expiresAt: new Date(0) },
-    });
+    await operator.query('update stock_reservations set expires_at=$2 where order_id=$1', [
+      first,
+      new Date(0),
+    ]);
     assert(await app.get(Payments).expire(first));
   });
   await t.test(
@@ -682,7 +682,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
       assert(await checkBalance(db, (await balance()).id));
       assert.equal((await (buyer === u ? admin : u).call('orders/' + orderId)).status, 404);
       const secret = randomBytes(32).toString('hex');
-      async function eventFor(key: string) {
+      async function eventFor(key: string, overrides: Record<string, unknown> = {}) {
         const providerOrderId = randomUUID();
         const attempt = await db.paymentAttempt.update({
           where: { idempotencyKey: key },
@@ -700,6 +700,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
                   currency: 'INR',
                   status: 'captured',
                   captured: true,
+                  ...overrides,
                 },
               },
             },
@@ -850,6 +851,11 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             include: { items: true },
           });
           assert.equal(snapshot.customerSegmentSnapshot, 'RETAIL');
+          await assert.rejects(
+            operator.query("update orders set customer_segment_snapshot='WHOLESALE' where id=$1", [
+              orderId,
+            ]),
+          );
           assert.equal(snapshot.items[0].categorySlugSnapshot, slug);
           assert.ok(detail.inventory.movements > 0 && detail.customers > 0);
           assert.equal(
@@ -1178,7 +1184,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         );
       });
       await move('30');
-      const again = async () => {
+      const again = async (stale = true) => {
         await buyer.call('cart/items', { unitId, quantity: '1' });
         const input = {
           addressId: own.addressId,
@@ -1188,12 +1194,73 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         const place = () => checkout.place(user, input, policy);
         const [id, replay] = await Promise.all([place(), place()]);
         assert.equal(id, replay);
-        await db.stockReservation.updateMany({
-          where: { orderId: id },
-          data: { expiresAt: new Date(0) },
-        });
+        if (stale)
+          await operator.query('update stock_reservations set expires_at=$2 where order_id=$1', [
+            id,
+            new Date(0),
+          ]);
         return id;
       };
+      await t.test(
+        'signed contradictions never consume or replace an existing capture',
+        async () => {
+          const raw = Buffer.from('{');
+          await assert.rejects(
+            payments.receive(
+              raw,
+              createHmac('sha256', secret).update(raw).digest('hex'),
+              randomUUID(),
+              secret,
+            ),
+            /Invalid webhook body/,
+          );
+          const paid = await db.paymentAttempt.findUniqueOrThrow({
+            where: { idempotencyKey: orderId },
+          });
+          for (const override of [
+            { amount: 1 },
+            { currency: 'USD' },
+            { id: paid.providerPaymentId },
+            {},
+          ]) {
+            const key = await again(false);
+            const send = await eventFor(key, override);
+            if (!Object.keys(override).length)
+              await db.paymentAttempt.update({
+                where: { idempotencyKey: key },
+                data: { providerPaymentId: randomUUID() },
+              });
+            const before = await balance();
+            await assert.rejects(send(event), /Event identifier reused/);
+            const token = randomUUID();
+            assert.equal((await send(token)).status, 'FAILED');
+            assert.equal((await send(token)).status, 'FAILED');
+            const attempt = await db.paymentAttempt.findUniqueOrThrow({
+              where: { idempotencyKey: key },
+              include: { transactions: true },
+            });
+            assert.equal(attempt.status, 'REQUIRES_REVIEW');
+            assert.equal(attempt.transactions.length, 0);
+            assert.deepEqual(await balance(), before);
+            const failed = await db.webhookEvent.findUniqueOrThrow({
+              where: { provider_providerEventId: { provider: 'RAZORPAY', providerEventId: token } },
+            });
+            assert.equal(
+              (await admin.call('admin/payments/review/EVENT/' + failed.id)).data.classification,
+              'MISMATCH',
+            );
+            await operator.query(
+              "update stock_reservations set expires_at=now()-interval '1 second' where order_id=$1",
+              [key],
+            );
+            assert.equal(await payments.expire(key), true);
+          }
+          assert.deepEqual(
+            await db.paymentAttempt.findUniqueOrThrow({ where: { id: paid.id } }),
+            paid,
+          );
+        },
+      );
       const late = await again();
       const arrived = await eventFor(late),
         lateKey = randomUUID();
@@ -1369,10 +1436,10 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
       assert.equal((await balance()).onHandQuantity.toFixed(), '36');
       await t.test('unpaid order cancellation releases exactly once', async () => {
         const key = await again();
-        await db.stockReservation.updateMany({
-          where: { orderId: key },
-          data: { expiresAt: new Date(Date.now() + 60000) },
-        });
+        await operator.query('update stock_reservations set expires_at=$2 where order_id=$1', [
+          key,
+          new Date(Date.now() + 60000),
+        ]);
         const route = 'orders/' + key + '/cancel';
         assert.equal((await (buyer === u ? admin : u).call(route, {})).status, 404);
         assert.equal((await buyer.call('orders/' + orderId + '/cancel', {})).status, 409);

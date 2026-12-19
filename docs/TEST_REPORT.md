@@ -169,3 +169,8 @@ PASS generate, db:migrate on dev/test, integration 27/27 including eligibility a
 ### Phase 6 · FR-09/10/20/22 · Worker diagnostics
 
 PASS db:migrate, npm run check (6/6 unit and health), integration 27/27 and Chrome 2/2 with axe on diagnostics. CI 50480093465 passed on b3a5ad7.
+
+
+### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
+
+PASS npm run api, compiled unit/health 7/7, npm run integration 29/29 including wrong currency, amount, conflicting prior payment, signature, reused event, no stock or ledger changes, suspended and idle session, 18 prohibited SQL operations, abrupt loss after a committed outbox claim and fresh-process recovery. Initial invalid reservation column removed. First integration 28/29 exposed a fixture using runtime to age a session. Moved setup to isolated test operator and reran. PASS lint, demo:setup and npm audit (zero). CI 50480698880 passed for e8057d7.

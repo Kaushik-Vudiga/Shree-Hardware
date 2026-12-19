@@ -26,3 +26,24 @@ GRANT SELECT, INSERT ON configuration_drafts, configuration_reviews TO RUNTIME_R
 
 -- Product-level synthetic galleries are replaced atomically. No updates to image owners.
 GRANT INSERT, DELETE ON product_images TO RUNTIME_ROLE;
+
+
+-- Replace table-wide updates on earlier installations. Runtime can advance
+-- workflow state, never rewrite these identities, amounts or expiry windows.
+REVOKE UPDATE ON orders, quotation_requests, quotations, payment_attempts, webhook_events,
+ refunds, wholesale_price_tiers, retail_prices, users, user_sessions, stock_reservations,
+ notifications, return_requests, return_request_items FROM RUNTIME_ROLE;
+GRANT UPDATE (status, payment_status, fulfillment_status, updated_at) ON orders TO RUNTIME_ROLE;
+GRANT UPDATE (status, updated_at) ON quotation_requests TO RUNTIME_ROLE;
+GRANT UPDATE (status, accepted_at, updated_at) ON quotations TO RUNTIME_ROLE;
+GRANT UPDATE (status, provider_order_id, provider_payment_id, failure_code, updated_at) ON payment_attempts TO RUNTIME_ROLE;
+GRANT UPDATE (processing_status, processed_at) ON webhook_events TO RUNTIME_ROLE;
+GRANT UPDATE (status, provider_refund_id, updated_at) ON refunds TO RUNTIME_ROLE;
+GRANT UPDATE (valid_to, updated_at) ON wholesale_price_tiers TO RUNTIME_ROLE;
+GRANT UPDATE (valid_to) ON retail_prices TO RUNTIME_ROLE;
+GRANT UPDATE (last_login_at, password_hash, updated_at) ON users TO RUNTIME_ROLE;
+GRANT UPDATE (last_seen_at, revoked_at) ON user_sessions TO RUNTIME_ROLE;
+GRANT UPDATE (status, committed_at, released_at) ON stock_reservations TO RUNTIME_ROLE;
+GRANT UPDATE (status, read_at) ON notifications TO RUNTIME_ROLE;
+GRANT UPDATE (status, completed_at, updated_at) ON return_requests TO RUNTIME_ROLE;
+GRANT UPDATE (condition, inspection_notes) ON return_request_items TO RUNTIME_ROLE;

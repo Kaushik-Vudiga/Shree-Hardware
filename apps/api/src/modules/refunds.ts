@@ -7,12 +7,32 @@ import { requireStaff, lockOrder } from './operations.js';
 import { notify } from './notifications.js';
 import { D } from './pricing.js';
 
+// Time out even if a future transport ignores cancellation. A late response has
+// no path back to settlement. Only a subsequent authenticated lookup may finish.
+export async function providerCall<T>(
+  run: (signal: AbortSignal) => Promise<T>,
+  limit = 10000,
+): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('Provider deadline exceeded'));
+    }, limit);
+  });
+  try {
+    return await Promise.race([run(controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 type Instruction = { key: string; payment: string; amount: string; currency: 'INR' };
 // The adapter must authenticate the remote result and support lookup by the immutable key.
 // No merchant adapter is installed.
 export interface RefundAdapter {
-  initiate(input: Readonly<Instruction>): Promise<unknown>;
-  lookup(input: Readonly<Instruction>): Promise<unknown>;
+  initiate(input: Readonly<Instruction>, signal: AbortSignal): Promise<unknown>;
+  lookup(input: Readonly<Instruction>, signal: AbortSignal): Promise<unknown>;
 }
 export type RefundLookup = Pick<RefundAdapter, 'lookup'>;
 const outcome = z.strictObject({
@@ -56,6 +76,7 @@ async function locked(tx: Tx, key: string) {
     row.provider !== attempt.provider ||
     attempt.status !== 'CAPTURED' ||
     attempt.currencyCode !== 'INR' ||
+    attempt.order.currencyCode !== 'INR' ||
     attempt.transactions.length !== 1 ||
     capture.provider !== attempt.provider ||
     capture.providerReference !== attempt.providerPaymentId ||
@@ -83,7 +104,9 @@ export class RefundSettlement {
     if (this.active.has(key)) throw new ConflictException('Status check already in progress.');
     this.active.add(key);
     try {
-      return await this.execute(actor, key, { lookup: (input) => adapter.lookup(input) });
+      return await this.execute(actor, key, {
+        lookup: (input, signal) => adapter.lookup(input, signal),
+      });
     } finally {
       this.active.delete(key);
     }
@@ -118,7 +141,11 @@ export class RefundSettlement {
     let result: z.infer<typeof outcome>;
     try {
       result = outcome.parse(
-        await (claim.send && adapter.initiate ? adapter.initiate(input) : adapter.lookup(input)),
+        await providerCall((signal) =>
+          claim.send && adapter.initiate
+            ? adapter.initiate(input, signal)
+            : adapter.lookup(input, signal),
+        ),
       );
       if (
         result.key !== key ||

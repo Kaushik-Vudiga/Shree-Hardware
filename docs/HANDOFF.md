@@ -82,3 +82,8 @@ Add permissioned worker diagnostics, bounded expiry sweeps and shutdown tests.
 ### Phase 6 · FR-09/10/20/22 · Worker diagnostics
 
 Verify recovery on a populated synthetic clone, conflict handling, role isolation and claim interruption.
+
+
+### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
+
+Rehearse populated recovery with revised grants. Verify mobile navigation, isolated demo and CI browser coverage.

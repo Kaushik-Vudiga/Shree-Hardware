@@ -67,3 +67,8 @@ Multi-category rows are unattributed. Each report request has its own snapshot. 
 ### Phase 6 · FR-09/10/20/22 · Worker diagnostics
 
 Local timers reset on restart. No distributed health history, merchant polling, refund transfers or external sends.
+
+
+### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
+
+No proof of exactly-once external sends after ambiguous transport. Provider IDs still need update grants for initial binding. Verify them with merchant evidence before live resolution.

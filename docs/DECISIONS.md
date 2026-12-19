@@ -111,3 +111,8 @@ Historical rows stay unknown. Placed value includes cancelled and unpaid orders.
 ### Phase 6 · FR-09/10/20/22 · Worker diagnostics
 
 Stop scheduling and drain current sweeps before disconnecting the database. Keep process times separate from database-wide counts.
+
+
+### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
+
+No user-triggered reconciliation writes or merchant transport. Definitive evidence is required. Stop before test delivery in the interruption drill, recover only after an expired lease.

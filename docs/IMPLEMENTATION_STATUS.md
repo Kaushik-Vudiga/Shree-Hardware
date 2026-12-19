@@ -98,3 +98,8 @@ GET /api/v1/admin/reports/activity and /admin/reports use IST intervals. reports
 ### Phase 6 · FR-09/10/20/22 · Worker diagnostics
 
 GET /api/v1/admin/diagnostics and /admin/diagnostics require operations.read. Financial queue counts also require payments.read. Expiry sweeps page through 50 due rows with transaction guards and isolate failures.
+
+
+### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
+
+Signed capture evidence is deduplicated without editing event identity. Payment processing serializes provider payment IDs and checks references, currency, totals and state. Refund adapters get cancellation and a ten-second deadline. Runtime UPDATE grants narrowed on 14 tables.

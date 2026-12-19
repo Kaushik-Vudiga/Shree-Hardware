@@ -2,6 +2,7 @@ import { runBatch } from '../batch.js';
 import { alertOperators, notify } from './notifications.js';
 import {
   Body,
+  BadRequestException,
   ConflictException,
   Controller,
   ForbiddenException,
@@ -23,7 +24,7 @@ const entity = z.object({
   id: ref,
   order_id: ref,
   amount: z.int().positive(),
-  currency: z.literal('INR'),
+  currency: z.string().regex(/^[A-Z]{3}$/),
   status: z.literal('captured'),
   captured: z.literal(true),
 });
@@ -163,20 +164,27 @@ export class Payments {
   async receive(raw: Buffer, signature: string, eventKey: string, secret: string) {
     verify(secret, raw, signature);
     const eventId = ref.parse(eventKey);
-    const body: unknown = JSON.parse(raw.toString('utf8'));
+    let body: unknown;
+    try {
+      body = JSON.parse(raw.toString('utf8'));
+    } catch {
+      throw new BadRequestException('Invalid webhook body.');
+    }
     const kind = z.object({ event: z.string().max(100) }).parse(body).event;
     const payment = kind === 'payment.captured' ? capture.parse(body).payload.payment.entity : null;
     const fingerprint = hash(raw.toString('utf8'));
     // Persist a minimal authenticated inbox record before financial effects.
-    const row = await this.db.webhookEvent.upsert({
-      where: { provider_providerEventId: { provider: 'RAZORPAY', providerEventId: eventId } },
-      create: {
+    await this.db.webhookEvent.createMany({
+      skipDuplicates: true,
+      data: {
         provider: 'RAZORPAY',
         providerEventId: eventId,
         eventType: kind,
         payload: { fingerprint, payment },
       },
-      update: { providerEventId: eventId },
+    });
+    const row = await this.db.webhookEvent.findUniqueOrThrow({
+      where: { provider_providerEventId: { provider: 'RAZORPAY', providerEventId: eventId } },
     });
     if (z.object({ fingerprint: z.string() }).parse(row.payload).fingerprint !== fingerprint)
       throw new ConflictException('Event identifier reused.');
@@ -206,26 +214,37 @@ export class Payments {
       // A provider order may arrive before its local reference. Only that case
       // can be retried automatically. Matched exceptions require staff review.
       if (!match) return finish('FAILED', true);
+      // Serialize an authenticated provider reference even when two different
+      // orders claim it. A conflict belongs in review, outside the capture ledger.
+      await t.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${payment.id}, 42))`;
       await t.$queryRaw`SELECT id FROM orders WHERE id=${match.orderId}::uuid FOR UPDATE`;
       const attempt = await t.paymentAttempt.findUniqueOrThrow({
         where: { id: match.id },
         include: { order: true },
       });
       const { order } = attempt;
-      if (
-        attempt.status === 'CAPTURED' &&
-        attempt.providerPaymentId === payment.id &&
-        payment.amount === asPaise(attempt.amount.toString())
-      )
+      const prior = await t.paymentAttempt.findUnique({
+        where: {
+          provider_providerPaymentId: { provider: 'RAZORPAY', providerPaymentId: payment.id },
+        },
+        select: { id: true },
+      });
+      const consistent =
+        (!prior || prior.id === attempt.id) &&
+        (!attempt.providerPaymentId || attempt.providerPaymentId === payment.id) &&
+        attempt.providerOrderId === payment.order_id &&
+        payment.currency === 'INR' &&
+        order.currencyCode === payment.currency &&
+        attempt.currencyCode === payment.currency &&
+        order.grandTotal.eq(attempt.amount) &&
+        payment.amount === asPaise(attempt.amount.toString());
+      if (consistent && attempt.status === 'CAPTURED' && attempt.providerPaymentId === payment.id)
         return finish('IGNORED');
       if (
         attempt.status !== 'PENDING' ||
         order.status !== 'PENDING_PAYMENT' ||
         order.paymentStatus !== 'PENDING' ||
-        attempt.currencyCode !== payment.currency ||
-        order.currencyCode !== payment.currency ||
-        payment.amount !== asPaise(attempt.amount.toString()) ||
-        !order.grandTotal.eq(attempt.amount)
+        !consistent
       ) {
         await t.paymentAttempt.updateMany({
           where: { id: attempt.id, status: { not: 'CAPTURED' } },

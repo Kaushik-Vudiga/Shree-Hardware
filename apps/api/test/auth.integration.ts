@@ -1,3 +1,4 @@
+import pg from 'pg';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bootstrap } from '../src/app.js';
@@ -26,12 +27,28 @@ test('CSRF, escalation, rotation, revocation, expiry, reset replay and rate limi
   assert.equal((await login()).status, 201);
   assert.notEqual(old, u.cookie());
   assert.equal((await u.call('me', undefined, 'GET', old)).status, 401);
-  const db = app.get(Database);
-  await db.userSession.updateMany({
-    where: { userId: profile.id },
-    data: { expiresAt: new Date(0) },
-  });
-  assert.equal((await u.call('me')).status, 401);
+  // Runtime cannot change account state or extend token expiry. Age only this fixture.
+  const connectionString = process.env.MIGRATION_DATABASE_URL!.replace(
+    'shree_hardware_dev',
+    'shree_hardware_test',
+  );
+  assert.match(
+    connectionString,
+    /^postgresql:\/\/shree_migrator:[a-f0-9]{64}@127\.0\.0\.1:\d+\/shree_hardware_test$/,
+  );
+  const operator = new pg.Client({ connectionString });
+  await operator.connect();
+  t.after(() => operator.end());
+  const check = async (sql: string) => {
+    await operator.query(sql, [profile.id]);
+    assert.equal((await u.call('me')).status, 401);
+  };
+  await check("update users set status='SUSPENDED' where id=$1");
+  await operator.query("update users set status='ACTIVE' where id=$1", [profile.id]);
+  await check("update user_sessions set last_seen_at=now()-interval '31 minutes' where user_id=$1");
+  await check(
+    "update user_sessions set last_seen_at=now(),expires_at=now()-interval '1 minute' where user_id=$1",
+  );
   await login();
   const before = u.cookie();
   await u.call('auth/logout', {});

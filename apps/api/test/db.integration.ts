@@ -17,6 +17,27 @@ test('runtime isolation and reviewed constraints', async (t) => {
     { current_user: 'shree_test', access: false, rewrite: false },
   );
   assert.equal((await q('select count(*) from units_of_measure')).rows[0].count, '14');
+  for (const stmt of [
+    'update orders set grand_total=grand_total',
+    'update orders set customer_id=customer_id',
+    'update user_sessions set expires_at=expires_at',
+    'update users set status=status',
+    'update stock_reservations set expires_at=expires_at',
+    'update return_request_items set quantity_base=quantity_base',
+    'update quotations set valid_until=valid_until',
+    'update payment_attempts set amount=amount',
+    'update webhook_events set payload=payload',
+    'update webhook_events set provider_event_id=provider_event_id',
+    'update refunds set amount=amount',
+    'update retail_prices set unit_price=unit_price',
+    'update wholesale_price_tiers set unit_price=unit_price',
+    'update payment_transactions set amount=amount',
+    'delete from audit_logs',
+    'delete from configuration_reviews',
+    'delete from role_permissions',
+    'delete from user_roles',
+  ])
+    await assert.rejects(q(stmt + ' where false'), { code: '42501' });
   await assert.rejects(q('create table forbidden(id integer)'), { code: '42501' });
   await assert.rejects(
     q(
