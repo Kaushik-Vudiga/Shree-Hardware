@@ -131,3 +131,7 @@ Use new databases with PUBLIC revoked, one source-only failure fixture, read-onl
 ### Phase 6 · FR-04/09/14–22 · Isolated demonstration
 
 Use independent synthetic staff identities under the existing short-lived DEMO_SMOKE lease. Check assignment removal and lost access before browser shutdown.
+
+### Phase 7 · FR-01–22 · Intake and acceptance
+
+Keep original V2 behavior as the scope boundary. Financial provider configuration and all real data collection remain disabled.

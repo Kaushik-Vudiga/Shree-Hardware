@@ -87,3 +87,7 @@ Off-host recovery, key escrow, PITR and full HTTP cutover still require infrastr
 ### Phase 6 · FR-04/09/14–22 · Isolated demonstration
 
 The demo writes synthetic records and consumes sample stock. Never reuse its policies for live operations.
+
+### Phase 7 · FR-01–22 · Intake and acceptance
+
+Public browse does not yet filter by price, stock, brand or specification. Future price changes currently block further scheduling.

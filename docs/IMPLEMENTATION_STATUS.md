@@ -46,3 +46,7 @@ Added npm run db:financial-drill and npm run measure. See RECOVERY_AND_PERFORMAN
 ### Phase 6 · FR-04/09/14–22 · Isolated demonstration
 
 Extended demo-smoke.mjs to check session reauthentication, profile changes, activity, diagnostics, payment queue, inactive proposal review, denial of self-review and cleanup for both staff leases.
+
+### Phase 7 · FR-01–22 · Intake and acceptance
+
+Restored Phase 6 evidence in b39c628 and reconciled 46 current pages and 107 handlers. BACKEND_ACCEPTANCE_MATRIX.md tracks subrequirements by local outcome.

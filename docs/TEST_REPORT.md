@@ -222,3 +222,7 @@ PASS · npm run integration 27/27 including draft search, permission denial and 
 ## Phase 7 recovery of Phase 6 evidence
 
 20 December 2026. PASS [Actions 50482366986](https://github.com/Kaushik-Vudiga/Shree-Hardware/actions/runs/50482366986) for b176fee. Local phase6 logs retain 7 unit and 29 integration passes, Chrome and Edge 2 each, replay, restore and audit evidence. A fresh filesystem and decorator count matched all 46 page paths and 107 handlers including four isolated demo routes. No stale project listener. Docker initially unavailable, then docker desktop start and npm run db:up restored the existing healthy container. Dev, test and demo show the same 12 completed migrations. The unchanged recovery and performance drills retain their original dates.
+
+### Phase 7 · FR-01–22 · Intake and acceptance
+
+PASS CI 50644215062 and clean branch for b39c628. Historical local counts corroborated by ignored logs. No changes to the twelve migrations.

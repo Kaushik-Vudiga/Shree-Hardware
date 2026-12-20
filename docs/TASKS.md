@@ -8,3 +8,7 @@
 6. **FR-20–22 · Operations.** Finish consent-aware delivery, distributed monitoring, complete API schemas and audit coverage. Test larger catalogues, queues, cart merge and repeated identity reads. Rehearse encrypted restores, PITR and incident rollback on an approved isolated host.
 
 See [readiness](BACKEND_READINESS_REPORT.md), [known issues](KNOWN_ISSUES.md), [release gates](FINAL_HARDENING_PLAN.md) and [continuation](ANTIGRAVITY_CONTINUATION_BRIEF.md). Local tests do not authorize release.
+
+### Phase 7 · FR-01–22 · Intake and acceptance
+
+Implement server-filtered catalogue results tied to the same SKU and selling unit, then guarded administrative edits and pricing.

@@ -27,3 +27,7 @@ Read [agent brief](ANTIGRAVITY_CONTINUATION_BRIEF.md) first, then [setup](SETUP.
 Add an isolated PostgreSQL regression for a backlog of 51 due reservations with a persistent first-row failure. Run two expiry services concurrently, verify later rows release exactly once, verify the failed row stays visible in diagnostics, then remove the test fault and verify one successful release. Use test-only fault injection and a fresh synthetic fixture, never an HTTP bypass. Repeat for SENT quotations. Preserve the batch cap and every order and stock lock.
 
 Use npm run check, npm run integration and npm run e2e sequentially. Proceed with boards 04/01 and 45/07 after this gate. Preserve all guards in the [UI plan](UI_REFINEMENT_PLAN.md). Refer blocked business settings to the [owner checklist](OWNER_CONFIGURATION_CHECKLIST.md).
+
+### Phase 7 · FR-01–22 · Intake and acceptance
+
+Implement server-filtered catalogue results tied to the same SKU and selling unit, then guarded administrative edits and pricing.
