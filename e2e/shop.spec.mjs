@@ -275,6 +275,15 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.goto('/');
   await shopper.getByLabel('Search products or SKU').fill(code);
   await shopper.getByLabel('Search products or SKU').press('Enter');
+  await shopper.getByLabel('Minimum retail price').fill('99.95');
+  await shopper.getByLabel('Maximum retail price').fill('99.95');
+  await shopper.getByRole('combobox', { name: 'Stock', exact: true }).selectOption('available');
+  await shopper.getByRole('button', { name: 'Apply filters' }).click();
+  await shopper.waitForURL(/minPrice=99.95/);
+  await auditPage(shopper, 'Mobile catalogue filters');
+  expect(
+    await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBeTruthy();
   await shopper
     .getByRole('link', { name: /Fixture hammer/ })
     .first()

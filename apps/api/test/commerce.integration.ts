@@ -99,6 +99,46 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     (await db.inventoryLevel.findFirstOrThrow({ where: { variantId } })).onHandQuantity.toFixed(),
     '5',
   );
+  await t.test(
+    'one offer satisfies stock, specification and effective price together',
+    async () => {
+      const path = 'products?category=' + slug + '&q=' + sku + '&attribute=size&value=s';
+      const get = (suffix: string) => u.call(path + suffix);
+      const brand = randomUUID();
+      const created = await operator.query(
+        'insert into brands(id,name,slug,updated_at) values(gen_random_uuid(),$1,$1,now()) returning id',
+        [brand],
+      );
+      await operator.query('update products set brand_id=$1 where id=$2', [
+        created.rows[0].id,
+        found.items[0].id,
+      ]);
+      const unit = (await get('&minPrice=0.10&maxPrice=0.10&stock=available&brand=' + brand)).data;
+      assert.equal(unit.count, 1);
+      assert.equal(unit.items[0].matchedUnit, unitId);
+      assert.equal(unit.items[0].brand, brand);
+      assert.equal((await get('&minPrice=1&stock=available')).data.count, 0);
+      assert.equal((await get('&brand=other')).data.count, 0);
+      assert.equal(
+        (await get('&minPrice=1&stock=unavailable')).data.items[0].matchedUnit,
+        v.units[1].id,
+      );
+      assert.equal((await get('&sort=price-desc')).data.items[0].matchedUnit, v.units[1].id);
+      assert.equal((await get('&sort=price-asc')).data.items[0].matchedUnit, unitId);
+      const second = (await get('&page=2')).data;
+      assert.equal(second.count, 1);
+      assert.deepEqual(second.items, []);
+      assert.equal((await u.call('products?attribute=Size')).status, 400);
+      for (const bad of [
+        '&minPrice=0.001',
+        '&maxPrice=5&minPrice=9',
+        '&stock=invalid',
+        '&maxPrice=1&minPrice=w',
+        '&page=5001',
+      ])
+        assert.equal((await get(bad)).status, 400);
+    },
+  );
   await move('16');
   assert.equal(await db.inventoryTransaction.count({ where: { variantId } }), 3);
   await t.test('available stock alerts, authorization and threshold precision', async () => {
@@ -1622,6 +1662,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     );
     assert.equal((await admin.call(endpoint + '?q=' + sku)).data.count, 0);
     assert.equal((await add('1')).status, 409);
+    assert.equal((await u.call('products?q=' + sku + '&minPrice=0')).data.count, 0);
     assert.deepEqual(
       await db.inventoryLevel.findFirstOrThrow({ where: { variantId: v.id } }),
       before,

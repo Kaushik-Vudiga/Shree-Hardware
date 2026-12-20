@@ -12,3 +12,7 @@ See [readiness](BACKEND_READINESS_REPORT.md), [known issues](KNOWN_ISSUES.md), [
 ### Phase 7 · FR-01–22 · Intake and acceptance
 
 Implement server-filtered catalogue results tied to the same SKU and selling unit, then guarded administrative edits and pricing.
+
+### Phase 7 · FR-01/02 · Catalogue filters
+
+Protect category hierarchy changes and product edit/archive writes against stale copies. Verify refund inbox masking for payments-only readers.

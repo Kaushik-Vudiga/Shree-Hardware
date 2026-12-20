@@ -4,9 +4,18 @@ import type { Product, Basket } from '@shree/contracts';
 import { Form, Field, value } from './forms';
 import { send } from '../lib/api';
 import Link from 'next/link';
-export function Purchase({ product: p }: { product: Product }) {
-  const [variant, select] = useState(0),
-    [unit, choose] = useState(0);
+export function Purchase({ product: p, preferred }: { product: Product; preferred?: string }) {
+  const initial = Math.max(
+    0,
+    p.variants.findIndex((v) => v.units.some((u) => u.id === preferred)),
+  );
+  const [variant, select] = useState(initial),
+    [unit, choose] = useState(
+      Math.max(
+        0,
+        p.variants[initial].units.findIndex((u) => u.id === preferred),
+      ),
+    );
   const v = p.variants[variant],
     u = v.units[unit];
   return (

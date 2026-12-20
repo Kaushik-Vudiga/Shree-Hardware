@@ -78,6 +78,8 @@ export type Variant = {
   specs: { name: string; value: string }[];
 };
 export type Product = Category & {
+  matchedUnit?: string;
+  brand?: string;
   images: ProductPhoto[];
   saved: boolean;
   categorySlug: string;
@@ -720,6 +722,27 @@ export const gallery = z
     'Select different views and exactly one primary.',
   );
 export type ProductPhoto = z.infer<typeof gallery>['images'][number] & { id: string };
+const paise = (raw: string) => {
+  if (!money.safeParse(raw).success) return BigInt(0);
+  const [n, f = ''] = raw.split('.');
+  return BigInt(n + f.padEnd(2, '0'));
+};
+export const storeFilters = browse
+  .extend({
+    brand: name.optional(),
+    attribute: name.optional(),
+    value: name.optional(),
+    stock: z.enum(['available', 'unavailable']).optional(),
+    sort: z.enum(['name', 'recent', 'price-asc', 'price-desc']).default('recent'),
+    minPrice: money.optional(),
+    maxPrice: money.optional(),
+  })
+  .refine((f) => !!f.attribute === !!f.value, 'Use a specification name and value together.')
+  .refine(
+    (f) => !f.minPrice || !f.maxPrice || paise(f.minPrice) <= paise(f.maxPrice),
+    'Check the price range.',
+  );
+export type StoreFilters = z.infer<typeof storeFilters>;
 export const adminCatalogue = browse.extend({
   state: z.enum(['ACTIVE', 'ARCHIVED']).default('ACTIVE'),
 });

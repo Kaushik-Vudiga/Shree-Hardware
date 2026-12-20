@@ -31,3 +31,7 @@ Use npm run check, npm run integration and npm run e2e sequentially. Proceed wit
 ### Phase 7 · FR-01–22 · Intake and acceptance
 
 Implement server-filtered catalogue results tied to the same SKU and selling unit, then guarded administrative edits and pricing.
+
+### Phase 7 · FR-01/02 · Catalogue filters
+
+Protect category hierarchy changes and product edit/archive writes against stale copies. Verify refund inbox masking for payments-only readers.

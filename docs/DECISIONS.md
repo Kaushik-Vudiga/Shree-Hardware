@@ -135,3 +135,7 @@ Use independent synthetic staff identities under the existing short-lived DEMO_S
 ### Phase 7 · FR-01–22 · Intake and acceptance
 
 Keep original V2 behavior as the scope boundary. Financial provider configuration and all real data collection remain disabled.
+
+### Phase 7 · FR-01/02 · Catalogue filters
+
+Retail filters ignore private tiers. Compare minimum order quantity in base units against unreserved stock at the one online location. Use a single repeatable-read snapshot and parameterized SQL before pagination.

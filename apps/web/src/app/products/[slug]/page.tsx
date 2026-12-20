@@ -7,7 +7,14 @@ import type { Listing } from '@shree/contracts';
 import { me, get } from '../../../lib/server';
 import { slug, type Product } from '@shree/contracts';
 import Link from 'next/link';
-export default async function Detail({ params }: { params: Promise<{ slug: string }> }) {
+export default async function Detail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ unit?: string }>;
+}) {
+  const { unit } = await searchParams;
   const p = await get<Product>('products/' + slug.parse((await params).slug));
   const [viewer, related] = await Promise.all([
     me(),
@@ -44,7 +51,7 @@ export default async function Detail({ params }: { params: Promise<{ slug: strin
           )}
         </div>
         <section className="panel">
-          <Purchase product={p} />
+          <Purchase key={p.id + unit} product={p} preferred={unit} />
           {viewer ? (
             <SaveProduct product={p} />
           ) : (

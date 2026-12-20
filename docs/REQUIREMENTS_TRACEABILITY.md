@@ -126,3 +126,7 @@ Extended demo-smoke.mjs to check session reauthentication, profile changes, acti
 ### Phase 7 · FR-01–22 · Intake and acceptance
 
 Restored Phase 6 evidence in b39c628 and reconciled 46 current pages and 107 handlers. BACKEND_ACCEPTANCE_MATRIX.md tracks subrequirements by local outcome.
+
+### Phase 7 · FR-01/02 · Catalogue filters
+
+GET /products now matches active brands, attribute/value, stock and effective retail ranges on a single offer. offer-filter.ts, shared storeFilters, Browse, Purchase and the product page preserve the selected unit. The approved category and mobile boards guided the filter choices.

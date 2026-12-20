@@ -2,7 +2,7 @@
 
 Each row counts one independently reviewable behavior under V2 MASTER_SPECIFICATION.md §3, with screen expectations from §4 and validation from §11. Suffixes are tracking IDs. Rows share the implementation, API, data and authority references immediately above each table. Evidence names identify domain suites. The limitations column distinguishes unverified behavior from exercised paths. A means only the named local behavior has evidence. No provider or live result follows from a simulation. P and N are remaining local implementation, V is validation debt. Every row has one primary classification. O and X identify the blocking owner or provider dependency. Other rows have no outstanding external dependency for the stated local scope. See OWNER_CONFIGURATION_CHECKLIST.md and TEST_REPORT.md for details.
 
-133 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (65). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (13). P = PARTIALLY IMPLEMENTED (12). N = NOT IMPLEMENTED (12). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (9). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
+133 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (69). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (13). P = PARTIALLY IMPLEMENTED (12). N = NOT IMPLEMENTED (8). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (9). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
 
 ## FR-01 Catalogue discovery
 
@@ -13,10 +13,10 @@ Modules catalogue. Screens /, /categories/[slug], /search, /account/wishlist. Da
 | FR-01.01 | Public keyword and category lookup | A | Retain regression |
 | FR-01.02 | Private saved products | A | Retain regression |
 | FR-01.03 | Page boundaries and stable sort | V | verify tie paging |
-| FR-01.04 | Attribute filter | N | match attribute and value on the same SKU |
-| FR-01.05 | Brand filter | N | use active brand names |
-| FR-01.06 | Stock filter | N | compare free base stock with minimum sold quantity |
-| FR-01.07 | Retail price range | N | filter effective prices per selling unit |
+| FR-01.04 | Attribute filter | A | Retain regression |
+| FR-01.05 | Brand filter | A | Retain regression |
+| FR-01.06 | Stock filter | A | Retain regression |
+| FR-01.07 | Retail price range | A | Retain regression |
 | FR-01.08 | Collections | N | define curated membership and add bounded reads |
 | FR-01.09 | Responsive grid | U | compare mobile and desktop to boards |
 

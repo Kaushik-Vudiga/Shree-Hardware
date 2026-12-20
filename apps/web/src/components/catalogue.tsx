@@ -1,18 +1,23 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { Glyph, Empty } from './shell';
-import { browse, type Category, type Listing, type Product } from '@shree/contracts';
+import { storeFilters, type Category, type Listing, type Product } from '@shree/contracts';
 import { get } from '../lib/server';
 import { ArrowUpRight } from 'lucide-react';
 export function Cards({ items }: { items: Product[] }) {
   return (
     <div className="cards">
       {items.map((p) => {
-        const v = p.variants[0],
-          u = v.units[0],
+        const v =
+            p.variants.find((v) => v.units.some((u) => u.id === p.matchedUnit)) ?? p.variants[0],
+          u = v.units.find((u) => u.id === p.matchedUnit) ?? v.units[0],
           photo = p.images.find((i) => i.primary);
         return (
-          <Link href={'/products/' + p.slug} key={p.id} className="panel product">
+          <Link
+            href={'/products/' + p.slug + (p.matchedUnit ? '?unit=' + p.matchedUnit : '')}
+            key={p.id}
+            className="panel product"
+          >
             <div className="art">
               {photo ? (
                 <Image
@@ -28,7 +33,10 @@ export function Cards({ items }: { items: Product[] }) {
               <ArrowUpRight className="arrow" size={18} />
             </div>
             <div className="copy">
-              <small>{p.category}</small>
+              <small>
+                {p.brand ? p.brand + ' · ' : ''}
+                {p.category}
+              </small>
               <h3>{p.name}</h3>
               <p>{v.sku}</p>
               <div>
@@ -52,11 +60,31 @@ export async function Browse({
   category?: string;
 }) {
   const params = new URLSearchParams();
-  for (const k of ['q', 'sort', 'page']) if (query[k]) params.set(k, query[k]!);
+  for (const k of [
+    'q',
+    'sort',
+    'page',
+    'stock',
+    'minPrice',
+    'maxPrice',
+    'attribute',
+    'value',
+    'brand',
+  ])
+    if (query[k]) params.set(k, query[k]!);
   if (category) params.set('category', category);
   if (!category && query.category) params.set('category', query.category);
-  if (!browse.safeParse(Object.fromEntries(params)).success)
-    return <Link href="/search">Reset invalid filters</Link>;
+  const checked = storeFilters.safeParse(Object.fromEntries(params));
+  if (!checked.success)
+    return (
+      <div className="panel stack">
+        <h1>Check your filters</h1>
+        <p role="alert">Enter a valid price range and pair each specification with a value.</p>
+        <Link className="outline" href="/search">
+          Reset invalid filters
+        </Link>
+      </div>
+    );
   const [list, groups] = await Promise.all([
     get<Listing>('products?' + params),
     category ? [] : get<Category[]>('categories'),
@@ -79,28 +107,66 @@ export async function Browse({
             : category?.replaceAll('-', ' ') || 'All products'}{' '}
           <small>({list.count})</small>
         </h1>
-        <form action={path} className="filters">
-          {!category && (
-            <label>
-              Category
-              <select name="category" defaultValue={query.category ?? ''}>
-                <option value="">All categories</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.slug}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {query.q && <input type="hidden" name="q" value={query.q} />}
-          <select name="sort" aria-label="Sort products" defaultValue={query.sort}>
-            <option value="recent">Newest first</option>
-            <option value="name">Name A–Z</option>
-          </select>
-          <button className="outline">Apply filters</button>
-        </form>
       </div>
+      <form action={path} className="filters panel mb-5" key={params.toString()}>
+        {!category && (
+          <label>
+            Category
+            <select name="category" defaultValue={query.category ?? ''}>
+              <option value="">All categories</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.slug}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {query.q && <input type="hidden" name="q" value={query.q} />}
+        <select name="sort" aria-label="Sort products" defaultValue={query.sort}>
+          <option value="recent">Newest first</option>
+          <option value="name">Name A–Z</option>
+          <option value="price-asc">Retail price · low to high</option>
+          <option value="price-desc">Retail price · high to low</option>
+        </select>
+        <label>
+          Stock
+          <select name="stock" defaultValue={query.stock ?? ''}>
+            <option value="">All stock</option>
+            <option value="available">In stock</option>
+            <option value="unavailable">Out of stock</option>
+          </select>
+        </label>
+        <label>
+          Brand
+          <input name="brand" maxLength={100} defaultValue={query.brand} />
+        </label>
+        <label>
+          Minimum retail price (₹)
+          <input name="minPrice" inputMode="decimal" maxLength={14} defaultValue={query.minPrice} />
+        </label>
+        <label>
+          Maximum retail price (₹)
+          <input name="maxPrice" inputMode="decimal" maxLength={14} defaultValue={query.maxPrice} />
+        </label>
+        <label>
+          Specification
+          <input
+            name="attribute"
+            maxLength={100}
+            defaultValue={query.attribute}
+            placeholder="Size"
+          />
+        </label>
+        <label>
+          Specification value
+          <input name="value" maxLength={100} defaultValue={query.value} />
+        </label>
+        <button>Apply filters</button>
+        <Link className="outline" href={path}>
+          Reset filters
+        </Link>
+      </form>
       {list.items.length ? (
         <Cards items={list.items} />
       ) : (

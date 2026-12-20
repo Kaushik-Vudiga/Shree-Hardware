@@ -91,3 +91,7 @@ The demo writes synthetic records and consumes sample stock. Never reuse its pol
 ### Phase 7 · FR-01–22 · Intake and acceptance
 
 Public browse does not yet filter by price, stock, brand or specification. Future price changes currently block further scheduling.
+
+### Phase 7 · FR-01/02 · Catalogue filters
+
+Exact text brand and attribute matching still needs a discoverable facet picker. Large-catalogue query plans and tied sort pagination need validation.

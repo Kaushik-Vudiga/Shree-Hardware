@@ -14,7 +14,8 @@ import {
   Req,
 } from '@nestjs/common';
 import { ProductMedia, localPhoto } from './product-media.js';
-import { adminCatalogue } from '@shree/contracts';
+import { matchOffers } from './offer-filter.js';
+import { storeFilters, type StoreFilters, adminCatalogue } from '@shree/contracts';
 import { z } from 'zod';
 import {
   browse,
@@ -100,7 +101,7 @@ export class Catalogue {
     });
   }
   async list(
-    params: z.infer<typeof browse>,
+    params: StoreFilters,
     userId?: string,
     detail?: string,
     savedOnly = false,
@@ -128,16 +129,31 @@ export class Catalogue {
     return this.db.$transaction(
       async (tx) => {
         const approved = await entitlement(tx, userId);
-        const count = await tx.product.count({ where });
+        const at = new Date();
+        const match =
+          !detail &&
+          !savedOnly &&
+          state === 'ACTIVE' &&
+          (params.stock ||
+            params.minPrice ||
+            params.maxPrice ||
+            params.brand ||
+            params.attribute ||
+            params.sort.startsWith('price-'))
+            ? await matchOffers(tx, params, at)
+            : undefined;
+        if (match) where.id = { in: [...match.units.keys()] };
+        const count = match?.count ?? (await tx.product.count({ where }));
         const rows = await tx.product.findMany({
           where,
           take: 12,
-          skip: (page - 1) * 12,
+          skip: match ? 0 : (page - 1) * 12,
           orderBy: [
             params.sort === 'name' ? { name: 'asc' } : { publishedAt: 'desc' },
             { id: 'asc' },
           ],
           include: {
+            brand: { select: { name: true, isActive: true } },
             images: { orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }], take: 3 },
             wishlistItems: { where: { userId: userId ?? { in: [] } }, select: { productId: true } },
             categories: { where: { category: { isActive: true } }, include: { category: true } },
@@ -147,13 +163,17 @@ export class Catalogue {
               include: {
                 baseUom: true,
                 inventoryLevels: { where: { location: online } },
-                salesUnits: { where: listed, orderBy, include: offerInclude(approved, new Date()) },
+                salesUnits: { where: listed, orderBy, include: offerInclude(approved, at) },
                 attributeValues: { include: { attributeValue: { include: { attribute: true } } } },
               },
             },
           },
         });
+        const order = [...(match?.units.keys() ?? [])];
+        if (match) rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
         const items: Product[] = rows.map((p) => ({
+          matchedUnit: match?.units.get(p.id),
+          brand: p.brand?.isActive ? p.brand.name : undefined,
           id: p.id,
           slug: p.slug,
           name: p.name,
@@ -362,7 +382,7 @@ class CatalogueController {
     return this.service.categories();
   }
   @Get('products') list(@Req() req: Context, @Query() query: unknown) {
-    return this.service.list(browse.parse(query), req.actor?.id);
+    return this.service.list(storeFilters.parse(query), req.actor?.id);
   }
   @Get('products/:slug') async detail(@Req() req: Context, @Param('slug') key: string) {
     const result = await this.service.list(browse.parse({}), req.actor?.id, slug.parse(key));

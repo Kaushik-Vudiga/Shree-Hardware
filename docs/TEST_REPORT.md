@@ -226,3 +226,7 @@ PASS · npm run integration 27/27 including draft search, permission denial and 
 ### Phase 7 · FR-01–22 · Intake and acceptance
 
 PASS CI 50644215062 and clean branch for b39c628. Historical local counts corroborated by ignored logs. No changes to the twelve migrations.
+
+### Phase 7 · FR-01/02 · Catalogue filters
+
+PASS npm run integration (including the new same-unit boundaries and invalid inputs), build, typecheck and lint. Chrome npm run e2e initially 1/2 on an overly strict dropdown locator. PASS 2/2 after targeting the accessible combobox, including the mobile filtered view axe check. CI 50644579473 passed for the intake matrix.
