@@ -138,7 +138,11 @@ export function Edit({
         run={(f) =>
           send(
             'admin/products/' + item.id,
-            { name: value(f, 'name'), description: value(f, 'description') },
+            {
+              revision: item.revision,
+              name: value(f, 'name'),
+              description: value(f, 'description'),
+            },
             'PATCH',
           )
         }
@@ -187,7 +191,9 @@ export function Edit({
         label="Archive"
         secondary
         confirm="Archive this product and remove it from the storefront?"
-        run={() => send('admin/products/' + item.id, { archive: true }, 'PATCH')}
+        run={() =>
+          send('admin/products/' + item.id, { archive: true, revision: item.revision }, 'PATCH')
+        }
       />
     </details>
   );

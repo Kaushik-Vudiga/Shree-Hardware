@@ -49,6 +49,33 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   const slug = randomUUID();
   const cat = await admin.call('admin/categories', { name: 'Test', slug });
   assert.equal(cat.status, 201);
+  await t.test('category cycles, concurrent reparent, visibility and revision checks', async () => {
+    const root = 'admin/categories';
+    const make = async () => {
+      const x = randomUUID();
+      return (await admin.call(root, { name: x, slug: x })).data;
+    };
+    const a = await make(),
+      b = await make();
+    const change = (row: typeof a, parentId: string | null, isActive = true) =>
+      admin.call(
+        root + '/' + row.id,
+        { revision: row.updatedAt, name: row.name, parentId, isActive },
+        'PATCH',
+      );
+    assert.equal((await u.call(root)).status, 401);
+    assert.equal((await change(a, a.id)).status, 409);
+    const results = await Promise.all([change(a, b.id), change(b, a.id)]);
+    assert.deepEqual(results.map((x) => x.status).sort(), [200, 409]);
+    const child = results.find((x) => x.status === 200)!.data;
+    const parent = child.id === a.id ? b : a;
+    assert.equal((await change(parent, null, false)).status, 409);
+    const off = await change(child, null, false);
+    assert.equal(off.status, 200);
+    assert.equal((await change(child, null, true)).status, 409);
+    assert.equal((await admin.call(root + '?q=' + child.name)).data.items[0].isActive, false);
+    assert.equal((await change(off.data, null, true)).status, 200);
+  });
   const sku = randomUUID();
   const pcs = { code: 'PCS', factor: '1', price: '0.10' };
   const item = {
@@ -76,6 +103,16 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
   assert.equal((await admin.call(endpoint, item)).status, 201);
   assert.equal((await admin.call(endpoint, { ...item, slug: randomUUID() })).status, 409);
   const found = (await u.call('products?q=' + sku)).data;
+  assert.equal(
+    (
+      await admin.call(
+        'admin/categories/' + cat.data.id,
+        { name: 'Test', parentId: null, isActive: false, revision: cat.data.updatedAt },
+        'PATCH',
+      )
+    ).status,
+    409,
+  );
   assert.equal(found.count, 1);
   const savePath = 'wishlist/' + found.items[0].id;
   assert.equal((await u.call(savePath, {})).status, 401);
@@ -1344,6 +1381,26 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             [role],
           );
           await operator.query('insert into user_roles select $1,$2,now()', [who, role]);
+          for (const templateKey of ['staff.payment', 'staff.refund']) {
+            const subject = randomUUID();
+            await db.notification.create({
+              data: {
+                userId: who,
+                templateKey,
+                subject,
+                body: 'Review required',
+                channel: 'IN_APP',
+                status: 'DELIVERED',
+              },
+            });
+            const notices = await reviewer.call('admin/notifications');
+            assert.equal(notices.status, 200);
+            assert.ok(notices.data.items.length);
+            assert.ok(!JSON.stringify(notices.data).includes(subject));
+            assert.ok(
+              !JSON.stringify((await reviewer.call('notifications')).data).includes(subject),
+            );
+          }
           const hidden = (await reviewer.call('admin/refunds?status=FAILED')).data.rows[0];
           assert.ok(hidden);
           assert.equal('paymentAttempt' in hidden, false);
@@ -1585,7 +1642,16 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
 
         assert.equal((await winner.call('orders/' + key + '/cancel', {})).status, 201);
       });
-      await admin.call(endpoint + '/' + zeroProduct.id, { archive: true }, 'PATCH');
+      assert.equal(
+        (
+          await admin.call(
+            endpoint + '/' + zeroProduct.id,
+            { archive: true, revision: zeroProduct.revision },
+            'PATCH',
+          )
+        ).status,
+        200,
+      );
       assert.equal((await balance()).reservedQuantity.toFixed(), '0');
       assert(await checkBalance(db, (await balance()).id));
     },
@@ -1653,7 +1719,20 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     const history = 'admin/retail-prices/' + unitId;
     assert.equal((await u.call(history)).status, 403);
     assert.ok((await admin.call(history)).data.items.length >= 3);
-    assert.equal((await admin.call(path, { archive: true }, 'PATCH')).status, 200);
+    const revision = next.revision;
+    assert.equal((await admin.call(path, { archive: true }, 'PATCH')).status, 400);
+    const edits = await Promise.all(
+      ['first', 'second'].map((description) =>
+        admin.call(path, { name: next.name, description, revision }, 'PATCH'),
+      ),
+    );
+    assert.deepEqual(edits.map((x) => x.status).sort(), [200, 409]);
+    assert.equal((await admin.call(path, { archive: true, revision }, 'PATCH')).status, 409);
+    const fresh = (await admin.call(endpoint + '?q=' + sku)).data.items[0];
+    assert.equal(
+      (await admin.call(path, { archive: true, revision: fresh.revision }, 'PATCH')).status,
+      200,
+    );
     assert.equal((await admin.call(variants, { ...another, sku: randomUUID() })).status, 404);
     assert.equal((await admin.call(pictures, data, 'PUT')).status, 404);
     assert.equal(

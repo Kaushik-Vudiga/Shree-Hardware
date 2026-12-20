@@ -139,3 +139,7 @@ Keep original V2 behavior as the scope boundary. Financial provider configuratio
 ### Phase 7 · FR-01/02 · Catalogue filters
 
 Retail filters ignore private tiers. Compare minimum order quantity in base units against unreserved stock at the one online location. Use a single repeatable-read snapshot and parameterized SQL before pagination.
+
+### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
+
+Serialize publication and hierarchy writes with a transaction advisory lock. Compare millisecond revisions on edit and archive. Preserve archived catalogue and historical order access. Mask return numbers in staff.refund independently of staff.payment.

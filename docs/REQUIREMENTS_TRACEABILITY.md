@@ -130,3 +130,7 @@ Restored Phase 6 evidence in b39c628 and reconciled 46 current pages and 107 han
 ### Phase 7 · FR-01/02 · Catalogue filters
 
 GET /products now matches active brands, attribute/value, stock and effective retail ranges on a single offer. offer-filter.ts, shared storeFilters, Browse, Purchase and the product page preserve the selected unit. The approved category and mobile boards guided the filter choices.
+
+### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
+
+GET and PATCH /admin/categories plus /admin/categories UI, locked parent changes and archive guards, revision checks on PATCH /admin/products/:id. operations.ts now also masks refund references for payment-only staff.

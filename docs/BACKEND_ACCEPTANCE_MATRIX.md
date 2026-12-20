@@ -2,7 +2,7 @@
 
 Each row counts one independently reviewable behavior under V2 MASTER_SPECIFICATION.md §3, with screen expectations from §4 and validation from §11. Suffixes are tracking IDs. Rows share the implementation, API, data and authority references immediately above each table. Evidence names identify domain suites. The limitations column distinguishes unverified behavior from exercised paths. A means only the named local behavior has evidence. No provider or live result follows from a simulation. P and N are remaining local implementation, V is validation debt. Every row has one primary classification. O and X identify the blocking owner or provider dependency. Other rows have no outstanding external dependency for the stated local scope. See OWNER_CONFIGURATION_CHECKLIST.md and TEST_REPORT.md for details.
 
-133 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (69). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (13). P = PARTIALLY IMPLEMENTED (12). N = NOT IMPLEMENTED (8). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (9). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
+133 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (72). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (13). P = PARTIALLY IMPLEMENTED (10). N = NOT IMPLEMENTED (7). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (9). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
 
 ## FR-01 Catalogue discovery
 
@@ -243,8 +243,8 @@ Modules catalogue, price-admin. Screens /admin/products. Data Product, Category,
 | FR-19.01 | Product publication and archival | A | Retain regression |
 | FR-19.02 | SKU addition and gallery replacement | A | Retain regression |
 | FR-19.03 | Category creation | A | Retain regression |
-| FR-19.04 | Category lifecycle | N | implement revisioned hierarchy changes and protected deactivation |
-| FR-19.05 | Product stale edit protection | P | require prior revision on edit and archive |
+| FR-19.04 | Category lifecycle | A | Retain regression |
+| FR-19.05 | Product stale edit protection | A | Retain regression |
 | FR-19.06 | Brand administration | N | add controlled brand assignment |
 | FR-19.07 | Editing assigned specifications | P | version SKU attributes with audit |
 | FR-19.08 | HSN assignment | O | require approved classification and tax mapping |
@@ -284,7 +284,7 @@ Modules notifications, operations. Screens /account/orders, /admin/notifications
 | ID | Behavior | Status | Missing work or next check |
 |---|---|---|---|
 | FR-22.01 | In-app customer messages | A | Retain regression |
-| FR-22.02 | Scoped staff inbox | P | verify redaction of order references for payment-only staff |
+| FR-22.02 | Scoped staff inbox | A | Retain regression |
 | FR-22.03 | Retry ceiling and leased interruption | A | Retain regression |
 | FR-22.04 | Distributed retry behavior | V | exercise concurrent processes and unavailable database |
 | FR-22.05 | Versioned delivery evidence | P | record provider acceptance separately from delivery |

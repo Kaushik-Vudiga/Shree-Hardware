@@ -23,7 +23,8 @@ import {
   productInput,
   slug,
   id,
-  name,
+  categoryChange,
+  productChange,
   type Listing,
   type Product,
   type Unit,
@@ -78,7 +79,13 @@ export function offer(u: Offer, stock: InstanceType<typeof D>): Unit {
       })),
   };
 }
-const selectCategory = { id: true, name: true, slug: true };
+const selectCategory = { id: true, name: true, slug: true, parentId: true };
+const managed = { ...selectCategory, updatedAt: true, isActive: true };
+function nextRevision(previous: string) {
+  return new Date(Math.max(Date.now(), Date.parse(previous) + 1));
+}
+// Keep hierarchy checks and publication in the same lock order.
+const lockTree = (t: Tx) => t.$executeRaw`SELECT pg_advisory_xact_lock(8140262)`;
 const active = { status: 'ACTIVE' as const, baseUom: { isActive: true } };
 const listed = { isActive: true, sellingUom: { isActive: true } };
 const orderBy = [{ isDefault: 'desc' as const }, { id: 'asc' as const }];
@@ -113,7 +120,11 @@ export class Catalogue {
       slug: detail,
       ...(savedOnly ? { wishlistItems: { some: { userId: id.parse(userId) } } } : {}),
       status: state,
-      categories: { some: { category: { slug: params.category, isActive: true } } },
+      categories: {
+        some: {
+          category: { slug: params.category, isActive: state === 'ACTIVE' ? true : undefined },
+        },
+      },
       variants: {
         some: { ...active, isDefault: true, salesUnits: { some: { ...listed, isDefault: true } } },
       },
@@ -156,7 +167,10 @@ export class Catalogue {
             brand: { select: { name: true, isActive: true } },
             images: { orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }], take: 3 },
             wishlistItems: { where: { userId: userId ?? { in: [] } }, select: { productId: true } },
-            categories: { where: { category: { isActive: true } }, include: { category: true } },
+            categories: {
+              where: { category: { isActive: state === 'ACTIVE' ? true : undefined } },
+              include: { category: true },
+            },
             variants: {
               where: active,
               orderBy,
@@ -175,6 +189,7 @@ export class Catalogue {
           matchedUnit: match?.units.get(p.id),
           brand: p.brand?.isActive ? p.brand.name : undefined,
           id: p.id,
+          revision: p.updatedAt.toISOString(),
           slug: p.slug,
           name: p.name,
           description: p.description ?? '',
@@ -226,17 +241,66 @@ export class Catalogue {
     });
     return { saved: true };
   }
+  async manageCategories(page: number, q: string) {
+    const rows = await this.db.category.findMany({
+      where: {
+        name: { contains: q.replace(/[\\%_]/g, '\\  createCategory(actor:'), mode: 'insensitive' },
+      },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: managed,
+      take: 21,
+      skip: 20 * (page - 1),
+    });
+    return { items: rows.slice(0, 20), more: rows.length > 20 };
+  }
+  changeCategory(actor: string, key: string, input: z.infer<typeof categoryChange>) {
+    return this.db.$transaction(async (t) => {
+      await lockTree(t);
+      const { revision, ...data } = input;
+      if (data.parentId) {
+        await t.category.findUniqueOrThrow({ where: { id: data.parentId, isActive: true } });
+        const cycle = await t.$queryRaw<{ id: string }[]>`
+          WITH RECURSIVE ancestors AS (
+            SELECT id,parent_id FROM categories WHERE id=${data.parentId}::uuid
+            UNION SELECT c.id,c.parent_id FROM categories c JOIN ancestors a ON c.id=a.parent_id
+          ) SELECT id FROM ancestors WHERE id=${key}::uuid`;
+        if (cycle.length) throw new ConflictException('A category cannot be its own ancestor.');
+      }
+      if (
+        !data.isActive &&
+        (await t.category.count({
+          where: {
+            id: key,
+            OR: [
+              { children: { some: { isActive: true } } },
+              { products: { some: { product: { status: 'ACTIVE' } } } },
+            ],
+          },
+        }))
+      )
+        throw new ConflictException('Move active children or archive linked products first.');
+      const result = await t.category.updateMany({
+        where: { id: key, updatedAt: new Date(revision) },
+        data: { ...data, updatedAt: nextRevision(revision) },
+      });
+      if (!result.count) throw new ConflictException('Category changed. Reload before saving.');
+      await audit(t, actor, data.isActive ? 'category.save' : 'category.archive', 'Category', key);
+      return t.category.findUniqueOrThrow({ where: { id: key }, select: managed });
+    });
+  }
   createCategory(actor: string, input: z.infer<typeof category>) {
     return this.db.$transaction(async (t) => {
+      await lockTree(t);
       if (input.parentId)
         await t.category.findUniqueOrThrow({ where: { id: input.parentId, isActive: true } });
-      const row = await t.category.create({ data: input, select: selectCategory });
+      const row = await t.category.create({ data: input, select: managed });
       await audit(t, actor, 'category.create', 'Category', row.id);
       return row;
     });
   }
   create(actor: string, p: z.infer<typeof productInput>) {
     return this.db.$transaction(async (tx) => {
+      await lockTree(tx);
       await tx.category.findUniqueOrThrow({ where: { id: p.categoryId, isActive: true } });
       const tax = await tx.taxCategory.findUniqueOrThrow({
         where: { code: 'DEV_UNCLASSIFIED', isActive: false },
@@ -345,17 +409,17 @@ export class Catalogue {
     }
     await openStock(tx, variant.id);
   }
-  edit(
-    actor: string,
-    key: string,
-    input: { name: string; description: string } | { archive: true },
-  ) {
+  edit(actor: string, key: string, input: z.infer<typeof productChange>) {
     return this.db.$transaction(async (tx) => {
       const archive = 'archive' in input;
-      await tx.product.update({
-        where: { id: key, status: 'ACTIVE' },
-        data: archive ? { status: 'ARCHIVED', archivedAt: new Date() } : input,
+      const updatedAt = nextRevision(input.revision);
+      const edited = await tx.product.updateMany({
+        where: { id: key, status: 'ACTIVE', updatedAt: new Date(input.revision) },
+        data: archive
+          ? { status: 'ARCHIVED', archivedAt: new Date(), updatedAt }
+          : { name: input.name, description: input.description, updatedAt },
       });
+      if (!edited.count) throw new ConflictException('Product changed. Reload before saving.');
       await audit(tx, actor, archive ? 'product.archive' : 'product.edit', 'Product', key);
       return { id: key };
     });
@@ -398,6 +462,27 @@ class CatalogueController {
     member(req, 'catalog.manage');
     return this.service.units();
   }
+  @Get('admin/categories') managed(@Req() r: Context, @Query() raw: unknown) {
+    member(r, 'catalog.manage');
+    const { page, q } = z
+      .strictObject({
+        page: z.coerce.number().int().min(1).max(10000).default(1),
+        q: z.string().trim().max(100).default(''),
+      })
+      .parse(raw);
+    return this.service.manageCategories(page, q);
+  }
+  @Patch('admin/categories/:id') changeCategory(
+    @Req() r: Context,
+    @Param('id') key: string,
+    @Body() raw: unknown,
+  ) {
+    return this.service.changeCategory(
+      member(r, 'catalog.manage').id,
+      id.parse(key),
+      categoryChange.parse(raw),
+    );
+  }
   @Post('admin/categories') category(@Req() req: Context, @Body() body: unknown) {
     return this.service.createCategory(member(req, 'catalog.manage').id, category.parse(body));
   }
@@ -423,12 +508,7 @@ class CatalogueController {
     return this.service.edit(
       member(req, 'catalog.manage').id,
       id.parse(key),
-      z
-        .union([
-          z.strictObject({ archive: z.literal(true) }),
-          z.strictObject({ name, description: z.string().max(500) }),
-        ])
-        .parse(body),
+      productChange.parse(body),
     );
   }
 }

@@ -16,3 +16,7 @@ Implement server-filtered catalogue results tied to the same SKU and selling uni
 ### Phase 7 · FR-01/02 · Catalogue filters
 
 Protect category hierarchy changes and product edit/archive writes against stale copies. Verify refund inbox masking for payments-only readers.
+
+### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
+
+Implement guarded cancellation of future per-unit retail and wholesale schedules, preserving effective prices and exclusion constraints.

@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 async function auditPage(page, screen) {
+  await expect(page).toHaveTitle(/\S/);
   const result = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
@@ -153,6 +154,10 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(page.getByText('reports.export', { exact: true }).first()).toBeVisible();
   await page.getByRole('link', { name: 'Products', exact: true }).click();
   const code = 'test-' + randomUUID().slice(0, 8);
+  await page.getByRole('link', { name: 'Manage categories' }).click();
+  await expect(page.getByRole('heading', { name: 'Categories', exact: true })).toBeVisible();
+  await auditPage(page, 'Category management');
+  await page.getByRole('link', { name: 'Back to products' }).click();
   await page.getByText('New category', { exact: true }).click();
   await page.getByLabel('Category name').fill('Hand tools ' + code);
   await page.getByLabel('URL slug').first().fill(code);
@@ -288,6 +293,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     .getByRole('link', { name: /Fixture hammer/ })
     .first()
     .click();
+  await expect(shopper.getByLabel('Quantity')).toBeVisible();
   await auditPage(shopper, 'Product detail');
   await shopper.getByLabel('Quantity').fill('3');
   await shopper.getByRole('button', { name: 'Add to cart' }).click();

@@ -24,6 +24,9 @@ export default async function Products({
   return (
     <div className="stack">
       <h1>Products</h1>
+      <Link className="gold" href="/admin/categories">
+        Manage categories
+      </Link>
       {u.permissions.includes('pricing.manage') && (
         <Publish categories={categories} units={units} />
       )}
@@ -88,7 +91,7 @@ export default async function Products({
             pricing={
               u.permissions.includes('pricing.manage') && u.permissions.includes('pricing.read')
             }
-            key={p.id}
+            key={p.id + p.revision}
             item={p}
           />
         ),

@@ -230,3 +230,7 @@ PASS CI 50644215062 and clean branch for b39c628. Historical local counts corrob
 ### Phase 7 · FR-01/02 · Catalogue filters
 
 PASS npm run integration (including the new same-unit boundaries and invalid inputs), build, typecheck and lint. Chrome npm run e2e initially 1/2 on an overly strict dropdown locator. PASS 2/2 after targeting the accessible combobox, including the mobile filtered view axe check. CI 50644579473 passed for the intake matrix.
+
+### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
+
+PASS 31/31 npm run integration, typecheck, lint and build. Chrome initially reported a missing title while the route changed. Added explicit title and quantity readiness assertions and a category administration scan. PASS 2/2 Chrome on rerun. CI 50645333860 passed on 62e016b.

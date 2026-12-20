@@ -95,3 +95,7 @@ Public browse does not yet filter by price, stock, brand or specification. Futur
 ### Phase 7 · FR-01/02 · Catalogue filters
 
 Exact text brand and attribute matching still needs a discoverable facet picker. Large-catalogue query plans and tied sort pagination need validation.
+
+### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
+
+Parent choices still use the first 100 published categories. Gallery replacement uses its own expected IDs. SKU terms remain append-only.
