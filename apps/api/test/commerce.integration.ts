@@ -283,6 +283,21 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     const rid = (await reviewer.call('me')).data.id;
     const role = randomUUID();
     const path = directory + '/' + target;
+    const staff = 'admin/staff?account=';
+    assert.equal((await u.call(staff + aid)).status, 403);
+    assert.deepEqual((await admin.call(staff + target)).data.items, []);
+    const access = (await admin.call(staff + aid)).data.items[0];
+    assert.equal(access.id, aid);
+    assert.deepEqual(Object.keys(access).sort(), [
+      'firstName',
+      'id',
+      'permissions',
+      'roles',
+      'status',
+    ]);
+    assert.ok(access.permissions.includes('staff.read'));
+    assert.equal(access.roles[0].name, 'ADMIN');
+    assert.ok(await db.auditLog.count({ where: { entityId: aid, action: 'staff.view' } }));
     assert.equal((await u.call(directory)).status, 403);
     assert.equal((await u.call(path)).status, 403);
     assert.equal((await admin.call(directory + '/' + aid)).status, 404);

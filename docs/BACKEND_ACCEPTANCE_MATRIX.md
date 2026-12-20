@@ -2,7 +2,7 @@
 
 Each row counts one independently reviewable behavior under V2 MASTER_SPECIFICATION.md §3, with screen expectations from §4 and validation from §11. Suffixes are tracking IDs. Rows share the implementation, API, data and authority references immediately above each table. Evidence names identify domain suites. The limitations column distinguishes unverified behavior from exercised paths. A means only the named local behavior has evidence. No provider or live result follows from a simulation. P and N are remaining local implementation, V is validation debt. Every row has one primary classification. O and X identify the blocking owner or provider dependency. Other rows have no outstanding external dependency for the stated local scope. See OWNER_CONFIGURATION_CHECKLIST.md and TEST_REPORT.md for details.
 
-133 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (74). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (13). P = PARTIALLY IMPLEMENTED (10). N = NOT IMPLEMENTED (5). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (9). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
+134 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (77). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (13). P = PARTIALLY IMPLEMENTED (10). N = NOT IMPLEMENTED (3). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (9). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
 
 ## FR-01 Catalogue discovery
 
@@ -57,10 +57,11 @@ Modules identity, customers. Screens /register, /login, /account, /account/addre
 | FR-04.05 | Profile update | A | Retain regression |
 | FR-04.06 | One-use reset service | A | Retain regression |
 | FR-04.07 | Recovery messages | X | authorize sender and test protected links |
-| FR-04.08 | Email verification service | N | implement bound expiring one-use challenges |
+| FR-04.08 | Email verification service | A | Retain regression |
 | FR-04.09 | Verified delivery | X | obtain approved mail and test delivery |
-| FR-04.10 | Shared abuse controls | P | enforce cross-process limits and test enumeration |
-| FR-04.11 | Profile hierarchy | U | refine security and address layout |
+| FR-04.10 | Shared abuse controls | P | validate deployment IP controls, registration enumeration and distributed saturation |
+| FR-04.11 | Shared account login limit | A | Retain regression |
+| FR-04.12 | Profile hierarchy | U | refine security and address layout |
 
 ## FR-05 Guest basket
 
@@ -260,7 +261,7 @@ Modules directory, operations, inventory, wholesale, quotes, returns. Screens /a
 | FR-20.03 | Inactive configuration versions and independent review | A | Retain regression |
 | FR-20.04 | Scoped sales and activity reports | A | Retain regression |
 | FR-20.05 | Worker diagnostics | A | Retain regression |
-| FR-20.06 | Staff visibility | N | implement restricted read-only staff and assigned roles |
+| FR-20.06 | Staff visibility | A | Retain regression |
 | FR-20.07 | Access changes | O | define allowed actors separation of duties and last admin rule |
 | FR-20.08 | Policy and support drafts | N | provide typed versioned inactive proposals |
 | FR-20.09 | Publication | O | owner supplies legal terms and support contacts |

@@ -33,6 +33,7 @@ VALUES
   (gen_random_uuid(), 'customers.manage', 'Manage customer accounts'),
   (gen_random_uuid(), 'reports.read', 'View business reports'),
   (gen_random_uuid(), 'audit.read', 'View administrative audit records'),
+  (gen_random_uuid(), 'staff.read', 'Review permanent staff assignments and permissions'),
   (gen_random_uuid(), 'roles.manage', 'Manage roles and permissions')
 ON CONFLICT (key) DO NOTHING;
 

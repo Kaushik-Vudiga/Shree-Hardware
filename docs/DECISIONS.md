@@ -147,3 +147,7 @@ Serialize publication and hierarchy writes with a transaction advisory lock. Com
 ### Phase 7 · FR-06/08 · Future price cancellation
 
 Serialize on selling unit. Keep cancelled amounts and periods. Install equivalent GiST exclusions on live records before retiring prior indexes inside one transaction. Restrict the additional update to cancelled_at and guard with database clock. No deletion or silent price rewrite.
+
+### Phase 7 · FR-04/20 · Identity and permanent staff
+
+Keep the route IP guard first. Charge one 60-second, eight-attempt bucket per normalized principal and action before costly login hashing. A database function deletes up to eight expired unrelated rows with SKIP LOCKED and increments atomically. The runtime has no bucket access or verified user insert/update privilege. Only synthetic tests inject a verification sender outside the transaction.

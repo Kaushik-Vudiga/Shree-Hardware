@@ -238,3 +238,7 @@ PASS 31/31 npm run integration, typecheck, lint and build. Chrome initially repo
 ### Phase 7 · FR-06/08 · Future price cancellation
 
 PASS npm run generate and db:migrate on dev and test. Corrected duplicate test binding and render clock lint failure. PASS 31/31 npm run integration including stale price after a round trip, concurrent cancellation, overlap rejection, rate reinstatement and direct SQL guards. PASS lint and typecheck. CI 50646216270 passed for 2862a9d.
+
+### Phase 7 · FR-04/20 · Identity and permanent staff
+
+Initial db:migrate failed on an SQL delimiter in migration 14. Confirmed zero applied steps, no new tables or functions and no finished migration. Used prisma migrate resolve --rolled-back 202612200014_identity_controls on local dev only, corrected the unapplied script, reran db:migrate successfully. PASS generate, lint, typecheck and 33/33 integration. Competing verification, expiry, resend, staff visibility, SQL denial and two Nest instances sharing a login budget passed.

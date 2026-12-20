@@ -21,6 +21,11 @@ export default async function Settings() {
           <h2>Personal details</h2>
           <strong>{user.firstName}</strong>
           <p style={{ overflowWrap: 'anywhere' }}>{user.email}</p>
+          <p>
+            {user.emailVerified
+              ? 'Email verified'
+              : 'Email unverified · Verification delivery is disabled.'}
+          </p>
           <Profile name={user.firstName} />
           <Link href="/account/addresses" className="outline">
             Address defaults

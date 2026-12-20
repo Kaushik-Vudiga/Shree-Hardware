@@ -103,3 +103,7 @@ Parent choices still use the first 100 published categories. Gallery replacement
 ### Phase 7 · FR-06/08 · Future price cancellation
 
 Cancellation then creation are separate audited actions. Additional provider pricing, large schedule lists and near-boundary contention need validation. Replay and recovery required after the final schema change.
+
+### Phase 7 · FR-04/20 · Identity and permanent staff
+
+The database adds a write per admitted attempt and contention on popular accounts. Digests are pseudonymous. Idle rows persist until traffic resumes. A database outage prevents login. Registration success remains distinguishable. Proxy limits, edge abuse protection, sender, recovery and staff role policy remain unresolved.

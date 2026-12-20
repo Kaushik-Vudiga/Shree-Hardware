@@ -14,6 +14,11 @@ export default async function Dashboard() {
   return (
     <section className="stack">
       <h1>Dashboard</h1>
+      {can('staff.read') && (
+        <Link className="gold" href="/admin/staff">
+          Staff access
+        </Link>
+      )}
       {report && (
         <>
           <div className="between">

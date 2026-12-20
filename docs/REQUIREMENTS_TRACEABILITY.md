@@ -138,3 +138,7 @@ GET and PATCH /admin/categories plus /admin/categories UI, locked parent changes
 ### Phase 7 · FR-06/08 · Future price cancellation
 
 POST /admin/price-schedules/cancel requires pricing.read and pricing.manage. Both price histories show cancelled records. Retail replacement now requires expectedId plus the expected amount. Migration 13, Prisma, grants, simulation query, price selection, shared contracts and admin forms changed together.
+
+### Phase 7 · FR-04/20 · Identity and permanent staff
+
+Migration 14, grants, seed, identity.ts, verification.ts and directory.ts add one-use email challenges, shared principal limits and audited GET /admin/staff. Profile reads verification state. POST /auth/verification/request is disabled without a sender. POST /auth/verification/confirm requires the matching signed-in user.

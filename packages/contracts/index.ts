@@ -7,7 +7,21 @@ export const password = z.string().min(12).max(128);
 export const credentials = z.strictObject({ email, password });
 export const name = z.string().trim().min(1).max(100);
 export const registration = credentials.extend({ firstName: name, consent: z.literal(true) });
-export type Member = { id: string; email: string; firstName: string; permissions: string[] };
+export const confirmEmail = z.strictObject({ token: z.string().regex(/^[a-f0-9]{64}$/) });
+export type StaffSummary = {
+  id: string;
+  status: string;
+  firstName: string;
+  roles: { name: string; assignedAt: string }[];
+  permissions: string[];
+};
+export type Member = {
+  emailVerified: boolean;
+  id: string;
+  email: string;
+  firstName: string;
+  permissions: string[];
+};
 export const id = z.uuid();
 
 export const qty = z.string().regex(/^(0|[1-9]\d{0,10})(\.\d{1,6})?$/);

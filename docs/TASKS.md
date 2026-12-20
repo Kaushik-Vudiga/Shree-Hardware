@@ -24,3 +24,7 @@ Implement guarded cancellation of future per-unit retail and wholesale schedules
 ### Phase 7 · FR-06/08 · Future price cancellation
 
 Add owner-bound email challenges, a shared login budget and read-only staff visibility. Run migration replay and both recovery drills after schema changes.
+
+### Phase 7 · FR-04/20 · Identity and permanent staff
+
+Test independent worker competition and outages. Harden callback, lookup, dispatch and delivery proposal boundaries. Rerun populated recovery.

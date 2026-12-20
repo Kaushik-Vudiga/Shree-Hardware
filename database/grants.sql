@@ -1,5 +1,7 @@
 -- Only objects used by implemented modules. Reapply after each migration.
 GRANT USAGE ON SCHEMA public TO RUNTIME_ROLE;
+GRANT EXECUTE ON FUNCTION take_auth_attempt(text),issue_email_verification(uuid,text),consume_email_verification(uuid,text) TO RUNTIME_ROLE;
+GRANT SELECT,DELETE ON email_verifications TO RUNTIME_ROLE;
 GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO RUNTIME_ROLE;
 GRANT SELECT ON roles, permissions, role_permissions, user_roles, units_of_measure,
  inventory_locations, tax_categories, tax_rates, brands, product_images,
@@ -41,6 +43,8 @@ GRANT UPDATE (processing_status, processed_at) ON webhook_events TO RUNTIME_ROLE
 GRANT UPDATE (status, provider_refund_id, updated_at) ON refunds TO RUNTIME_ROLE;
 GRANT UPDATE (valid_to, updated_at, cancelled_at) ON wholesale_price_tiers TO RUNTIME_ROLE;
 GRANT UPDATE (valid_to, cancelled_at) ON retail_prices TO RUNTIME_ROLE;
+REVOKE INSERT ON users FROM RUNTIME_ROLE;
+GRANT INSERT (id,email,password_hash,status,created_at,updated_at) ON users TO RUNTIME_ROLE;
 GRANT UPDATE (last_login_at, password_hash, updated_at) ON users TO RUNTIME_ROLE;
 GRANT UPDATE (last_seen_at, revoked_at) ON user_sessions TO RUNTIME_ROLE;
 GRANT UPDATE (status, committed_at, released_at) ON stock_reservations TO RUNTIME_ROLE;

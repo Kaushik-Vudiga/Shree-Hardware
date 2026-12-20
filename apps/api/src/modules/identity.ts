@@ -1,3 +1,5 @@
+import { Verification, authAttempt } from './verification.js';
+import { confirmEmail } from '@shree/contracts';
 import { notify } from './notifications.js';
 import { randomUUID } from 'node:crypto';
 import {
@@ -73,6 +75,7 @@ export class Access implements CanActivate {
             select: {
               id: true,
               email: true,
+              emailVerifiedAt: true,
               customerProfile: { select: { firstName: true } },
               userRoles: {
                 select: {
@@ -106,6 +109,7 @@ export class Access implements CanActivate {
         req.actor = {
           id: u.id,
           email: u.email,
+          emailVerified: !!u.emailVerifiedAt,
           firstName: u.customerProfile?.firstName ?? '',
           permissions: [
             ...new Set(roles.flatMap((r) => r.role.rolePermissions.map((p) => p.permission.key))),
@@ -139,6 +143,7 @@ export class Identity {
     const input = register ? registration.parse(body) : credentials.parse(body);
     if (simulation && !input.email.endsWith('@example.invalid'))
       throw new ForbiddenException('Use a synthetic @example.invalid email for this demo.');
+    await authAttempt(this.db, register ? 'register' : 'login', input.email);
     const existing = register
       ? null
       : await this.db.user.findUnique({ where: { email: input.email } });
@@ -236,6 +241,7 @@ export class Identity {
       if (next) {
         await tx.user.update({ where: { id: userId }, data: { passwordHash: next } });
         await tx.passwordReset.deleteMany({ where: { userId } });
+        await tx.emailVerification.deleteMany({ where: { userId } });
         await notify(tx, userId, 'account.reset', randomUUID(), 'Account security');
       }
       const { count } = await tx.userSession.updateMany({
@@ -252,6 +258,7 @@ export class Identity {
   }
   async requestReset(address: string, send?: (email: string, raw: string) => Promise<void>) {
     if (!send) throw new ServiceUnavailableException('Reset email is not configured.');
+    await authAttempt(this.db, 'reset', address);
     const u = await this.db.user.findUnique({ where: { email: address, status: 'ACTIVE' } });
     if (u) {
       const raw = token(),
@@ -296,6 +303,7 @@ export class Identity {
         where: { userId: row.user_id, revokedAt: null },
         data: { revokedAt: new Date() },
       });
+      await tx.emailVerification.deleteMany({ where: { userId: row.user_id } });
       await notify(tx, row.user_id, 'account.reset', randomUUID(), 'Account security');
       await audit(tx, row.user_id, 'account.reset', 'User', row.user_id);
       return { changed: true };
@@ -307,6 +315,7 @@ export class Identity {
 class AuthController {
   constructor(
     private service: Identity,
+    private verification: Verification,
     private db: Database,
   ) {}
   @Post('register') register(
@@ -347,6 +356,14 @@ class AuthController {
     res.clearCookie(cookieName('sh_session'), cookie);
     return { signedIn: false };
   }
+  @Post('verification/request') verificationRequest(@Req() req: Context, @Body() body: unknown) {
+    const actor = member(req);
+    z.strictObject({}).parse(body);
+    return this.verification.request(actor.id);
+  }
+  @Post('verification/confirm') confirm(@Req() req: Context, @Body() body: unknown) {
+    return this.verification.confirm(member(req).id, confirmEmail.parse(body).token);
+  }
   @Post('reset/request') request(@Body() body: unknown) {
     return this.service.requestReset(z.strictObject({ email }).parse(body).email);
   }
@@ -363,7 +380,7 @@ class ProfileController {
 @Module({
   controllers: [AuthController, ProfileController],
   imports: [CartModule],
-  providers: [Identity],
+  providers: [Identity, Verification],
   exports: [Identity],
 })
 export class IdentityModule {}
