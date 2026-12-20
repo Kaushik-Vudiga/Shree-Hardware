@@ -66,3 +66,7 @@ POST /admin/price-schedules/cancel requires pricing.read and pricing.manage. Bot
 ### Phase 7 · FR-04/20 · Identity and permanent staff
 
 Migration 14, grants, seed, identity.ts, verification.ts and directory.ts add one-use email challenges, shared principal limits and audited GET /admin/staff. Profile reads verification state. POST /auth/verification/request is disabled without a sender. POST /auth/verification/confirm requires the matching signed-in user.
+
+### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
+
+Serialize DELIVERY endorsement by PIN and reject overlapping half-open date windows on distinct codes. SUPPORT proposals already existed, now covered by validation and privilege tests. Split callback verification from transport, added permissioned read-only capture comparison and bounded notification receipt handling. Added process tests in interruption.integration.ts and lease-child.ts.

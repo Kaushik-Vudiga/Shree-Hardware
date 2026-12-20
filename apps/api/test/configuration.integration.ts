@@ -52,7 +52,11 @@ test('inactive proposals preserve versions, independent review and grants', asyn
     baseVersion: 0,
     body: {
       zone: 'Synthetic',
-      pin: '999999',
+      pin: (
+        await op.query(
+          "SELECT n::text pin FROM generate_series(900000,999998) n WHERE NOT EXISTS (SELECT FROM configuration_drafts WHERE body->>'pin'=n::text) LIMIT 1",
+        )
+      ).rows[0].pin,
       fee: '1.00',
       minimum: '',
       opens: '08:00',
@@ -97,6 +101,39 @@ test('inactive proposals preserve versions, independent review and grants', asyn
   assert.equal(
     await db.auditLog.count({ where: { entityId: key, action: 'configuration.ENDORSED' } }),
     1,
+  );
+  const adjacent = { ...data, validFrom: data.validUntil, validUntil: '' };
+  const submit = async (row: unknown) => (await editor.call(drafts, row)).data.id;
+  const next = () => submit({ ...adjacent, code: randomUUID() });
+  const a = await next(),
+    b = await next();
+  const endorsements = await Promise.all([a, b].map((key) => reviewer.call(review(key), note)));
+  assert.deepEqual(endorsements.map((x) => x.status).sort(), [201, 409]);
+  const conflict = await submit({ ...data, code: randomUUID() });
+  assert.equal((await reviewer.call(review(conflict), note)).status, 409);
+  assert.equal(
+    (await reviewer.call(review(conflict), { ...note, decision: 'REJECTED' })).status,
+    201,
+  );
+  const support = {
+    ...data,
+    topic: 'SUPPORT',
+    body: {
+      contact: 'owner@example.invalid',
+      delivery: 'Test',
+      returns: 'Test',
+      warranty: 'Test',
+      privacy: 'Test',
+      terms: 'Test',
+    },
+  };
+  const supportId = await submit(support);
+  assert.equal((await reviewer.call(review(supportId), note)).status, 201);
+  assert.equal((await shopper.call(path + '?topic=SUPPORT')).status, 403);
+  assert.equal(
+    (await editor.call(drafts, { ...support, body: { ...support.body, contact: 'invalid' } }))
+      .status,
+    400,
   );
   assert.equal(app.get(Policies).settlement, undefined);
   assert.equal(app.get(Policies).returns, undefined);

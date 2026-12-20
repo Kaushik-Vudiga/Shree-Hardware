@@ -28,3 +28,7 @@ Add owner-bound email challenges, a shared login budget and read-only staff visi
 ### Phase 7 · FR-04/20 · Identity and permanent staff
 
 Test independent worker competition and outages. Harden callback, lookup, dispatch and delivery proposal boundaries. Rerun populated recovery.
+
+### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
+
+Connect controlled active brand assignment and compare saved quotation versions for staff and customers. Rerun final browser, static and API checks.

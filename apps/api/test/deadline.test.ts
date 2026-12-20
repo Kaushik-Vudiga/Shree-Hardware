@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { providerCall } from '../src/modules/refunds.js';
+import { providerCall } from '../src/modules/provider-call.js';
 
 test('transport deadline aborts a stalled refund without retry or accepting a late reply', async () => {
   let calls = 0;

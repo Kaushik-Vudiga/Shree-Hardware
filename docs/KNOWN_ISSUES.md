@@ -107,3 +107,7 @@ Cancellation then creation are separate audited actions. Additional provider pri
 ### Phase 7 · FR-04/20 · Identity and permanent staff
 
 The database adds a write per admitted attempt and contention on popular accounts. Digests are pseudonymous. Idle rows persist until traffic resumes. A database outage prevents login. Registration success remains distinguishable. Proxy limits, edge abuse protection, sender, recovery and staff role policy remain unresolved.
+
+### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
+
+Synthetic loopback connection loss before claim, interruption after claim, two recovery children and concurrent poison exhaustion passed. No PostgreSQL server shutdown or external exactly-once guarantee. A real transport and production load results remain unavailable.

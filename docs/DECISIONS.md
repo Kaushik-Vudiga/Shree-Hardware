@@ -151,3 +151,7 @@ Serialize on selling unit. Keep cancelled amounts and periods. Install equivalen
 ### Phase 7 · FR-04/20 · Identity and permanent staff
 
 Keep the route IP guard first. Charge one 60-second, eight-attempt bucket per normalized principal and action before costly login hashing. A database function deletes up to eight expired unrelated rows with SKIP LOCKED and increments atomically. The runtime has no bucket access or verified user insert/update privilege. Only synthetic tests inject a verification sender outside the transaction.
+
+### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
+
+Latest endorsed version per code applies to conflict checks only. Proposals never activate serviceability. Authenticated adapters supply evidence outside transactions. An accepted receipt completes dispatch without proving delivery. Financial comparison records an audit observation only.

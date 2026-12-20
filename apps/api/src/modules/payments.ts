@@ -16,7 +16,9 @@ import {
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { simulation, Database, type Tx } from '../database.js';
-import { hash, member, type Context } from '../common.js';
+import { providerCall } from './provider-call.js';
+import type { Member } from '@shree/contracts';
+import { audit, hash, member, type Context } from '../common.js';
 import { D } from './pricing.js';
 import { finishReservation } from './inventory.js';
 const ref = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/);
@@ -69,9 +71,61 @@ function sandbox() {
 async function log(t: Tx, orderId: string, action: string) {
   await t.auditLog.create({ data: { entityType: 'Order', entityId: orderId, action } });
 }
+// Only a trusted server adapter may implement this interface. Never accept
+// lookup responses from the browser as authenticated settlement evidence.
+export interface PaymentLookup {
+  lookup(refs: Readonly<{ payment: string; order: string }>, signal: AbortSignal): Promise<unknown>;
+}
 @Injectable()
 export class Payments {
   constructor(private db: Database) {}
+  async compareCapture(actor: Member, attemptId: string, provider?: PaymentLookup) {
+    if (!actor.permissions.includes('payments.read')) throw new ForbiddenException();
+    if (!provider) throw new ServiceUnavailableException('Payment lookup disabled.');
+    const attempt = await this.db.paymentAttempt.findUniqueOrThrow({
+      where: { id: attemptId, provider: 'RAZORPAY' },
+      include: { order: { select: { grandTotal: true } } },
+    });
+    const { providerOrderId: order, providerPaymentId: payment } = attempt;
+    if (!order || !payment) throw new ConflictException('Payment references unavailable.');
+    let outcome: 'MATCH' | 'MISMATCH' | 'UNKNOWN' = 'UNKNOWN';
+    try {
+      const raw = await providerCall((signal) =>
+        provider.lookup(Object.freeze({ payment, order }), signal),
+      );
+      const parsed = entity.safeParse(raw);
+      if (parsed.success) {
+        const r = parsed.data;
+        outcome =
+          r.id === payment &&
+          r.order_id === order &&
+          r.currency === 'INR' &&
+          attempt.currencyCode === r.currency &&
+          attempt.order.grandTotal.eq(attempt.amount) &&
+          r.amount === asPaise(attempt.amount.toString())
+            ? 'MATCH'
+            : 'MISMATCH';
+      }
+    } catch {
+      /* Transport and unverifiable outcomes remain unknown. */
+    }
+    // Fence observations that raced a webhook. This path never changes a ledger.
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM payment_attempts WHERE id=${attemptId}::uuid FOR UPDATE`;
+      const same = await tx.paymentAttempt.count({
+        where: {
+          id: attemptId,
+          status: attempt.status,
+          providerOrderId: order,
+          providerPaymentId: payment,
+          updatedAt: attempt.updatedAt,
+        },
+      });
+      const result = same ? outcome : 'UNKNOWN';
+      await audit(tx, actor.id, 'payment.lookup.' + result, 'PaymentAttempt', attemptId);
+      return { result };
+    });
+  }
   async start(customerId: string, orderId: string) {
     const { key, secret } = sandbox();
     const attempt = await this.db.paymentAttempt.findFirstOrThrow({
@@ -138,13 +192,15 @@ export class Payments {
       throw new ServiceUnavailableException('Payment order requires verification.');
     }
   }
-  async callback(customerId: string, input: unknown) {
-    const { secret } = sandbox();
+  callback(customerId: string, input: unknown) {
+    return this.checkCallback(customerId, input, sandbox().secret);
+  }
+  async checkCallback(customerId: string, input: unknown, secret: string) {
     const data = z
       .strictObject({
         razorpay_order_id: ref,
         razorpay_payment_id: ref,
-        razorpay_signature: z.string(),
+        razorpay_signature: z.string().max(128),
       })
       .parse(input);
     const attempt = await this.db.paymentAttempt.findFirstOrThrow({

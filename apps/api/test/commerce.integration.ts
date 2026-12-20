@@ -859,6 +859,38 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         return (key: string) => payments.receive(payload, signature, key, secret);
       }
       const capture = await eventFor(orderId);
+      await t.test('callback signature and ownership cannot confer capture', async () => {
+        const before = await db.paymentAttempt.findUniqueOrThrow({
+          where: { idempotencyKey: orderId },
+        });
+        const customer = (await buyer.call('me')).data.id;
+        const payment = randomUUID();
+        const input = {
+          razorpay_order_id: before.providerOrderId!,
+          razorpay_payment_id: payment,
+          razorpay_signature: createHmac('sha256', secret)
+            .update(before.providerOrderId + '|' + payment)
+            .digest('hex'),
+        };
+        assert.equal((await buyer.call('payments/razorpay/callback', input)).status, 503);
+        await assert.rejects(payments.checkCallback(randomUUID(), input, secret));
+        await assert.rejects(
+          payments.checkCallback(customer, { ...input, razorpay_order_id: randomUUID() }, secret),
+        );
+        await assert.rejects(
+          payments.checkCallback(customer, { ...input, razorpay_payment_id: randomUUID() }, secret),
+          /Invalid signature/,
+        );
+        for (let i = 0; i < 2; i++)
+          assert.deepEqual(await payments.checkCallback(customer, input, secret), {
+            status: 'VERIFICATION_PENDING',
+          });
+        assert.deepEqual(
+          await db.paymentAttempt.findUniqueOrThrow({ where: { id: before.id } }),
+          before,
+        );
+        assert.equal((await balance()).reservedQuantity.toFixed(), '15');
+      });
       const event = randomUUID();
       await Promise.all([capture(event), capture(event), capture(randomUUID())]);
       assert.equal((await balance()).onHandQuantity.toFixed(), '6');
@@ -868,6 +900,53 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         1,
       );
       assert.equal((await buyer.call('orders/' + orderId)).data.paymentStatus, 'PAID');
+      await t.test('payment read-back binds references without settlement writes', async () => {
+        const actor = (await admin.call('me')).data;
+        const before = await db.paymentAttempt.findUniqueOrThrow({
+          where: { idempotencyKey: orderId },
+        });
+        const data = {
+          order_id: before.providerOrderId,
+          id: before.providerPaymentId,
+          currency: 'INR',
+          amount: before.amount.mul(100).toNumber(),
+          status: 'captured',
+          captured: true,
+        };
+        const check = (input: unknown) =>
+          payments.compareCapture(actor, before.id, { lookup: async () => input });
+        await assert.rejects(payments.compareCapture(actor, before.id), /disabled/);
+        await assert.rejects(
+          payments.compareCapture({ ...actor, permissions: [] }, before.id, {
+            lookup: async () => data,
+          }),
+        );
+        assert.equal((await check(data)).result, 'MATCH');
+        for (const bad of [
+          { amount: data.amount + 1 },
+          { currency: 'USD' },
+          { id: randomUUID() },
+          { order_id: randomUUID() },
+        ])
+          assert.equal((await check({ ...data, ...bad })).result, 'MISMATCH');
+        assert.equal((await check({})).result, 'UNKNOWN');
+        const failed = await payments.compareCapture(actor, before.id, {
+          lookup: async () => {
+            throw Error('sensitive transport error');
+          },
+        });
+        assert.deepEqual(failed, { result: 'UNKNOWN' });
+        assert.deepEqual(
+          await db.paymentAttempt.findUniqueOrThrow({ where: { id: before.id } }),
+          before,
+        );
+        assert.equal(
+          await db.auditLog.count({
+            where: { entityId: before.id, action: 'payment.lookup.MATCH' },
+          }),
+          1,
+        );
+      });
       await t.test('invoice issuance, guarded fulfillment and in-app updates', async (t) => {
         const staff = (await admin.call('me')).data;
         const issue = () =>
@@ -926,6 +1005,7 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             send: async (input: { key: string }) => {
               assert.equal(input.key, key);
               if (++calls === 1) throw Error('sensitive provider detail');
+              return { key, status: 'ACCEPTED' as const };
             },
           };
           const run = () => queue.deliver(key, adapter);
@@ -948,9 +1028,18 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
             queue.deliver(stale, {
               send: async () => {
                 calls++;
+                return { key: stale, status: 'ACCEPTED' as const };
               },
             });
           assert.deepEqual((await Promise.all([retry(), retry()])).sort(), ['FAILED', 'SKIPPED']);
+          const rejectedKey = 'order.DELIVERED.' + orderId;
+          assert.equal(
+            await queue.deliver(rejectedKey, {
+              send: async () => ({ key: rejectedKey, status: 'PERMANENT' }),
+            }),
+            'FAILED',
+          );
+          assert.equal(await queue.deliver(rejectedKey, adapter), 'SKIPPED');
           const endpoint = 'admin/diagnostics';
           assert.equal((await u.call(endpoint)).status, 403);
           const health = (await admin.call(endpoint)).data;

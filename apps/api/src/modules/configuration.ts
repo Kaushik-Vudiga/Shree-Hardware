@@ -10,7 +10,7 @@ import {
   ConflictException,
   Module,
 } from '@nestjs/common';
-import { id, draftQuery, proposalInput, proposalReview } from '@shree/contracts';
+import { id, draftQuery, proposalSchemas, proposalInput, proposalReview } from '@shree/contracts';
 import { Database, type Tx } from '../database.js';
 import { member, audit, type Context } from '../common.js';
 import { slice } from './order-history.js';
@@ -86,12 +86,39 @@ class Configuration {
     return this.db.$transaction(async (tx) => {
       const row = await tx.configurationDraft.findUniqueOrThrow({
         where: { id: key },
-        select: { topic: true, code: true, authorId: true },
+        select: {
+          topic: true,
+          code: true,
+          authorId: true,
+          body: true,
+          validFrom: true,
+          validUntil: true,
+        },
       });
       if (row.authorId === actor.id)
         throw new ForbiddenException('Another staff member must review this version.');
       if ((await latest(tx, row.topic, row.code))?.id !== key)
         throw new ConflictException('Review the latest version.');
+      if (row.topic === 'DELIVERY' && input.decision === 'ENDORSED') {
+        // Drafts may compete. Only the last endorsed version of each other
+        // code counts. An unreviewed revision cannot remove an older conflict.
+        const pin = proposalSchemas.DELIVERY.parse(row.body).pin;
+        await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${pin}::text,8))`;
+        const collisions = await tx.$queryRaw<{ id: string }[]>`
+          WITH endorsed AS (
+            SELECT DISTINCT ON(d.code) d.* FROM configuration_drafts d
+            JOIN configuration_reviews r ON r.draft_id=d.id
+            WHERE d.topic='DELIVERY' AND d.code<>${row.code} AND r.decision='ENDORSED'
+            ORDER BY d.code,d.version DESC
+          )
+          SELECT id FROM endorsed WHERE body->>'pin'=${pin}
+          AND daterange(valid_from,valid_until,'[)') && daterange(${row.validFrom}::date,${row.validUntil}::date,'[)')
+          LIMIT 1`;
+        if (collisions.length)
+          throw new ConflictException(
+            'An endorsed proposal already covers this PIN and date range.',
+          );
+      }
       const result = await tx.configurationReview.create({
         data: { draftId: key, authorId: row.authorId, reviewerId: actor.id, ...input },
         select: { decision: true },

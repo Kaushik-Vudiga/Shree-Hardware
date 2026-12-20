@@ -242,3 +242,7 @@ PASS npm run generate and db:migrate on dev and test. Corrected duplicate test b
 ### Phase 7 · FR-04/20 · Identity and permanent staff
 
 Initial db:migrate failed on an SQL delimiter in migration 14. Confirmed zero applied steps, no new tables or functions and no finished migration. Used prisma migrate resolve --rolled-back 202612200014_identity_controls on local dev only, corrected the unapplied script, reran db:migrate successfully. PASS generate, lint, typecheck and 33/33 integration. Competing verification, expiry, resend, staff visibility, SQL denial and two Nest instances sharing a login budget passed.
+
+### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
+
+PASS npm run check including 7/7 tests and build. PASS integration 35/35, npm audit --audit-level=moderate zero findings. PASS demo:setup, db:replay 14, db:restore-test 6 products and no orders, db:financial-drill 83 matching tables and two read-only application checks. CI 50647059782 passed on 2df6c7e.

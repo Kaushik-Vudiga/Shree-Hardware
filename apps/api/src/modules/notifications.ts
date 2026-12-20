@@ -1,4 +1,5 @@
 import { Injectable, Module } from '@nestjs/common';
+import { providerCall } from './provider-call.js';
 import { z } from 'zod';
 import { Database, type Tx } from '../database.js';
 export const staffEvents = {
@@ -134,7 +135,7 @@ export interface DeliveryAdapter {
     subject: string;
     body: string;
     signal: AbortSignal;
-  }): Promise<void>;
+  }): Promise<{ key: string; status: 'ACCEPTED' | 'PERMANENT' | 'TEMPORARY' }>;
 }
 @Injectable()
 export class Dispatch {
@@ -173,13 +174,25 @@ export class Dispatch {
       const message = await this.db.notification.findUniqueOrThrow({
         where: { id: noticeId, channel: 'IN_APP', templateKey: job.eventType },
       });
-      await adapter.send({
-        key,
-        userId: message.userId,
-        subject: message.subject ?? 'Shree Hardware',
-        body: message.body,
-        signal: AbortSignal.timeout(10000),
-      });
+      const receipt = await providerCall((signal) =>
+        adapter.send({
+          key,
+          userId: message.userId,
+          subject: message.subject ?? 'Shree Hardware',
+          body: message.body,
+          signal,
+        }),
+      );
+      if (receipt.key !== key) throw new Error('Receipt did not match');
+      if (receipt.status === 'PERMANENT') {
+        const result = await this.db.notificationOutbox.updateMany({
+          where,
+          data: { status: 'FAILED', lastError: 'Permanent rejection' },
+        });
+        return result.count ? 'FAILED' : 'SKIPPED';
+      }
+      // PROCESSED means adapter acceptance only, never proof of delivery.
+      if (receipt.status !== 'ACCEPTED') throw new Error('Delivery unavailable');
     } catch {
       const status = job.attemptCount >= 5 ? 'FAILED' : 'PENDING';
       const changed = await this.db.notificationOutbox.updateMany({

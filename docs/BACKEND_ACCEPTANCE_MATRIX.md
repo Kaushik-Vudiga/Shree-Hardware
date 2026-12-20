@@ -2,7 +2,7 @@
 
 Each row counts one independently reviewable behavior under V2 MASTER_SPECIFICATION.md §3, with screen expectations from §4 and validation from §11. Suffixes are tracking IDs. Rows share the implementation, API, data and authority references immediately above each table. Evidence names identify domain suites. The limitations column distinguishes unverified behavior from exercised paths. A means only the named local behavior has evidence. No provider or live result follows from a simulation. P and N are remaining local implementation, V is validation debt. Every row has one primary classification. O and X identify the blocking owner or provider dependency. Other rows have no outstanding external dependency for the stated local scope. See OWNER_CONFIGURATION_CHECKLIST.md and TEST_REPORT.md for details.
 
-134 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (77). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (13). P = PARTIALLY IMPLEMENTED (10). N = NOT IMPLEMENTED (3). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (9). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
+136 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (83). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (11). P = PARTIALLY IMPLEMENTED (8). N = NOT IMPLEMENTED (2). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (10). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
 
 ## FR-01 Catalogue discovery
 
@@ -157,7 +157,7 @@ Modules customers, checkout. Screens address book and checkout. Data DeliveryZon
 |---|---|---|---|
 | FR-12.01 | PIN and address validation | A | Retain regression |
 | FR-12.02 | Inactive delivery draft | A | Retain regression |
-| FR-12.03 | Delivery overlap detection | P | compare effective windows for a single PIN |
+| FR-12.03 | Delivery overlap detection | A | Retain regression |
 | FR-12.04 | Serviceability | O | approve areas fees windows cutoffs and exclusions |
 
 ## FR-13 Checkout
@@ -180,10 +180,11 @@ Modules payments, payment-review. Screens /account/orders/[id], /admin/payments/
 | FR-14.01 | Signed webhook deduplication | A | Retain regression |
 | FR-14.02 | Conflicting references and late events | A | Retain regression |
 | FR-14.03 | Review-only queue | A | Retain regression |
-| FR-14.04 | Browser callback | V | exercise authenticated provider binding and mismatches |
-| FR-14.05 | Authenticated read-back | P | implement typed evidence lookup and hold unknowns |
-| FR-14.06 | Merchant order creation | X | validate against approved sandbox credentials |
-| FR-14.07 | Live settlement | X | merchant and owner approval required |
+| FR-14.04 | Browser callback | A | Retain regression |
+| FR-14.05 | Read-only capture comparison with an injected adapter | A | Retain regression |
+| FR-14.06 | Authenticated provider lookup | X | connect authorized sandbox and verify transport and evidence |
+| FR-14.07 | Merchant order creation | X | validate against approved sandbox credentials |
+| FR-14.08 | Live settlement | X | merchant and owner approval required |
 
 ## FR-15 Order lifecycle
 
@@ -263,7 +264,7 @@ Modules directory, operations, inventory, wholesale, quotes, returns. Screens /a
 | FR-20.05 | Worker diagnostics | A | Retain regression |
 | FR-20.06 | Staff visibility | A | Retain regression |
 | FR-20.07 | Access changes | O | define allowed actors separation of duties and last admin rule |
-| FR-20.08 | Policy and support drafts | N | provide typed versioned inactive proposals |
+| FR-20.08 | Policy and support drafts | A | Retain regression |
 | FR-20.09 | Publication | O | owner supplies legal terms and support contacts |
 | FR-20.10 | Staff dashboard | U | improve density and keyboard interaction |
 
@@ -287,7 +288,8 @@ Modules notifications, operations. Screens /account/orders, /admin/notifications
 | FR-22.01 | In-app customer messages | A | Retain regression |
 | FR-22.02 | Scoped staff inbox | A | Retain regression |
 | FR-22.03 | Retry ceiling and leased interruption | A | Retain regression |
-| FR-22.04 | Distributed retry behavior | V | exercise concurrent processes and unavailable database |
-| FR-22.05 | Versioned delivery evidence | P | record provider acceptance separately from delivery |
-| FR-22.06 | Preferences | O | approve consent categories and mandatory notices |
-| FR-22.07 | Outbound adapter | X | choose sender credentials and prove idempotency |
+| FR-22.04 | Distributed retry behavior | A | Retain regression |
+| FR-22.05 | Adapter receipt matching and permanent rejection | A | Retain regression |
+| FR-22.06 | Versioned delivery evidence | P | record provider acceptance separately from delivery |
+| FR-22.07 | Preferences | O | approve consent categories and mandatory notices |
+| FR-22.08 | Outbound adapter | X | choose sender credentials and prove idempotency |
