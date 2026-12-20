@@ -419,19 +419,62 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
     'retail periods, conflicts, coupon authorization, edit fencing and policy gate',
     async () => {
       const route = 'admin/retail-prices';
-      const price = { unitId, expected: '0.10', price: '0.11' };
+      const latest = async () => (await admin.call(route + '/' + unitId)).data.items[0].id;
+      const price = { unitId, expectedId: await latest(), expected: '0.10', price: '0.11' };
       assert.equal((await u.call(route, price)).status, 403);
       assert.equal((await admin.call(route, { ...price, price: '0.001' })).status, 400);
       const pair = await Promise.all([admin.call(route, price), admin.call(route, price)]);
       assert.deepEqual(pair.map((x) => x.status).sort(), [201, 409]);
       assert.equal((await u.call('products/' + slug)).data.variants[0].units[0].price, '0.11');
       assert.equal(
-        (await admin.call(route, { unitId, expected: '0.11', price: '0.10' })).status,
+        (
+          await admin.call(route, {
+            unitId,
+            expectedId: await latest(),
+            expected: '0.11',
+            price: '0.10',
+          })
+        ).status,
         201,
       );
-      const schedule = { ...price, effectiveAt: new Date(Date.now() + 86400000).toISOString() };
+      assert.equal((await admin.call(route, price)).status, 409);
+      const schedule = {
+        ...price,
+        expectedId: await latest(),
+        effectiveAt: new Date(Date.now() + 86400000).toISOString(),
+      };
       assert.equal((await admin.call(route, schedule)).status, 201);
       assert.equal((await admin.call(route, price)).status, 409);
+      assert.equal((await u.call('products/' + slug)).data.variants[0].units[0].price, '0.10');
+      const cancellation = 'admin/price-schedules/cancel';
+      const body = { kind: 'RETAIL', unitId, expected: await latest() };
+      assert.equal((await u.call(cancellation, body)).status, 403);
+      assert.equal(
+        (await admin.call(cancellation, { ...body, expected: schedule.expectedId })).status,
+        409,
+      );
+      const cancel = () => admin.call(cancellation, body);
+      assert.deepEqual(
+        (await Promise.all([cancel(), cancel()])).map((x) => x.status).sort(),
+        [201, 409],
+      );
+      const priceHistory = (await admin.call(route + '/' + unitId)).data.items;
+      assert.ok(priceHistory[0].cancelledAt);
+      assert.equal(priceHistory[1].validTo, null);
+      await assert.rejects(
+        db.retailPrice.update({ where: { id: body.expected }, data: { cancelledAt: null } }),
+      );
+      await assert.rejects(
+        db.retailPrice.update({
+          where: { id: schedule.expectedId },
+          data: { cancelledAt: new Date(0) },
+        }),
+      );
+      await assert.rejects(
+        db.retailPrice.create({ data: { salesUnitId: unitId, unitPrice: '0.33' } }),
+      );
+      assert.equal((await admin.call(route, { ...schedule, price: '0.12' })).status, 201);
+      assert.equal((await cancel()).status, 409);
       assert.equal((await u.call('products/' + slug)).data.variants[0].units[0].price, '0.10');
       const path = 'admin/promotions';
       const draft = {
@@ -535,6 +578,19 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
       (await admin.call('admin/tiers', { ...scheduled, expected: (await current())[0].id })).status,
       409,
     );
+    const head = (await current())[0];
+    const cancel = () =>
+      admin.call('admin/price-schedules/cancel', { unitId, kind: 'WHOLESALE', expected: head.id });
+    const attempts = await Promise.all([cancel(), cancel()]);
+    assert.deepEqual(attempts.map((x) => x.status).sort(), [201, 409]);
+    assert.equal(attempts.find((x) => x.status === 201)!.data.cancelled, 2);
+    const reset = await current();
+    assert.equal(reset[0].id, items[0].id);
+    assert.equal(reset[0].validTo, null);
+    assert.equal(reset[1].validTo, null);
+    assert.ok(reset[4].cancelledAt && reset[5].cancelledAt);
+    assert.equal((await admin.call('admin/tiers', scheduled)).status, 201);
+    assert.equal((await cancel()).status, 409);
   });
   const readTiers = async () => (await u.call('products/' + slug)).data.variants[0].units[0].tiers;
   assert.deepEqual(await readTiers(), []);

@@ -2,7 +2,7 @@
 
 Each row counts one independently reviewable behavior under V2 MASTER_SPECIFICATION.md §3, with screen expectations from §4 and validation from §11. Suffixes are tracking IDs. Rows share the implementation, API, data and authority references immediately above each table. Evidence names identify domain suites. The limitations column distinguishes unverified behavior from exercised paths. A means only the named local behavior has evidence. No provider or live result follows from a simulation. P and N are remaining local implementation, V is validation debt. Every row has one primary classification. O and X identify the blocking owner or provider dependency. Other rows have no outstanding external dependency for the stated local scope. See OWNER_CONFIGURATION_CHECKLIST.md and TEST_REPORT.md for details.
 
-133 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (72). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (13). P = PARTIALLY IMPLEMENTED (10). N = NOT IMPLEMENTED (7). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (9). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
+133 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (74). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (13). P = PARTIALLY IMPLEMENTED (10). N = NOT IMPLEMENTED (5). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (9). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
 
 ## FR-01 Catalogue discovery
 
@@ -79,7 +79,7 @@ Modules price-admin, promotions, checkout. Screens /admin/products, /admin/promo
 | ID | Behavior | Status | Missing work or next check |
 |---|---|---|---|
 | FR-06.01 | Retail price history and effective schedule | A | Retain regression |
-| FR-06.02 | Supersede future retail schedule | N | lock current revision and preserve prior facts |
+| FR-06.02 | Supersede future retail schedule | A | Retain regression |
 | FR-06.03 | Atomic coupon use and limits | A | Retain regression |
 | FR-06.04 | Redemption history | A | Retain regression |
 | FR-06.05 | Product and category coupon allocation | O | approve eligible subtotal and residual paise rules |
@@ -108,7 +108,7 @@ Modules wholesale, pricing. Screens /admin/products, product and cart. Data Whol
 | FR-08.01 | Per-unit wholesale tiers | A | Retain regression |
 | FR-08.02 | Boundary checks and period conflicts | A | Retain regression |
 | FR-08.03 | Suspended account price exclusion | A | Retain regression |
-| FR-08.04 | Supersede future tiers | N | lock whole band set and reject stale replacements |
+| FR-08.04 | Supersede future tiers | A | Retain regression |
 | FR-08.05 | Price book | O | owner supplies verified levels |
 
 ## FR-09 RFQ

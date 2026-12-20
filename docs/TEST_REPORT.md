@@ -234,3 +234,7 @@ PASS npm run integration (including the new same-unit boundaries and invalid inp
 ### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
 
 PASS 31/31 npm run integration, typecheck, lint and build. Chrome initially reported a missing title while the route changed. Added explicit title and quantity readiness assertions and a category administration scan. PASS 2/2 Chrome on rerun. CI 50645333860 passed on 62e016b.
+
+### Phase 7 · FR-06/08 · Future price cancellation
+
+PASS npm run generate and db:migrate on dev and test. Corrected duplicate test binding and render clock lint failure. PASS 31/31 npm run integration including stale price after a round trip, concurrent cancellation, overlap rejection, rate reinstatement and direct SQL guards. PASS lint and typecheck. CI 50646216270 passed for 2862a9d.

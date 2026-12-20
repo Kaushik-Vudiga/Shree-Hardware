@@ -16,6 +16,8 @@ import { z } from 'zod';
 import { member, audit, type Context } from '../common.js';
 import { Database, type Tx } from '../database.js';
 import { Policies } from '../policies.js';
+import { cancelFuture } from './cancel-schedule.js';
+import { cancelSchedule } from '@shree/contracts';
 import { D } from './pricing.js';
 const state = z.strictObject({ status: z.enum(['ACTIVE', 'PAUSED']), revision: z.iso.datetime() });
 const editable = {
@@ -66,13 +68,25 @@ class PriceAdmin {
       orderBy: [{ validFrom: 'desc' }, { id: 'desc' }],
       skip: (page - 1) * 20,
       take: 21,
-      select: { id: true, unitPrice: true, validFrom: true, validTo: true, isTaxInclusive: true },
+      select: {
+        id: true,
+        unitPrice: true,
+        cancelledAt: true,
+        validFrom: true,
+        validTo: true,
+        isTaxInclusive: true,
+      },
     });
-    return { items: rows.slice(0, 20), more: rows.length > 20 };
+    return { asOf: Date.now(), items: rows.slice(0, 20), more: rows.length > 20 };
+  }
+  @Post('price-schedules/cancel') cancel(@Req() r: Context, @Body() body: unknown) {
+    const actor = member(r, 'pricing.read', 'pricing.manage');
+    const data = cancelSchedule.parse(body);
+    return this.db.$transaction((tx) => cancelFuture(tx, actor.id, data));
   }
   @Post('retail-prices') retail(@Req() r: Context, @Body() body: unknown) {
     const actor = member(r, 'pricing.read', 'pricing.manage');
-    const { unitId, expected, price, effectiveAt } = retailChange.parse(body);
+    const { unitId, expected, expectedId, price, effectiveAt } = retailChange.parse(body);
     return this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM variant_sales_units WHERE id=${unitId}::uuid FOR UPDATE`;
       await tx.variantSalesUnit.findUniqueOrThrow({
@@ -89,6 +103,7 @@ class PriceAdmin {
         where: {
           salesUnitId: unitId,
           currencyCode: 'INR',
+          cancelledAt: null,
           OR: [{ validTo: null }, { validTo: { gt: now } }],
         },
       });
@@ -99,6 +114,7 @@ class PriceAdmin {
         old.validTo ||
         old.validFrom >= now ||
         old.isTaxInclusive ||
+        old.id !== expectedId ||
         !old.unitPrice.eq(expected) ||
         old.unitPrice.eq(price)
       )

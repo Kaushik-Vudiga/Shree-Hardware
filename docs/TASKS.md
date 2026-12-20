@@ -20,3 +20,7 @@ Protect category hierarchy changes and product edit/archive writes against stale
 ### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
 
 Implement guarded cancellation of future per-unit retail and wholesale schedules, preserving effective prices and exclusion constraints.
+
+### Phase 7 · FR-06/08 · Future price cancellation
+
+Add owner-bound email challenges, a shared login budget and read-only staff visibility. Run migration replay and both recovery drills after schema changes.

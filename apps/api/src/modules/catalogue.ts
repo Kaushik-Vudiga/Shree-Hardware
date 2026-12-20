@@ -60,6 +60,7 @@ export function offer(u: Offer, stock: InstanceType<typeof D>): Unit {
   return {
     id: u.id,
     code: u.sellingUom.code,
+    priceId: price?.id,
     minimum: u.minimumOrderQuantity.toFixed(),
     step: u.orderQuantityStep.toFixed(),
     factor: u.baseUnitsPerSellingUnit.toFixed(),

@@ -114,10 +114,16 @@ export class WholesaleDirectory {
     });
     return {
       unit,
+      asOf: Date.now(),
       ...slice(
         await this.db.wholesalePriceTier.findMany({
           where: { salesUnitId: raw, currencyCode: 'INR' },
-          orderBy: [{ validFrom: 'desc' }, { minimumQuantity: 'asc' }, { id: 'desc' }],
+          orderBy: [
+            { cancelledAt: { sort: 'desc', nulls: 'first' } },
+            { validFrom: 'desc' },
+            { minimumQuantity: 'asc' },
+            { id: 'desc' },
+          ],
           select: {
             id: true,
             minimumQuantity: true,
@@ -125,6 +131,7 @@ export class WholesaleDirectory {
             unitPrice: true,
             validFrom: true,
             validTo: true,
+            cancelledAt: true,
             isActive: true,
           },
           take: 21,

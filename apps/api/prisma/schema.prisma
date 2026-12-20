@@ -755,6 +755,7 @@ model VariantSalesUnit {
 // -----------------------------------------------------------------------------
 
 model RetailPrice {
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
   id             String    @id @default(uuid()) @db.Uuid
   salesUnitId    String    @map("sales_unit_id") @db.Uuid
   currencyCode   String    @default("INR") @map("currency_code") @db.Char(3)
@@ -771,6 +772,7 @@ model RetailPrice {
 }
 
 model WholesalePriceTier {
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
   id              String    @id @default(uuid()) @db.Uuid
   salesUnitId     String    @map("sales_unit_id") @db.Uuid
   currencyCode    String    @default("INR") @map("currency_code") @db.Char(3)

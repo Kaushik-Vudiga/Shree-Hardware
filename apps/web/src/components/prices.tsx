@@ -5,6 +5,24 @@ import { send } from '../lib/api';
 const date = (s: string) => new Date(s + '+05:30').toISOString();
 const local = (s?: string) =>
   s ? new Date(Date.parse(s) + 330 * 60000).toISOString().slice(0, 16) : '';
+export function CancelSchedule({
+  kind,
+  unitId,
+  expected,
+}: {
+  kind: 'WHOLESALE' | 'RETAIL';
+  unitId: string;
+  expected: string;
+}) {
+  return (
+    <Form
+      secondary
+      label={kind === 'WHOLESALE' ? 'Cancel scheduled bands' : 'Cancel scheduled price'}
+      confirm="Cancel the whole future schedule for this unit? Existing prices will continue."
+      run={() => send('admin/price-schedules/cancel', { kind, unitId, expected })}
+    />
+  );
+}
 export function RetailForm({ item }: { item: Product }) {
   return (
     <details>
@@ -18,7 +36,7 @@ export function RetailForm({ item }: { item: Product }) {
           <Form
             key={u.id + '-' + u.price}
             label="Set retail price"
-            disabled={!u.price}
+            disabled={!u.price || !u.priceId}
             confirm="End the existing price and set this new price?"
             success="Price recorded."
             run={(f) => {
@@ -26,6 +44,7 @@ export function RetailForm({ item }: { item: Product }) {
               return send('admin/retail-prices', {
                 unitId: u.id,
                 expected: u.price,
+                expectedId: u.priceId,
                 price: value(f, 'price'),
                 effectiveAt: when ? date(when) : undefined,
               });

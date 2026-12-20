@@ -21,6 +21,7 @@ export async function entitlement(t: Tx, userId?: string) {
 export function currentPrices(at: Date, approved: boolean) {
   const where = {
     currencyCode: 'INR',
+    cancelledAt: null,
     validFrom: { lte: at },
     OR: [{ validTo: null }, { validTo: { gt: at } }],
   };
@@ -65,7 +66,7 @@ export async function replaceTiers(tx: Tx, actor: string, input: z.infer<typeof 
   const start = input.effectiveAt ? new Date(input.effectiveAt) : now;
   if (start < now) throw new ConflictException('The start must be in the future.');
   const last = await tx.wholesalePriceTier.findFirst({
-    where: { salesUnitId: unitId, currencyCode: 'INR' },
+    where: { salesUnitId: unitId, currencyCode: 'INR', cancelledAt: null },
     orderBy: [{ validFrom: 'desc' }, { minimumQuantity: 'asc' }, { id: 'desc' }],
     select: { id: true },
   });
@@ -75,6 +76,7 @@ export async function replaceTiers(tx: Tx, actor: string, input: z.infer<typeof 
     where: {
       salesUnitId: unitId,
       currencyCode: 'INR',
+      cancelledAt: null,
       isActive: true,
       OR: [{ validTo: null }, { validTo: { gt: now } }],
     },

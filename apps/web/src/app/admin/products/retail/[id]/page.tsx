@@ -1,3 +1,4 @@
+import { CancelSchedule } from '../../../../../components/prices';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { tierPage, id, type PageSlice } from '@shree/contracts';
@@ -16,14 +17,15 @@ export default async function RetailHistory({
     query = tierPage.safeParse(await searchParams);
   if (!unit.success || !query.success) notFound();
   const { page } = query.data;
-  const { items, more } = await get<
+  const { items, more, asOf } = await get<
     PageSlice<{
       id: string;
       unitPrice: string;
       validFrom: string;
       validTo: string | null;
       isTaxInclusive: boolean;
-    }>
+      cancelledAt: string | null;
+    }> & { asOf: number }
   >('admin/retail-prices/' + unit.data + '?page=' + page);
   const time = (value: string) =>
     new Date(value).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
@@ -43,6 +45,14 @@ export default async function RetailHistory({
           <p>
             {time(x.validFrom)} – {x.validTo ? time(x.validTo) : 'Open end'}
           </p>
+          {x.cancelledAt ? (
+            <p>Cancelled · {time(x.cancelledAt)}</p>
+          ) : (
+            !x.validTo &&
+            Date.parse(x.validFrom) > asOf && (
+              <CancelSchedule unitId={unit.data} kind="RETAIL" expected={x.id} />
+            )
+          )}
         </article>
       ))}
       <nav className="between">

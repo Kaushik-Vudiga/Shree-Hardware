@@ -1,3 +1,4 @@
+import { CancelSchedule } from '../../../../../components/prices';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { tierPage, id, type TierHistory } from '@shree/contracts';
@@ -17,7 +18,7 @@ export default async function History({
     query = tierPage.safeParse(await searchParams);
   if (!unitId.success || !query.success) notFound();
   const { page } = query.data;
-  const { unit, items, more } = await get<TierHistory>(
+  const { unit, items, more, asOf } = await get<TierHistory>(
     'admin/tiers/' + unitId.data + '?page=' + page,
   );
   const time = (value: string) =>
@@ -49,6 +50,17 @@ export default async function History({
             {!x.isActive && 'Disabled · '}
             {time(x.validFrom)} – {x.validTo ? time(x.validTo) : 'Open end'}
           </p>
+          {x.cancelledAt ? (
+            <p>Cancelled · {time(x.cancelledAt)}</p>
+          ) : (
+            page === 1 &&
+            x === items[0] &&
+            x.isActive &&
+            !x.validTo &&
+            Date.parse(x.validFrom) > asOf && (
+              <CancelSchedule unitId={unitId.data} kind="WHOLESALE" expected={x.id} />
+            )
+          )}
         </article>
       ))}
       <nav className="between">

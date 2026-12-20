@@ -143,3 +143,7 @@ Retail filters ignore private tiers. Compare minimum order quantity in base unit
 ### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
 
 Serialize publication and hierarchy writes with a transaction advisory lock. Compare millisecond revisions on edit and archive. Preserve archived catalogue and historical order access. Mask return numbers in staff.refund independently of staff.payment.
+
+### Phase 7 · FR-06/08 · Future price cancellation
+
+Serialize on selling unit. Keep cancelled amounts and periods. Install equivalent GiST exclusions on live records before retiring prior indexes inside one transaction. Restrict the additional update to cancelled_at and guard with database clock. No deletion or silent price rewrite.

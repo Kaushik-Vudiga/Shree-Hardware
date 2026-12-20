@@ -99,3 +99,7 @@ Exact text brand and attribute matching still needs a discoverable facet picker.
 ### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
 
 Parent choices still use the first 100 published categories. Gallery replacement uses its own expected IDs. SKU terms remain append-only.
+
+### Phase 7 · FR-06/08 · Future price cancellation
+
+Cancellation then creation are separate audited actions. Additional provider pricing, large schedule lists and near-boundary contention need validation. Replay and recovery required after the final schema change.

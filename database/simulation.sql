@@ -19,5 +19,5 @@ BEGIN
  INSERT INTO wholesale_price_tiers(id,sales_unit_id,minimum_quantity,unit_price,updated_at)
  SELECT gen_random_uuid(),u.id,3,round(p.unit_price*0.9,2),now()
  FROM variant_sales_units u JOIN product_variants v ON v.id=u.variant_id JOIN retail_prices p ON p.sales_unit_id=u.id AND p.valid_from<=now() AND (p.valid_to IS NULL OR p.valid_to>now())
- WHERE v.sku LIKE 'DEV-%' AND NOT EXISTS(SELECT FROM wholesale_price_tiers w WHERE w.sales_unit_id=u.id);
+ WHERE v.sku LIKE 'DEV-%' AND p.cancelled_at IS NULL AND NOT EXISTS(SELECT FROM wholesale_price_tiers w WHERE w.sales_unit_id=u.id);
 END $$;

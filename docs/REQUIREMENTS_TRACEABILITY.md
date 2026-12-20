@@ -134,3 +134,7 @@ GET /products now matches active brands, attribute/value, stock and effective re
 ### Phase 7 · FR-19/22 · Catalogue administration and inbox privacy
 
 GET and PATCH /admin/categories plus /admin/categories UI, locked parent changes and archive guards, revision checks on PATCH /admin/products/:id. operations.ts now also masks refund references for payment-only staff.
+
+### Phase 7 · FR-06/08 · Future price cancellation
+
+POST /admin/price-schedules/cancel requires pricing.read and pricing.manage. Both price histories show cancelled records. Retail replacement now requires expectedId plus the expected amount. Migration 13, Prisma, grants, simulation query, price selection, shared contracts and admin forms changed together.

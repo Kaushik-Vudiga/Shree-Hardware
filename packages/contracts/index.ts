@@ -60,6 +60,7 @@ export const browse = z.strictObject({
 });
 export type Category = { id: string; name: string; slug: string };
 export type Unit = {
+  priceId?: string;
   id: string;
   code: string;
   minimum: string;
@@ -445,7 +446,13 @@ export type RefundReview = {
 };
 
 const positiveMoney = money.refine((v) => /[1-9]/.test(v), 'Enter a positive amount.');
+export const cancelSchedule = z.strictObject({
+  unitId: id,
+  expected: id,
+  kind: z.enum(['RETAIL', 'WHOLESALE']),
+});
 export const retailChange = z.strictObject({
+  expectedId: id,
   unitId: id,
   expected: money,
   price: positiveMoney,
@@ -702,6 +709,7 @@ export type WholesaleDetail = Application &
     };
   };
 export type TierHistory = PageSlice<{
+  cancelledAt: string | null;
   id: string;
   minimumQuantity: string;
   maximumQuantity: string | null;
@@ -710,6 +718,7 @@ export type TierHistory = PageSlice<{
   validTo: string | null;
   isActive: boolean;
 }> & {
+  asOf: number;
   unit: {
     isActive: boolean;
     sellingUom: { code: string };

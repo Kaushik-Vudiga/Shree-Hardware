@@ -50,7 +50,7 @@ export async function matchOffers(tx: Tx, f: StoreFilters, at: Date) {
  JOIN units_of_measure su ON su.id=u.selling_uom_id AND su.is_active
  LEFT JOIN LATERAL (
  SELECT CASE WHEN count(*)=1 AND NOT bool_or(is_tax_inclusive) THEN min(unit_price) END AS price
- FROM retail_prices WHERE sales_unit_id=u.id AND currency_code='INR' AND valid_from<=${at} AND (valid_to IS NULL OR valid_to>${at})
+ FROM retail_prices WHERE cancelled_at IS NULL AND sales_unit_id=u.id AND currency_code='INR' AND valid_from<=${at} AND (valid_to IS NULL OR valid_to>${at})
  ) r ON true
  LEFT JOIN LATERAL (
  SELECT l.on_hand_quantity-l.reserved_quantity AS free FROM inventory_levels l
