@@ -1,4 +1,43 @@
-# Engineering audit · Phase 4
+# Engineering audit · Phase 6
+
+This disposition register supersedes the earlier findings. Source names resolve under apps/api/src/modules unless otherwise shown. See [regression evidence](TEST_REPORT.md) and [recovery measurements](RECOVERY_AND_PERFORMANCE.md). No confirmed CRITICAL defect identified in the exercised local subset. No independent penetration test or production certification.
+
+| Severity | Prior finding or new observation | State | Evidence and residual risk |
+|---|---|---|---|
+| HIGH | Demo could leave effective admin rights after interruption | RESOLVED | identity.ts and database/demo-smoke.mjs require the demo-only migrator lease with an age limit. Unlock is checked before deleting the assignment |
+| HIGH | Late or ambiguous captures and refund settlement | PARTIALLY RESOLVED | payments.ts, payment-review.ts and refunds.ts fence duplicates and uncertain effects. Signed contradiction and lookup tests in commerce.integration.ts. Merchant read-back, failure escalation and transfer are BLOCKED |
+| HIGH | Tax, delivery, holds, invoices and returns lack approved configuration | BLOCKED | policies.ts fails closed, configuration.integration.ts covers independent inactive review only |
+| HIGH | Real evidence custody and key recovery | BLOCKED | proofs.ts and proof-keys.ts. Unit rotation, binding and integration tamper checks. No production storage, malware clearance, retention execution or key recovery |
+| HIGH | Unverified identity and staff provisioning | OPEN | identity.ts and database/local.mjs. Auth suite covers sessions, password reset replay and suspension. Contact verification, step-up, shared throttling and privileged lifecycle remain |
+| MEDIUM | Repeated matched failed captures repeated effects | RESOLVED | payments.ts marks terminal matches, duplicate tests count one audit and alert. Unmatched events alone remain retryable |
+| MEDIUM | Sixth delivery after interrupted fifth attempt | RESOLVED | notifications.ts caps leases. Commerce checks two contenders and exhaustion. interruption.integration.ts exercises two real processes before a send |
+| MEDIUM | Misleading pending status after cancellation | RESOLVED | contracts paymentLabel, unpaid cancellation and late verification tests. Ledger state retained |
+| MEDIUM | Rounding loss on repeated partial claims | RESOLVED | Demo allocator and compiled thirds case. Zero-value policy remains blocked |
+| MEDIUM | First 100 return requests hid older records | RESOLVED | returns.ts paginates and filters staff history. Commerce tests and browser inspection |
+| MEDIUM | Potential account discovery and distributed abuse | OPEN | Dummy login hashing and local throttle tests do not cover multi-instance abuse. Review registration and recovery timing before public exposure |
+| MEDIUM | Timer opacity, poison records and interruption | PARTIALLY RESOLVED | expiry.ts, batch.ts, diagnostics and outbox child process test. Cluster failover and interrupted payment transport still unverified |
+| MEDIUM | Empty development restore | RESOLVED | database/financial-drill.mjs restored 81 tables, checked ledger, relationships and two service reads. Disaster recovery remains OPEN |
+| MEDIUM | Query scale, long nested reads, repeated identity requests | PARTIALLY RESOLVED | lib/server.ts caches identity within render. plans.mjs and measure.mjs bound the probes. RFQ revision payload and catalogue hydration need larger distributions |
+| LOW | Driver overlap on interactive transactions | RESOLVED | src/database.ts serializes client calls. Integration replay passes. Recheck on adapter upgrades |
+| LOW | Product login link touch size | RESOLVED | Prior fix 577094b, browser axe and purchase regression |
+| LOW | Dependent commerce test fixture | OPEN | Isolated deadline, scheduler and process tests added. Split commerce scenarios without losing cross-domain tests |
+| MEDIUM | Test API inherited operator credentials | RESOLVED | playwright.config.mjs selects test URL and clears operator URLs. browser.ts rejects forbidden variables. Test setup still runs as the same OS user |
+| HIGH | New confirmed reference conflict could strand authenticated evidence on a uniqueness error | RESOLVED | payments.ts serializes and binds references under lock. Four signed mismatches confirmed unchanged stock and zero new ledger entries. Real provider not exercised |
+| MEDIUM | Broad database updates could rewrite historical terms | PARTIALLY RESOLVED | database/grants.sql constrains 14 relations, db.integration.ts asserts denied statements. Provider references, status and credential writes remain trusted service operations. Review write-once bindings and other mutable tables before staging |
+| MEDIUM | Refund transport could hang indefinitely | RESOLVED | refunds.ts deadline and abort, deadline.test.ts stalls and replies late. Unknown outcomes remain held. Provider adapter still absent |
+| LOW | Mobile tools covered report content after client navigation | RESOLVED | admin/staff-menu.tsx and e2e/shop.spec.mjs. Escape restores focus, navigation closes the dialog, 320px report screenshot inspected |
+
+## Review boundaries
+
+A signed callback is still pending evidence. Only the server-side signed capture path can commit a corresponding active reservation. Matching provider identity, currency and amount is required even for duplicate success. An expired reservation is never reinstated. Review is read-only. On uncertainty, refund processing holds the amount and later requests use lookup. No provider calls inside database transactions. Alert operators on unresolved attempts and reconcile with authenticated evidence before any live changes.
+
+The role checks cover the tested operations. No blanket claim of tenant isolation or complete audit coverage. Pricing ranges and base-unit arithmetic remain database and server concerns. The additive migration preserves unknown historical dimensions. A reviewed draft cannot update live policies. Protect the operator account separately from HTTP servers, rotate secrets before staging and keep proof and public media storage independent.
+
+## Historical audit evidence
+
+The following earlier observations describe their recorded revisions only. For current status use the disposition register above.
+
+### Phase 4 scope
 
 Reviewed the existing private implementation at 038c8ea and follow-up changes through 10a0e48 on feat/initial-fullstack-build. Scope covers the V2 master, DB01 addendum, reviewed schema and hardening sources, app code, synthetic PostgreSQL, local demo, browser journeys and CI. No production access, live provider, personal data or third-party penetration testing. This is an engineering review of the owned development system. It provides no compliance certification.
 

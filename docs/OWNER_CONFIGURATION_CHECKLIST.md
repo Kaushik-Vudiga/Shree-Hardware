@@ -67,3 +67,7 @@ Determine retention for operational history and approve refund resolution and in
 ### Phase 5 · FR-06/20/21 · Promotion usage
 
 Approve cancellation consumption, scope allocation and tax treatment before enabling redemption in ordinary operation.
+
+## Phase 6 approvals still required
+
+Independent endorsement is recorded evidence of review only. No proposal activates production settings. Confirm metric definitions, staff visibility and treatment of cancellations and refunds before using exports for business decisions. Name operators for failed payments, uncertain refunds, unmatched webhooks, overdue expiry and final notification leases. Approve escalation timing and delivery consent. Confirm the proposed 15-minute data-loss and four-hour restoration targets or specify alternatives. Choose off-host retention, encryption, key custodians and recovery witnesses. See [recovery notes](RECOVERY_AND_PERFORMANCE.md).

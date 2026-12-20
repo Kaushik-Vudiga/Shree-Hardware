@@ -62,3 +62,9 @@ Added npm run db:financial-drill and npm run measure. See RECOVERY_AND_PERFORMAN
 ### Phase 6 · FR-04/09/14–22 · Isolated demonstration
 
 Extended demo-smoke.mjs to check session reauthentication, profile changes, activity, diagnostics, payment queue, inactive proposal review, denial of self-review and cleanup for both staff leases. The demo writes synthetic records and consumes sample stock. Never reuse its policies for live operations.
+
+## Continuation order
+
+The Phase 7 assignment supersedes the earlier direct UI handoff. Start with HANDOFF.md and the current acceptance matrix when available. For the UI pass, read BACKEND_READINESS_REPORT.md, COMPONENT_AND_ROUTE_INVENTORY.md and UI_REFINEMENT_PLAN.md. Reuse the server reads and client writes in apps/web/src/lib. Preserve /api/v1 session, permission and owner checks, server totals, reference binding, decimal strings and idempotency. Never unlock a blocked action in the client.
+
+Verify the branch and test evidence, resolve essential backend blockers, then refine tokens, forms and navigation. Start the first visual slice with home and category results against 04/01 and 45/07. Continue with product and basket, account, wholesale, then staff. Test reduced motion, keyboard focus, live errors and long labels at the widths in UI_REFINEMENT_PLAN. Run check, integration, Chrome and Edge sequentially before handoff. Verify the isolated demo from another terminal with SHREE_DEMO set to local-only and node database/demo-smoke.mjs. Review staged files and sizes, exclude secrets, push tested milestones to the authorized branch and check CI. Keep PR 1 in draft.

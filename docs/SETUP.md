@@ -40,9 +40,9 @@ Use /admin/orders and /account/orders for order number, product, SKU or state fi
 ## Regression and recovery
 
 - Run `npm run check`, then `npm run integration`, then `npm run e2e` sequentially. Never run the browser and integration suites together. The browser suite starts an isolated server entry at apps/api/test/browser.ts, uses a synthetic delivery area in the test database and drives a signed synthetic capture from apps/api/test/captured.ts. No test HTTP bypass is installed. Do not start that entry for development.
-- Local Playwright expects installed Chrome. The CI workflow currently runs build and PostgreSQL checks. To run the browser suite on a CI host install Playwright Chromium first. Use only synthetic records. Generated screenshots and test reports are ignored.
+- Local Playwright expects installed Chrome. CI installs the pinned Playwright Chromium after the build and PostgreSQL checks and runs the same suite. Use only synthetic records. Generated screenshots and test reports are ignored.
 - Use `npm run db:replay` for a separate, fresh local migration and schema comparison. It creates a randomly named database owned by the migrator, restricts access, applies all migrations, reference seed and grants, and checks the database structure against development. No reset. Like restore-test it leaves the database in the local Docker volume.
-- Run `npm run db:migrate` after updating to add the local wholesale.proofs.read permission. This does not enable proof intake. Never use the test environment file for development. Normal development has no settlement, document or return policy. Use the tests or the separate demo below to exercise financial paths offline. No merchant connectivity is required. At /admin/refunds only staff with both payment permissions can request a PROCESSING status check. The ordinary server has no provider adapter.
+- Run `npm run db:migrate` after updating to apply the reference permissions including wholesale.proofs.read and operations.read plus the restricted column grants. This does not enable proof intake. Never use the test environment file for development. Normal development has no settlement, document or return policy. Use the tests or the separate demo below to exercise financial paths offline. No merchant connectivity is required. At /admin/refunds only staff with both payment permissions can request a PROCESSING status check. The ordinary server has no provider adapter.
 
 ## Isolated manual demonstration
 
@@ -79,7 +79,7 @@ Open /admin/customers as staff with customers.manage. Copy the synthetic account
 
 Staff handle return requests under /admin/returns. Filter by order or RT number and return status. For local Edge regression after building, set `$env:SHREE_BROWSER='edge'`, run `npm run e2e` and remove that environment variable afterwards. Stop local writers before comparing restored development records.
 
-With demo running, in a second PowerShell window set `$env:SHREE_DEMO='local-only'` then run `node database/demo-smoke.mjs`. This consumes synthetic stock. It creates a restricted staff grant tied to its local operator connection and tests loss of that lease. It never claims the owner's ADMIN slot. With no administrator yet, it rehearses the bootstrap in a transaction that rolls back. To rehearse manually, append `--dry-run` after the UUID in the demo:admin command.
+With demo running, in a second PowerShell window set `$env:SHREE_DEMO='local-only'` then run `node database/demo-smoke.mjs`. This consumes synthetic stock. It creates two synthetic staff assignments tied to operator leases, tests access loss and checks cleanup. It never claims the owner's ADMIN slot. With no administrator yet, it rehearses the bootstrap in a transaction that rolls back. To rehearse manually, append `--dry-run` after the UUID in the demo:admin command.
 
 The Razorpay sandbox gate additionally requires a development process. Leave all merchant settings absent. A late or mismatched capture needs payment review even when stock has expired.
 
@@ -114,3 +114,20 @@ No migration. Existing users with inventory.read, orders.read and payments.read 
 ### Phase 5 · FR-06/20/21 · Promotion usage
 
 No migration or provider configuration. Local coupon activation remains blocked without settlement policy.
+
+## Additional gates
+
+Use the following in the root PowerShell with all servers stopped after the main tests. A current integration dataset is required for the populated drill. Each restore and replay leaves new private local databases. See [recovery notes](RECOVERY_AND_PERFORMANCE.md).
+
+```powershell
+$env:SHREE_BROWSER='edge'
+npm run e2e
+Remove-Item Env:SHREE_BROWSER
+npm run db:replay
+npm run db:restore-test
+npm run db:financial-drill
+npm run measure
+npm audit
+```
+
+For worker visibility open /admin/diagnostics with operations.read. Ordinary startup schedules reservation and quotation expiry every 30 seconds. Refresh after the first interval. Process clocks reset on restart. Outbox and financial counts are observational. Never replay a financial mutation to clear them. Re-run demo:setup separately after grant changes.

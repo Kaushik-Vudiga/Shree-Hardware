@@ -1,5 +1,69 @@
 # Execution evidence
 
+## Phase 6 · 19 December 2026
+
+Windows, Docker PostgreSQL 17, Node 24.19.0 and npm 11.17.0. Existing local dependencies. See [handoff](HANDOFF.md) for SHA and CI linkage.
+
+| Gate | Result |
+|---|---|
+| npm run db:up, npm run generate, npm run db:migrate | PASS. Existing dev and test, 12 migrations, reference permissions and column grants |
+| npm run check | PASS. ESLint, strict TypeScript, 7/7 compiled unit and health tests, Nest and Next production builds |
+| npm run integration | PASS. 29/29 including nested cases. Concurrency, roles, 18 forbidden statements, protected claims, identity expiry and a child that exits after lease acquisition |
+| npm run e2e | PASS. Chrome 2/2 in 1.9 minutes, then Edge 2/2 in 1.8 minutes with SHREE_BROWSER=edge. No retries |
+| Accessibility and states | PASS sampled. 28 axe checks per browser, keyboard skip, Escape and focus return, delayed and aborted login, disabled submit and empty cart. Home overflow checked at 320, 360, 390, 430, 768, 1024, 1280, 1440, 1920 and 2560. Additional narrow reports and staff checks. No WCAG certification |
+| npm run db:replay | PASS. 12 migrations against a new empty local database with schema comparison |
+| npm run db:restore-test | PASS. Separate development restore, six products and zero orders. Financial evidence is separate |
+| Populated restore and local probes | PASS. 81 table counts and fingerprints, 349 orders, 132 refund rows, eight invariant groups and two application-service reads. 15 SQL shapes and 12 API routes. [Measurements](RECOVERY_AND_PERFORMANCE.md) |
+| npm audit | PASS. Zero vulnerabilities reported |
+| npm run dev | PASS. 3000 home, 4000 health and readiness 200, absent simulation payment POST 404. Stopped before demo |
+| npm run demo:setup | PASS twice. Repeated setup preserved counts of 15 orders, 12 users, 35 movements, four refunds and six products before smoke |
+| npm run demo:start and node database/demo-smoke.mjs | PASS. Loopback 3100/4100, synthetic payment success, decline and uncertainty, invoice, delivery, refund, tiers, quote conversion, reporting, staff access loss and cleanup. Profile, session, inactive two-person review and denied self-review passed |
+| Firefox, WebKit, physical device, manual screen reader, full zoom and multi-node failover | NOT RUN. Local Playwright browser cache had Chromium only |
+| Merchant, operational messaging, production media and real evidence | BLOCKED. No authorized values or external integration tests |
+
+Hosted workflows passed for 1519c00, b3a5ad7, e8057d7, 5d5d07a, 46e21a1 and 39fc13d. Run 50481193134 includes Chromium. The CI runner uses npm ci, local PostgreSQL and read-only repository access. No hosted dumps or screenshots uploaded.
+
+## Phase 6 gate notes
+### Phase 6 · FR-06/20 · Coupon verification
+
+PASS npm run db:up, generate, db:migrate (11 applied), integration 27/27, build -w @shree/web, e2e Chrome 2/2 including mobile overflow and selected axe. Initial TS2345 in interrupted report corrected by validating Prisma group results. Working tree contained reporting changes during testing.
+
+
+### Phase 6 · FR-20/21 · Reporting and immutable dimensions
+
+PASS generate, db:migrate on dev/test, integration 27/27 including eligibility and immutable snapshots, web build and Chrome e2e 2/2 including report filters, widths, axe and export. Actions 50479469424 passed for 1519c00.
+
+
+### Phase 6 · FR-09/10/20/22 · Worker diagnostics
+
+PASS db:migrate, npm run check (6/6 unit and health), integration 27/27 and Chrome 2/2 with axe on diagnostics. CI 50480093465 passed on b3a5ad7.
+
+
+### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
+
+PASS npm run api, compiled unit/health 7/7, npm run integration 29/29 including wrong currency, amount, conflicting prior payment, signature, reused event, no stock or ledger changes, suspended and idle session, 18 prohibited SQL operations, abrupt loss after a committed outbox claim and fresh-process recovery. Initial invalid reservation column removed. First integration 28/29 exposed a fixture using runtime to age a session. Moved setup to isolated test operator and reran. PASS lint, demo:setup and npm audit (zero). CI 50480698880 passed for e8057d7.
+
+
+### Phase 6 · FR-20 · Mobile staff navigation
+
+PASS web production build, npm run lint and Chrome 2/2. Tested staff dialog axe, Escape focus restoration, report navigation, closed state at 320/390/768, and desktop. Compared local 320px screenshots before and after. Hosted browser gate subsequently passed.
+
+
+### Phase 6 · FR-09–22 · Financial restore and measurements
+
+PASS local populated restore after correcting a role assumption in plan measurement. 81 table counts and fingerprints, 349 orders and 132 refund rows. Read-only customer and staff services passed. 12 HTTP endpoints measured at concurrency 1 and 4.
+
+
+
+### Phase 6 · FR-04/09/14–22 · Isolated demonstration
+
+PASS npm run dev, readiness and health, ordinary home and 404 demo payment route. PASS explicit isolated demo:setup twice, demo:start and node database/demo-smoke.mjs. Both temporary assignments removed. Verified Tab, Enter, Tab from demo skip link to Shop all products and Enter to the six-product search page.
+
+## Earlier test history
+
+These counts describe prior revisions only. The Phase 6 table supersedes older readiness observations.
+
+
 The following log is chronological. Later tests supersede earlier NOT RUN and failure entries. Local tests run on the isolated PostgreSQL database with synthetic fixtures. Browser screenshots are local and ignored.
 
 ## Gate history
@@ -44,7 +108,7 @@ The following log is chronological. Later tests supersede earlier NOT RUN and fa
 - First nested refund test hung due to parent test context. Stopped only that process and cleaned its identified synthetic test zone. Fixed nesting. Node 16/16, typecheck, lint, Next build and Chrome 2/2 PASS including synthetic capture and pending ₹302.85 refund. npm run db:restore-test PASS shree_restore_c16ad30c3eb7, npm audit 0.
 - DB-V21 PASS `npm run db:replay` clean migration replay per DATABASE_REVIEW_REPORT. Accessibility scan initially FAIL for visible names on logo, account and cart. Fixed all three, then removed the desktop cart aria-label after a second mismatch. Reran `npm run check`, `npm run integration`, `npm run e2e`, `npm audit` PASS. 3 unit/health tests, 13 integration including nested cases, 2 Chrome journeys. axe WCAG A/AA tags on reports, product, cart, offer, return, home and sign-in PASS. Delayed/aborted login verifies pending disabled state and visible error. No full WCAG conformance claim.
 
-## Latest local regression
+## Earlier local regression
 
 - PASS after refund queue changes. `npm run api` followed by `node --env-file=.local/db.env --import ./database/test-env.mjs --test apps/api/dist/test/*.integration.js apps/api/dist/test/*.test.js` ran 17 tests including nested cases. Definitive refund failure, duplicate prevention, reference conflict, restricted list and invalid status checks passed. The failure preserved PAID, the uncertain case retained PROCESSING until a matching result, and two competing lookups produced one ledger record.
 - PASS `npm run lint`, `npm run typecheck`, `npm run build -w @shree/web` and `npm run e2e` with 2/2 Chrome journeys. The refund queue is the eighth axe scan. Reports were checked for horizontal overflow at 320/390/768/1440 and home at all ten specified widths. Disability accommodations beyond the tested checks need manual evaluation.
@@ -155,37 +219,6 @@ PASS · npm run integration 27/27, lint, typecheck and build -w @shree/web. Chro
 
 PASS · npm run integration 27/27 including draft search, permission denial and a single recorded use after a last-use race. PASS lint, typecheck, build -w @shree/web and npm run e2e 2/2 Chrome with coupon history and axe. Actions 50081538149 PASS 4f351f6.
 
+## Phase 7 recovery of Phase 6 evidence
 
-### Phase 6 · FR-06/20 · Coupon verification
-
-PASS npm run db:up, generate, db:migrate (11 applied), integration 27/27, build -w @shree/web, e2e Chrome 2/2 including mobile overflow and selected axe. Initial TS2345 in interrupted report corrected by validating Prisma group results. Working tree contained reporting changes during testing.
-
-
-### Phase 6 · FR-20/21 · Reporting and immutable dimensions
-
-PASS generate, db:migrate on dev/test, integration 27/27 including eligibility and immutable snapshots, web build and Chrome e2e 2/2 including report filters, widths, axe and export. Actions 50479469424 passed for 1519c00.
-
-
-### Phase 6 · FR-09/10/20/22 · Worker diagnostics
-
-PASS db:migrate, npm run check (6/6 unit and health), integration 27/27 and Chrome 2/2 with axe on diagnostics. CI 50480093465 passed on b3a5ad7.
-
-
-### Phase 6 · FR-04/14/18/21/22 · Evidence and privilege boundaries
-
-PASS npm run api, compiled unit/health 7/7, npm run integration 29/29 including wrong currency, amount, conflicting prior payment, signature, reused event, no stock or ledger changes, suspended and idle session, 18 prohibited SQL operations, abrupt loss after a committed outbox claim and fresh-process recovery. Initial invalid reservation column removed. First integration 28/29 exposed a fixture using runtime to age a session. Moved setup to isolated test operator and reran. PASS lint, demo:setup and npm audit (zero). CI 50480698880 passed for e8057d7.
-
-
-### Phase 6 · FR-20 · Mobile staff navigation
-
-PASS web production build, npm run lint and Chrome 2/2. Tested staff dialog axe, Escape focus restoration, report navigation, closed state at 320/390/768, and desktop. Compared local 320px screenshots before and after. Hosted browser gate pending.
-
-
-### Phase 6 · FR-09–22 · Financial restore and measurements
-
-PASS local populated restore after correcting a role assumption in plan measurement. 81 table counts and fingerprints, 349 orders and 132 refund rows. Read-only customer and staff services passed. 12 HTTP endpoints measured at concurrency 1 and 4.
-
-
-### Phase 6 · FR-04/09/14–22 · Isolated demonstration
-
-PASS npm run dev, readiness and health, ordinary home and 404 demo payment route. PASS explicit isolated demo:setup twice, demo:start and node database/demo-smoke.mjs. Both temporary assignments removed. Verified Tab, Enter, Tab from demo skip link to Shop all products and Enter to the six-product search page.
+20 December 2026. PASS [Actions 50482366986](https://github.com/Kaushik-Vudiga/Shree-Hardware/actions/runs/50482366986) for b176fee. Local phase6 logs retain 7 unit and 29 integration passes, Chrome and Edge 2 each, replay, restore and audit evidence. A fresh filesystem and decorator count matched all 46 page paths and 107 handlers including four isolated demo routes. No stale project listener. Docker initially unavailable, then docker desktop start and npm run db:up restored the existing healthy container. Dev, test and demo show the same 12 completed migrations. The unchanged recovery and performance drills retain their original dates.
