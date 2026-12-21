@@ -24,6 +24,21 @@ test('synthetic proof rotation, binding, retired keys and explicit retention con
   keys.delete('previous');
   assert.throws(() => open(ring, doc, old));
   assert.deepEqual(open(ring, doc, rotated), png);
+
+  // Fail closed on zeroed/short keys, empty plaintext, malformed storageKey, and truncated ciphertext.
+  assert.throws(() => seal({ active: 'z', keys: new Map([['z', Buffer.alloc(32)]]) }, doc, png));
+  assert.throws(() => seal({ active: 's', keys: new Map([['s', randomBytes(16)]]) }, doc, png));
+  assert.throws(() => seal(ring, doc, Buffer.alloc(0)));
+  assert.throws(() => open(ring, doc, { ...rotated, storageKey: rotated.storageKey + '/extra' }));
+  assert.throws(() => open(ring, doc, { ...rotated, storageKey: 'v2/current/' + randomUUID() }));
+  assert.throws(() => open(ring, doc, { ...rotated, sealedContent: randomBytes(28) }));
+  assert.throws(() => open(ring, doc, { ...rotated, sealedContent: randomBytes(10) }));
+
+  // Tampered auth tag fails closed without leaking plaintext.
+  const tampered = Buffer.from(rotated.sealedContent);
+  tampered[15] ^= 0xff;
+  assert.throws(() => open(ring, doc, { ...rotated, sealedContent: tampered }));
+
   const policy = {
     closed: true,
     reviewedAt: new Date(0),

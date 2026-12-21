@@ -51,3 +51,16 @@ GRANT UPDATE (status, committed_at, released_at) ON stock_reservations TO RUNTIM
 GRANT UPDATE (status, read_at) ON notifications TO RUNTIME_ROLE;
 GRANT UPDATE (status, completed_at, updated_at) ON return_requests TO RUNTIME_ROLE;
 GRANT UPDATE (condition, inspection_notes) ON return_request_items TO RUNTIME_ROLE;
+
+-- Phase 8 Slice 4: remove unneeded trigger EXECUTE and narrow remaining broad UPDATE grants.
+REVOKE ALL ON FUNCTION guard_scheduled_price() FROM PUBLIC, RUNTIME_ROLE;
+REVOKE UPDATE ON product_variants, variant_sales_units, wholesale_applications,
+  wholesale_accounts, shipments, inventory_levels, carts, invoice_sequences FROM RUNTIME_ROLE;
+GRANT UPDATE (status, reviewed_at, reviewed_by_user_id, review_notes, updated_at) ON wholesale_applications TO RUNTIME_ROLE;
+GRANT UPDATE (status, suspended_at, updated_at) ON wholesale_accounts TO RUNTIME_ROLE;
+GRANT UPDATE (status, carrier_name, dispatched_at, delivered_at, updated_at) ON shipments TO RUNTIME_ROLE;
+GRANT UPDATE (on_hand_quantity, reserved_quantity, reorder_level, updated_at) ON inventory_levels TO RUNTIME_ROLE;
+GRANT UPDATE (status, updated_at) ON carts TO RUNTIME_ROLE;
+GRANT UPDATE (last_number) ON invoice_sequences TO RUNTIME_ROLE;
+-- Required for SELECT ... FOR UPDATE serialization in pricing/schedule changes; keeps SKU/unit/factor columns immutable.
+GRANT UPDATE (updated_at) ON variant_sales_units TO RUNTIME_ROLE;

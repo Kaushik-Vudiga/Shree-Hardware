@@ -319,3 +319,19 @@ Adversarial coverage (`apps/api/test/worker-child.ts`, `apps/api/test/concurrenc
 - Mixed-unit SKU oversell prevention (`6` buyers × `1 PACK = 4 PCS` against `10` on-hand → `1..2` burst wins, `2` exact after retry; `5` buyers × `1 PCS` against `2` remaining → `10` reserved, `0` available), negative adjustment denied when fully reserved (`409`), cross-variant duplicate `operationId` fenced by `stock_adjustment_once` (`201`/`409`), idempotent same-variant replay, and exact ledger delta reconciliation (`sum(onHandDelta) === onHand`, `sum(reservedDelta) === reserved`, `checkBalance === true`).
 - Cancel vs expire race on overdue reservation (`EXPIRED`, `1` `RESERVATION_RELEASE`, repeat `expire` returns `false`), concurrent `expire` race (`[false, true]`), cancel vs signed payment capture race (strictly one terminal outcome: `CANCELLED` + `RELEASED` + `0` captures OR `CONFIRMED` + `PAID` + `COMMITTED` + `1` capture), and multi-SKU atomic rollback (`0` reservations on healthy SKU when companion SKU is out of stock).
 - Two forked OS worker processes competing on the same outbox job (`1` send, `['PROCESSED', 'SKIPPED']`), stale-worker fencing after lease expiry across 3 OS processes (attempt 1 worker returns `SKIPPED` without overwriting attempt 2's `PROCESSED`), stale-worker vs attempt-5 exhaustion fencing (status stays `FAILED`, never sends a 6th time), permanent rejection terminal on attempt 1, temporary failure backoff capped at 5 attempts, and `GET /api/v1/admin/diagnostics` reporting `external: false` and `+3` exhausted jobs.
+
+## Phase 8 · Slice 4 — Database Grants, Constraints & Private Proof Key Lifecycle
+
+21 December 2026 · Branch `feat/initial-fullstack-build` · Starting checkpoint `530398bece203db4907cc6da28febe07a5998e5a`. No migrations edited or added; no databases reset or volumes deleted.
+
+| Gate | Result |
+|---|---|
+| Live PostgreSQL audit (dev/test/demo) | Found `guard_scheduled_price()` executable by `PUBLIC` and runtime roles, plus 14 table-level `UPDATE` grants including unused `product_variants` and broad identity columns |
+| Apply tightened `database/grants.sql` | PASS across `shree_hardware_dev`, `shree_hardware_test`, and `shree_hardware_demo` (table-level `UPDATE` reduced from 14 to 6; `guard_scheduled_price()` `EXECUTE` revoked) |
+| First `npm run integration` (before `variant_sales_units` lock grant) | FAIL 27/30 — `SELECT id FROM variant_sales_units ... FOR UPDATE` in pricing/schedule changes required column `UPDATE`. Added minimal `GRANT UPDATE (updated_at) ON variant_sales_units` and reapplied across dev/test/demo |
+| Final `npm run check` | PASS (exit 0, `2m2s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests including expanded `proof-keys.test.js`, Next.js 16.5.2 and Nest builds) |
+| Final `npm run integration` | PASS (exit 0, `3m10s`, **49/49** passing including expanded real-role privilege & `proof_blob_size` constraint assertions in `db.integration.js`) |
+| `npm run db:replay` | PASS (exit 0, `11s`, `shree_replay_7846d0256bd9`: 14 migrations + seed + tightened `grants.sql` match dev schema fingerprint) |
+| Post-run wholesale row counts | DEV `{ apps: 0, docs: 0, accts: 0 }`, TEST `{ apps: 161, docs: 124, accts: 137 }` (grew strictly from test fixtures; prior `151/118/132` preserved), DEMO `{ apps: 4, docs: 0, accts: 4 }` |
+
+Note: `db:restore-test` and `db:financial-drill` were not rerun in Slice 4 (planned for final Slice 5 gate or separate recovery verification). Live KMS custody, key expiry metadata, and proof retention/erasure remain blocked pending owner approval.

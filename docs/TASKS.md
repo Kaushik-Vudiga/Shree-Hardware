@@ -48,3 +48,7 @@ Completed financial integrity audit, `tax.ts`/`checkout.ts` reconciliation guard
 ### Phase 8 · Slice 3 · Completed (21 December 2026)
 
 Audited inventory locking, partial unique indexes, expiry cursor pagination, lease fencing, retries, and diagnostics (zero production edits needed). Added `apps/api/test/worker-child.ts` and `apps/api/test/concurrency.integration.ts` covering mixed-unit oversell, cancel/expire/capture races, multi-SKU rollback, multi-process job exclusion, stale-worker fencing, retry exhaustion, and diagnostics. Verified `npm run check` (7/7 unit) and `npm run integration` (49/49). Next exact milestone: **Phase 8 · Slice 4 — Database Grants, Constraints & Private Proof Key Lifecycle** (awaiting owner approval).
+
+### Phase 8 · Slice 4 · Completed (21 December 2026)
+
+Tightened `database/grants.sql` (revoked `guard_scheduled_price()` `EXECUTE`, dropped unused `product_variants` `UPDATE`, narrowed 7 tables to column-level `UPDATE`), hardened `proof-keys.ts`, and expanded `proof-keys.test.ts` and `db.integration.ts`. Verified `npm run check` (7/7), `npm run integration` (49/49), and `npm run db:replay` (`shree_replay_7846d0256bd9`). Next exact milestone: **Phase 8 · Slice 5 — Operational Readiness, Final Gate & Documentation** (awaiting owner approval).
