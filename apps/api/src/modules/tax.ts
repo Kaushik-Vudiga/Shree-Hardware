@@ -1,6 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import type { TaxComponentType } from '../generated/prisma/client.js';
-import type { Address, Delivery } from '@shree/contracts';
+import { money, type Address, type Delivery } from '@shree/contracts';
 import { D, amount } from './pricing.js';
 // Pure local policy boundary. No provider calls inside a transaction.
 export type Rate = { componentType: TaxComponentType; rate: string };
@@ -14,6 +14,8 @@ export type SettlementPolicy = {
   ) => Rate[] | null;
 };
 export function taxLines(base: string, rates: Rate[] | null) {
+  if (!money.safeParse(base).success)
+    throw new ConflictException('Taxable base amount is invalid.');
   if (!rates?.length || new Set(rates.map((r) => r.componentType)).size !== rates.length)
     throw new ConflictException('Tax components require review.');
   const lines = rates.map((r) => {

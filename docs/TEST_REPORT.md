@@ -281,3 +281,25 @@ Restored corrupted `replace(/[\\%_]/g, ...)` replacement strings in `apps/api/sr
 |---|---|
 | `npm run check` | PASS (exit 0, `2m11s`: ESLint `--max-warnings=0`, typecheck, 7/7 unit/health tests, Next.js 16.5.2 and Nest builds) |
 | `npm run integration` | PASS (exit 0, `1m7s`, **42/42** passing including `catalogue-escape.integration.js`) |
+
+## Phase 8 · Slice 2 — Financial Integrity, Snapshots & Inactive Configuration
+
+21 December 2026 · Branch `feat/initial-fullstack-build` · Starting checkpoint `9d137d759df6aada60f0baf9962d486d2572972f`. No migrations changed and no databases were reset.
+
+| Gate | Result |
+|---|---|
+| `npm run check` | PASS (exit 0, `2m29s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests, Next.js 16.5.2 and Nest builds) |
+| First `npm run integration` (before fixture fix) | FAIL 42/46 — `delivery_zones` schema has no `code` column in our new test fixture |
+| Second `npm run integration` (after column fix) | FAIL 0/4 — LIFO `t.after` closed `pg.Client` before deleting `delivery_zones` (test bodies themselves ran through assertions). Combined into one `t.after` and removed those 4 orphaned `FinTest-*` rows (`remaining: 0`) |
+| Third `npm run integration` (parallel test files) | FAIL 23/24 — `commerce.integration.js` saw `OUTSIDE` instead of `UNCONFIGURED` because separate test files raced on `delivery_zones` (and orphaned `FinTest-*` rows existed before cleanup). Added `--test-concurrency=1` to `package.json` `integration` script |
+| Final `npm run integration` (`--test-concurrency=1`) | PASS (exit 0, `2m19s`, **46/46** passing including all 4 new Slice 2 suites, 51-record backlog regression, interruption recovery, and Slice 1 multi-process tests) |
+
+Hardening & adversarial coverage (`apps/api/src/modules/tax.ts`, `apps/api/src/modules/checkout.ts`, `apps/api/test/financial.integration.ts`):
+- `taxLines()` now validates taxable base amounts with `money.safeParse(base)` (rejecting negative and >2dp bases).
+- `Checkout.calculateLines()` now asserts reconciliation invariants before persisting/hashing: `sum(shares) === discount`, `sum(line.taxableAmount) === taxable`, no negative line taxable amount, and `subtotal - discount + fee + tax === total`.
+- Verified default `Policies` stays empty and all payment/checkout/return/refund/webhook endpoints fail closed (`503` / blocked preview). Endorsed inactive `DELIVERY` proposals leave `Policies.settlement` strictly `undefined`.
+- Verified misconfigured synthetic policies (`holdMinutes: 0 / -5 / 1.5`, negative/3dp `deliveryFee`, `101%` tax rate, duplicate tax components) and invalid `taxLines`/`allocate` inputs fail closed with 0 persisted orders.
+- Verified server-authoritative checkout rejects injected `grandTotal` (`400`), retail price cutover invalidates stale `digest` (`409`), and subsequent price changes never mutate historical order/item/tax snapshots.
+- Verified zero-total orders (100% coupon + free delivery) confirm atomically as `NOT_REQUIRED`, create 0 `PaymentAttempt` rows, commit stock immediately, reject cancellation (`409`), replay idempotently on identical `(submissionKey, digest)`, reject mismatched digest (`409`), and issue idempotent invoices.
+- Verified payment webhook HMAC rejection, duplicate concurrent capture producing 1 `CAPTURE` row, reused `eventId` tampering rejection (`409`), conflicting post-capture event isolation (`FAILED`, keeping `CAPTURED`), and read-only `compareCapture` (`MATCH`/`MISMATCH`/`UNKNOWN`) without mutations.
+- Verified partial refunds (`10.02` = 3 × `3.34`), over-quantity rejection, over-refund/zero-refund rollback, duplicate concurrent staging, timeout holding refund in `PROCESSING` (no re-initiate), wrong lookup amount staying `PROCESSING`, concurrent matching lookup writing 1 `REFUND` ledger row, duplicate `providerRefundId` collision rolling back cleanly, full cumulative reconciliation (`1002` paise), and zero automatic restocking.

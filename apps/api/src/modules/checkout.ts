@@ -168,6 +168,15 @@ export class Checkout {
       };
     });
     const total = amount(new D(taxable).plus(fee).plus(tax));
+    const allocatedDiscount = shares.reduce((sum, s) => sum.plus(s), new D(0));
+    const lineTaxableSum = snapshots.reduce((sum, s) => sum.plus(s.taxableAmount), new D(0));
+    if (
+      !allocatedDiscount.eq(discount) ||
+      !lineTaxableSum.eq(taxable) ||
+      snapshots.some((s) => new D(s.taxableAmount).lt(0)) ||
+      !new D(basket.subtotal).minus(discount).plus(fee).plus(tax).eq(total)
+    )
+      throw new ConflictException('Order totals do not reconcile.');
     if (new D(total).gte('1000000000000'))
       throw new ConflictException('Order value exceeds storage limits.');
     const digest = hash(

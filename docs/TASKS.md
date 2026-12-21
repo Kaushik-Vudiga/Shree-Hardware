@@ -40,3 +40,7 @@ Complete the featured membership, controlled brand assignment and quotation comp
 ### Phase 8 · Slice 1 · Completed (21 December 2026)
 
 Completed identity, RBAC, cross-account IDOR, and forked multi-process shared rate-limit adversarial testing plus targeted hardening fixes in `identity.ts` and `verification.ts`. Verified `npm run check` (7/7 unit) and `npm run integration` (41/41). Fix the logged `catalogue.ts` search-escape typo in an appropriate follow-up slice. Next exact milestone: **Phase 8 · Slice 2 — Financial Integrity, Snapshots & Inactive Configuration** (awaiting owner approval).
+
+### Phase 8 · Slice 2 · Completed (21 December 2026)
+
+Completed financial integrity audit, `tax.ts`/`checkout.ts` reconciliation guards, `--test-concurrency=1` integration-file isolation in `package.json`, and `apps/api/test/financial.integration.ts` covering inactive/misconfigured policies, price cutover snapshots, zero-total orders, webhook replay/mismatches/read-only lookup, partial/over-refunds, held ambiguity, and duplicate provider refund reference collision. Verified `npm run check` (7/7 unit) and `npm run integration` (46/46). Next exact milestone: **Phase 8 · Slice 3 — Inventory Concurrency & Worker Reliability** (awaiting owner approval).

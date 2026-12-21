@@ -122,3 +122,10 @@ The Edge directory regression initially timed out after a navigation and form su
 - **Registration duplicate-email response (`FR-04.10`):** Duplicate email registration continues to return `409 Conflict` while new registration returns `201`. Changing to a neutral response requires an authorized outbound email sender to notify existing account owners securely.
 - **Remaining identity/edge controls:** Operator MFA, trusted reverse-proxy IP throttling, idle `auth_windows` retention cleanup, and distributed saturation testing remain open pending owner decisions and deployment architecture.
 - **Reset-request direct service:** `Identity.requestReset` now normalizes email casing and keeps `503` when no sender is configured; `POST /auth/reset` still enforces single-use token deletion and `401` on unknown, expired, or suspended accounts.
+
+## Phase 8 · Slice 2 unresolved financial risks (21 December 2026)
+
+- **No authorized live payment/refund provider:** All settlement, merchant order creation, webhook verification, and refund lookup paths remain disabled by default (`503`) pending owner approval and authorized sandbox credentials.
+- **Commercial policies unapproved:** Real GST/HSN classification, inclusive vs exclusive tax rounding, delivery serviceability/fees/windows, coupon scope/restoration after cancellation, paid cancellation, partial fulfillment, credit notes, and return restocking policies require owner/accountant decisions before activation.
+- **Cross-replica in-flight refund checks:** `RefundSettlement.active` Set prevents overlapping `lookupOnly` calls within one process; across multiple replicas, database order locks and terminal-state checks prevent duplicate ledger writes, though duplicate read-only provider lookups remain possible.
+- **Integration test concurrency note:** `npm run integration` now runs test files with `--test-concurrency=1` so files that temporarily populate `delivery_zones` cannot interfere with `commerce.integration.ts`'s `UNCONFIGURED` assertion. Concurrency inside each test (including forked OS processes and `Promise.all` DB races) remains active.
