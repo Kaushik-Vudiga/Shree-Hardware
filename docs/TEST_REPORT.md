@@ -272,3 +272,12 @@ New adversarial evidence in `apps/api/test/security.integration.ts` and `apps/ap
 - RBAC least-privilege separation across `staff.read`, `customers.manage`, `payments.read`, `operations.read`, `wholesale.read`/`approve` without `wholesale.proofs.read`, self-review denial, `DEMO_SMOKE_CHECK_*` exclusion from customer directory, lost-permission notification denial, immediate mid-session role revocation (`403` and `permissions: []`), and runtime `42501` denials on `auth_windows`, `email_verifications`, and `users.email_verified_at`.
 - Code audit fixes: added shared `'password'` `authAttempt` in `Identity.secure()`, guarded `readCookie(req)` presence, normalized email in `Identity.requestReset()`, replaced `tx.user.update` with `updateMany` returning `401` on concurrent login suspension/password change, and added pre-hash active-token lookup plus `u.status = 'ACTIVE'` join predicate on `DELETE` in `Identity.reset()`.
 - Remaining Slice 1 gaps: registration duplicate-email `409` enumeration (pending email sender/owner policy), operator MFA, trusted proxy IP limits, and distributed load testing. Pre-existing non-Slice-1 `catalogue.ts` lines 106/260 regex-replacement typo logged in `KNOWN_ISSUES.md`.
+
+### Phase 8 · Follow-up — `catalogue.ts` wildcard escaping fix (21 December 2026)
+
+Restored corrupted `replace(/[\\%_]/g, ...)` replacement strings in `apps/api/src/modules/catalogue.ts` (`brands` line 108 and `manageCategories` line 261) to the repo-standard `'\\$&'`. Added `apps/api/test/catalogue-escape.integration.ts` verifying literal `\`, `%`, and `_` matching (and non-wildcard decoy exclusion) for both `GET /api/v1/admin/brands` and `GET /api/v1/admin/categories`.
+
+| Gate | Result |
+|---|---|
+| `npm run check` | PASS (exit 0, `2m11s`: ESLint `--max-warnings=0`, typecheck, 7/7 unit/health tests, Next.js 16.5.2 and Nest builds) |
+| `npm run integration` | PASS (exit 0, `1m7s`, **42/42** passing including `catalogue-escape.integration.js`) |

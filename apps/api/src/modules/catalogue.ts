@@ -105,7 +105,7 @@ export class Catalogue {
     return this.db.brand.findMany({
       where: {
         isActive: true,
-        name: { contains: q.replace(/[\\%_]/g, '\\  units() {'), mode: 'insensitive' },
+        name: { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' },
       },
       select: { name: true },
       orderBy: { name: 'asc' },
@@ -258,7 +258,7 @@ export class Catalogue {
   async manageCategories(page: number, q: string) {
     const rows = await this.db.category.findMany({
       where: {
-        name: { contains: q.replace(/[\\%_]/g, '\\  createCategory(actor:'), mode: 'insensitive' },
+        name: { contains: q.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' },
       },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       select: managed,
