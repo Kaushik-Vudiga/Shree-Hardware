@@ -2,7 +2,7 @@
 
 Each row counts one independently reviewable behavior under V2 MASTER_SPECIFICATION.md §3, with screen expectations from §4 and validation from §11. Suffixes are tracking IDs. Rows share the implementation, API, data and authority references immediately above each table. Evidence names identify domain suites. The limitations column distinguishes unverified behavior from exercised paths. A means only the named local behavior has evidence. No provider or live result follows from a simulation. P and N are remaining local implementation, V is validation debt. Every row has one primary classification. O and X identify the blocking owner or provider dependency. Other rows have no outstanding external dependency for the stated local scope. See OWNER_CONFIGURATION_CHECKLIST.md and TEST_REPORT.md for details.
 
-136 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (83). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (11). P = PARTIALLY IMPLEMENTED (8). N = NOT IMPLEMENTED (2). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (10). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
+136 rows. A = ACCEPTED — IMPLEMENTED AND TESTED (88). V = IMPLEMENTED — ADDITIONAL VALIDATION REQUIRED (9). P = PARTIALLY IMPLEMENTED (7). N = NOT IMPLEMENTED (0). O = BLOCKED BY OWNER DECISION (18). X = BLOCKED BY EXTERNAL CONFIGURATION (10). U = UI REFINEMENT ONLY (4). S = OUT OF APPROVED SCOPE (0).
 
 ## FR-01 Catalogue discovery
 
@@ -12,12 +12,12 @@ Modules catalogue. Screens /, /categories/[slug], /search, /account/wishlist. Da
 |---|---|---|---|
 | FR-01.01 | Public keyword and category lookup | A | Retain regression |
 | FR-01.02 | Private saved products | A | Retain regression |
-| FR-01.03 | Page boundaries and stable sort | V | verify tie paging |
+| FR-01.03 | Page boundaries and stable sort | A | Integration covers 13 tied featured products over two pages |
 | FR-01.04 | Attribute filter | A | Retain regression |
 | FR-01.05 | Brand filter | A | Retain regression |
 | FR-01.06 | Stock filter | A | Retain regression |
 | FR-01.07 | Retail price range | A | Retain regression |
-| FR-01.08 | Collections | N | define curated membership and add bounded reads |
+| FR-01.08 | Collections | A | Featured membership and filtered reads tested with archived exclusions |
 | FR-01.09 | Responsive grid | U | compare mobile and desktop to boards |
 
 ## FR-02 Product detail
@@ -122,7 +122,7 @@ Modules wholesale, quotes, checkout. Screens /wholesale/quotations, /new and /[i
 | FR-09.02 | Expiry and withdrawal guards | A | Retain regression |
 | FR-09.03 | Single-use conversion | A | Retain regression |
 | FR-09.04 | Address or eligibility changes | V | exercise stale acceptance after delivery changes |
-| FR-09.05 | Version comparison | P | connect line differences to saved quote versions |
+| FR-09.05 | Version comparison | A | Staff and customer comparison uses saved versions; browser journey covers changed prices and terms |
 | FR-09.06 | Commercial validity | O | approve validity and delivery rules |
 
 ## FR-10 Inventory
@@ -135,7 +135,7 @@ Modules inventory. Screens /admin/inventory, /admin/inventory/alerts. Data Inven
 | FR-10.02 | Reservation contention | A | Retain regression |
 | FR-10.03 | Release and capture ledger | A | Retain regression |
 | FR-10.04 | Alerts and movement filters | A | Retain regression |
-| FR-10.05 | Backlog fairness | V | exercise two schedulers with a failing record and a second page |
+| FR-10.05 | Backlog fairness | A | Two expiry services process 51 reservations and 51 quotes with injected audit failure and recovery |
 | FR-10.06 | Opening counts | O | reconcile owner stock |
 
 ## FR-11 Cart validation
@@ -247,7 +247,7 @@ Modules catalogue, price-admin. Screens /admin/products. Data Product, Category,
 | FR-19.03 | Category creation | A | Retain regression |
 | FR-19.04 | Category lifecycle | A | Retain regression |
 | FR-19.05 | Product stale edit protection | A | Retain regression |
-| FR-19.06 | Brand administration | N | add controlled brand assignment |
+| FR-19.06 | Brand administration | A | Active brand assignment uses product revision checks; inactive brands rejected |
 | FR-19.07 | Editing assigned specifications | P | version SKU attributes with audit |
 | FR-19.08 | HSN assignment | O | require approved classification and tax mapping |
 

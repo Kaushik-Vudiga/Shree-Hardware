@@ -32,3 +32,7 @@ Test independent worker competition and outages. Harden callback, lookup, dispat
 ### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
 
 Connect controlled active brand assignment and compare saved quotation versions for staff and customers. Rerun final browser, static and API checks.
+
+## Phase 7 recovery · 21 December 2026
+
+Complete the featured membership, controlled brand assignment and quotation comparison checkpoint. Retain the 51-record expiry regression and the final browser navigation synchronization. Continue with PHASE_8_BRIEF.md, starting with authentication and cross-account contention. Keep commercial and provider activation blocked.

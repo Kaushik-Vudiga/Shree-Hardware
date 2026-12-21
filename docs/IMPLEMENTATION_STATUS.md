@@ -70,3 +70,7 @@ Migration 14, grants, seed, identity.ts, verification.ts and directory.ts add on
 ### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
 
 Serialize DELIVERY endorsement by PIN and reject overlapping half-open date windows on distinct codes. SUPPORT proposals already existed, now covered by validation and privilege tests. Split callback verification from transport, added permissioned read-only capture comparison and bounded notification receipt handling. Added process tests in interruption.integration.ts and lease-child.ts.
+
+## Phase 7 recovered checkpoint · 21 December 2026
+
+The interrupted working tree was reconciled on feat/initial-fullstack-build. Catalogue featured membership, brand assignment, quotation version comparison and their responsive controls are implemented and covered by local integration and browser tests. The acceptance matrix records 88 accepted local behaviors, 9 requiring validation and 7 partially implemented. Owner and external dependencies remain blocked. See ANTIGRAVITY_HANDOFF.md for the complete boundary and Phase 8 brief for the next gate.

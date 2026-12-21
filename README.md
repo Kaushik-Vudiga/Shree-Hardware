@@ -2,7 +2,7 @@
 
 Single-seller hardware store for online retail and approved wholesale. One stock location, local delivery, quotation requests. **Local development and synthetic demonstration only.** Keep external payment, messaging, media and proof collection disabled. No production deployment.
 
-Start with [AGENTS.md](AGENTS.md), [handoff](docs/HANDOFF.md) and [Windows setup](docs/SETUP.md). Continue on `feat/initial-fullstack-build` and [draft PR 1](https://github.com/Kaushik-Vudiga/Shree-Hardware/pull/1). The original prompt sequence is historical.
+Start with [AGENTS.md](AGENTS.md), [Antigravity handoff](docs/ANTIGRAVITY_HANDOFF.md), [Phase 8 brief](docs/PHASE_8_BRIEF.md) and [Windows setup](docs/SETUP.md). Continue on `feat/initial-fullstack-build` and [draft PR 1](https://github.com/Kaushik-Vudiga/Shree-Hardware/pull/1). The original prompt sequence is historical.
 
 ## Local checkout
 

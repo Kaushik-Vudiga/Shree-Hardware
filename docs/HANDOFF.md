@@ -51,3 +51,7 @@ Test independent worker competition and outages. Harden callback, lookup, dispat
 ### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
 
 Connect controlled active brand assignment and compare saved quotation versions for staff and customers. Rerun final browser, static and API checks.
+
+## Current handoff
+
+Use ANTIGRAVITY_HANDOFF.md and ANTIGRAVITY_START_HERE.md for the recovered Phase 7 checkpoint. PHASE_8_BRIEF.md specifies the next milestone. The Phase 6 details below are historical. The final validation results are in TEST_REPORT.md. Resolve the current SHA with git rev-parse HEAD and compare it with the remote feature branch.

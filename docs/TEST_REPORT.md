@@ -246,3 +246,9 @@ Initial db:migrate failed on an SQL delimiter in migration 14. Confirmed zero ap
 ### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
 
 PASS npm run check including 7/7 tests and build. PASS integration 35/35, npm audit --audit-level=moderate zero findings. PASS demo:setup, db:replay 14, db:restore-test 6 products and no orders, db:financial-drill 83 matching tables and two read-only application checks. CI 50647059782 passed on 2df6c7e.
+
+## Final Codex handoff validation
+
+PASS npm run check, including 7 unit tests, lint, typecheck and builds. PASS npm run integration, 37/37 against local PostgreSQL. PASS npm run e2e, 2/2 Chrome and 2/2 Edge after fixing a navigation race in the test. Earlier Edge attempts failed on directory selection after fixture accumulation and navigation. The last test-only synchronization change followed the static and integration checks. Both browser runs used that final test. git diff --check passed.
+
+No migrations changed during recovery. Prior Phase 7 evidence records migration replay, restore and financial drill results; these were not repeated for this handoff. Live provider tests, production load, manual assistive technology and distributed recovery remain unverified. Local logs are private and excluded from Git.

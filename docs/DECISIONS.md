@@ -155,3 +155,7 @@ Keep the route IP guard first. Charge one 60-second, eight-attempt bucket per no
 ### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
 
 Latest endorsed version per code applies to conflict checks only. Proposals never activate serviceability. Authenticated adapters supply evidence outside transactions. An accepted receipt completes dispatch without proving delivery. Financial comparison records an audit observation only.
+
+## Phase 7 recovery · 21 December 2026
+
+Featured membership and active brand assignment remain server-controlled. Quotation comparisons use stored version snapshots. Browser directory tests wait for the submitted filter URL so accumulated synthetic rows do not affect record selection. No schema or provider activation changes were made during handoff recovery.

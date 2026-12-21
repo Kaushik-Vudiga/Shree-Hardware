@@ -111,3 +111,7 @@ The database adds a write per admitted attempt and contention on popular account
 ### Phase 7 · FR-12/14/20/22 · Endorsement, provider evidence and recovery
 
 Synthetic loopback connection loss before claim, interruption after claim, two recovery children and concurrent poison exhaustion passed. No PostgreSQL server shutdown or external exactly-once guarantee. A real transport and production load results remain unavailable.
+
+## Phase 7 recovery · 21 December 2026
+
+The Edge directory regression initially timed out after a navigation and form submission raced. The test now waits for headings and the filtered URL, and final Chrome and Edge runs passed. Phase 8 adversarial security and operational testing remains open. Live providers, policy publication and production approval remain blocked.
