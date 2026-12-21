@@ -119,10 +119,12 @@ export function Publish({
 import { RetailForm } from './prices';
 import Link from 'next/link';
 export function Edit({
+  brands,
   item,
   pricing,
   units,
 }: {
+  brands: { name: string }[];
   item: Product;
   pricing: boolean;
   units: { code: string; dimension: string }[];
@@ -140,6 +142,11 @@ export function Edit({
             'admin/products/' + item.id,
             {
               revision: item.revision,
+              isFeatured: f.has('featured') === item.isFeatured ? undefined : f.has('featured'),
+              brand:
+                value(f, 'brand').trim() === (item.brand ?? '')
+                  ? undefined
+                  : value(f, 'brand').trim() || null,
               name: value(f, 'name'),
               description: value(f, 'description'),
             },
@@ -148,6 +155,24 @@ export function Edit({
         }
       >
         <Field label="Product name" name="name" defaultValue={item.name} />
+        <label>
+          <input name="featured" type="checkbox" defaultChecked={item.isFeatured} /> Include in
+          featured collection
+        </label>
+        <Field
+          label="Active brand name"
+          name="brand"
+          defaultValue={item.brand ?? ''}
+          list={'brands-' + item.id}
+          maxLength={120}
+          required={false}
+        />
+        <datalist id={'brands-' + item.id}>
+          {brands.map((b) => (
+            <option key={b.name} value={b.name} />
+          ))}
+        </datalist>
+        <small>Enter an existing brand exactly. Clear the field to remove the current brand.</small>
         <Field
           label="Description"
           name="description"

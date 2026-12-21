@@ -16,6 +16,7 @@ export async function matchOffers(tx: Tx, f: StoreFilters, at: Date) {
  JOIN units_of_measure dsu ON dsu.id=du.selling_uom_id AND dsu.is_active
  WHERE dv.product_id=p.id AND dv.is_default AND dv.status='ACTIVE')`,
   ];
+  if (f.collection === 'featured') terms.push(sql`p.is_featured`);
   if (f.q)
     terms.push(
       sql`(strpos(lower(p.name),lower(${f.q}))>0 OR strpos(lower(v.sku),lower(${f.q}))>0)`,

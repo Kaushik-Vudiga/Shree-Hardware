@@ -70,6 +70,7 @@ export async function Browse({
     'attribute',
     'value',
     'brand',
+    'collection',
   ])
     if (query[k]) params.set(k, query[k]!);
   if (category) params.set('category', category);
@@ -130,6 +131,13 @@ export async function Browse({
           <option value="price-desc">Retail price · high to low</option>
         </select>
         <label>
+          Collection
+          <select name="collection" defaultValue={query.collection ?? ''}>
+            <option value="">All products</option>
+            <option value="featured">Featured products</option>
+          </select>
+        </label>
+        <label>
           Stock
           <select name="stock" defaultValue={query.stock ?? ''}>
             <option value="">All stock</option>
@@ -139,7 +147,7 @@ export async function Browse({
         </label>
         <label>
           Brand
-          <input name="brand" maxLength={100} defaultValue={query.brand} />
+          <input name="brand" maxLength={120} defaultValue={query.brand} />
         </label>
         <label>
           Minimum retail price (₹)

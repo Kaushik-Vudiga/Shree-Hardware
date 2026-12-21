@@ -8,6 +8,7 @@ import { Policies } from '../src/policies.js';
 import { RefundSettlement } from '../src/modules/refunds.js';
 import { Returns } from '../src/modules/returns.js';
 import { Checkout } from '../src/modules/checkout.js';
+import { exerciseBacklog } from './backlog.js';
 import { Payments } from '../src/modules/payments.js';
 import { checkBalance } from '../src/modules/inventory.js';
 import { createHmac, randomBytes } from 'node:crypto';
@@ -146,14 +147,37 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         'insert into brands(id,name,slug,updated_at) values(gen_random_uuid(),$1,$1,now()) returning id',
         [brand],
       );
-      await operator.query('update products set brand_id=$1 where id=$2', [
-        created.rows[0].id,
-        found.items[0].id,
-      ]);
+      const target = found.items[0];
+      const change = (brand: string | null) =>
+        admin.call(
+          endpoint + '/' + target.id,
+          {
+            name: target.name,
+            description: target.description,
+            revision: target.revision,
+            isFeatured: true,
+            brand,
+          },
+          'PATCH',
+        );
+      assert.equal((await u.call('admin/brands')).status, 401);
+      assert.deepEqual((await admin.call('admin/brands?q=' + brand)).data, [{ name: brand }]);
+      await operator.query('update brands set is_active=false where id=$1', [created.rows[0].id]);
+      assert.equal((await change(brand)).status, 404);
+      assert.deepEqual((await admin.call('admin/brands?q=' + brand)).data, []);
+      await operator.query('update brands set is_active=true where id=$1', [created.rows[0].id]);
+      assert.equal((await change(brand)).status, 200);
+      assert.equal((await change(null)).status, 409);
       const unit = (await get('&minPrice=0.10&maxPrice=0.10&stock=available&brand=' + brand)).data;
       assert.equal(unit.count, 1);
       assert.equal(unit.items[0].matchedUnit, unitId);
       assert.equal(unit.items[0].brand, brand);
+      const featured = (
+        await get('&collection=featured&stock=available&minPrice=0.10&maxPrice=0.10&brand=' + brand)
+      ).data;
+      assert.equal(featured.count, 1);
+      assert.equal(featured.items[0].matchedUnit, unitId);
+      assert.equal((await get('&collection=featured&stock=available&minPrice=1')).data.count, 0);
       assert.equal((await get('&minPrice=1&stock=available')).data.count, 0);
       assert.equal((await get('&brand=other')).data.count, 0);
       assert.equal(
@@ -174,6 +198,68 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
         '&page=5001',
       ])
         assert.equal((await get(bad)).status, 400);
+    },
+  );
+  await t.test(
+    'featured collection preserves stable tied pages and hides archived products',
+    async () => {
+      const label = 'Collection ' + randomUUID();
+      const path =
+        'products?category=' +
+        slug +
+        '&collection=featured&sort=name&q=' +
+        encodeURIComponent(label);
+      const records: { id: string; revision: string }[] = [];
+      for (let n = 0; n < 13; n++) {
+        const key = randomUUID();
+        const row = await admin.call(endpoint, {
+          ...item,
+          name: label,
+          slug: key,
+          variants: [{ ...item.variants[0], sku: key, units: [pcs] }],
+        });
+        assert.equal(row.status, 201);
+        const entry = (await admin.call(endpoint + '?q=' + key)).data.items[0];
+        assert.equal(entry.isFeatured, false);
+        const edit = {
+          name: label,
+          description: 'Test',
+          isFeatured: true,
+          revision: entry.revision,
+        };
+        assert.equal((await admin.call(endpoint + '/' + entry.id, edit, 'PATCH')).status, 200);
+        records.push({
+          id: entry.id,
+          revision: (
+            await db.product.findUniqueOrThrow({ where: { id: entry.id } })
+          ).updatedAt.toISOString(),
+        });
+      }
+      const expected = records.map((x) => x.id).sort();
+      for (const suffix of ['', '&stock=unavailable&minPrice=0.10']) {
+        const first = (await u.call(path + suffix)).data,
+          last = (await u.call(path + suffix + '&page=2')).data;
+        assert.equal(first.count, 13);
+        assert.equal(last.items.length, 1);
+        assert.deepEqual(
+          [...first.items, ...last.items].map((x) => x.id),
+          expected,
+        );
+      }
+      assert.equal((await u.call('products?collection=made-up')).status, 400);
+      for (const row of records)
+        assert.equal(
+          (
+            await admin.call(
+              endpoint + '/' + row.id,
+              { archive: true, revision: row.revision },
+              'PATCH',
+            )
+          ).status,
+          200,
+        );
+      assert.equal((await u.call(path + '&stock=unavailable')).data.count, 0);
+      assert.equal((await u.call(path)).data.count, 0);
     },
   );
   await move('16');
@@ -731,6 +817,22 @@ test('publish, units, retail prices, permissions, concurrent stock adjustments a
       new Date(0),
     ]);
     assert(await app.get(Payments).expire(first));
+    await t.test(
+      'two expiry workers pass a failing row and drain 51 reservations and 51 offers once',
+      async () => {
+        assert.equal((await move('51')).status, 201);
+        await exerciseBacklog(
+          db,
+          operator,
+          app.get(Checkout),
+          staff,
+          policy,
+          input.requestId,
+          async () => (await admin.call('admin/diagnostics')).data,
+        );
+        assert.equal((await move('-51')).status, 201);
+      },
+    );
   });
   await t.test(
     'account review history, concurrent suspension and fenced reinstatement',

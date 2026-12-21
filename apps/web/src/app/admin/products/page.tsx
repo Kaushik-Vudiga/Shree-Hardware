@@ -16,8 +16,9 @@ export default async function Products({
   const path = (n: number) =>
     '?' +
     new URLSearchParams({ q, state, sort, ...(category ? { category } : {}), page: String(n) });
-  const [categories, units, list] = await Promise.all([
+  const [categories, brands, units, list] = await Promise.all([
     get<Category[]>('categories'),
+    get<{ name: string }[]>('admin/brands'),
     get<{ code: string; dimension: string }[]>('admin/units'),
     get<Listing>('admin/products' + path(page)),
   ]);
@@ -68,7 +69,7 @@ export default async function Products({
       {q && (
         <p>
           Results for {q} ·{' '}
-          <Link className="gold" href="/admin/products">
+          <Link className="gold" style={{ textDecoration: 'underline' }} href="/admin/products">
             Clear search
           </Link>
         </p>
@@ -87,6 +88,7 @@ export default async function Products({
           </article>
         ) : (
           <Edit
+            brands={brands}
             units={units}
             pricing={
               u.permissions.includes('pricing.manage') && u.permissions.includes('pricing.read')

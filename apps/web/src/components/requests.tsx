@@ -71,6 +71,73 @@ function Builder({ r }: { r: RFQ }) {
     </details>
   );
 }
+function Compare({ r }: { r: RFQ }) {
+  const [current, ...earlier] = r.quotations;
+  const [id, set] = useState(earlier[0].id);
+  const prior = earlier.find((q) => q.id === id) ?? earlier[0];
+  const when = (date: string) =>
+    new Date(date).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+  const fields = [
+    ...r.items.flatMap((line) => {
+      const lookup = (q: typeof current) => q.items.find((x) => x.salesUnitId === line.salesUnitId);
+      const a = lookup(prior),
+        b = lookup(current);
+      return [
+        [line.skuSnapshot + ' per ' + line.sellingUnitCodeSnapshot, a?.unitPrice, b?.unitPrice],
+        [line.skuSnapshot + ' line tax', a?.taxAmount, b?.taxAmount],
+        [line.skuSnapshot + ' line total', a?.lineTotal, b?.lineTotal],
+      ];
+    }),
+    ['Subtotal', prior.subtotalAmount, current.subtotalAmount],
+    ['Delivery', prior.deliveryAmount, current.deliveryAmount],
+    ['Total tax', prior.taxAmount, current.taxAmount],
+    ['Total', prior.grandTotal, current.grandTotal],
+  ].filter(([, a, b]) => a !== b);
+  return (
+    <details className="panel">
+      <summary>Compare quotation versions</summary>
+      <div className="stack">
+        <label>
+          Compare version {current.version} with
+          <select value={prior.id} onChange={(e) => set(e.target.value)}>
+            {earlier.map((q) => (
+              <option key={q.id} value={q.id}>
+                Version {q.version} · {q.status}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div aria-live="polite" className="stack" style={{ overflowWrap: 'anywhere' }}>
+          <p>
+            Version {prior.version} → Version {current.version}
+          </p>
+          {!fields.length && <p>Prices and totals unchanged.</p>}
+          {fields.map(([label, a, b]) => (
+            <div key={label} className="between">
+              <span>{label}</span>
+              <strong>
+                {a ? '₹' + a : 'Absent'} → {b ? '₹' + b : 'Absent'}
+              </strong>
+            </div>
+          ))}
+          {prior.validUntil !== current.validUntil && (
+            <p>
+              Valid until (IST) · {when(prior.validUntil)} → {when(current.validUntil)}
+            </p>
+          )}
+          {prior.terms !== current.terms ? (
+            <div className="columns">
+              <p>Previous terms · {prior.terms}</p>
+              <p>Latest terms · {current.terms}</p>
+            </div>
+          ) : (
+            <p>Terms unchanged.</p>
+          )}
+        </div>
+      </div>
+    </details>
+  );
+}
 export function Requests({
   items,
   staff = false,
@@ -110,6 +177,9 @@ export function Requests({
           {r.customerNotes && <p>{r.customerNotes}</p>}
           {staff && !['CLOSED', 'CANCELLED'].includes(r.status) && (
             <Builder key={r.quotations[0]?.id} r={r} />
+          )}
+          {(staff || detail) && r.quotations.length > 1 && (
+            <Compare key={r.quotations[0].id} r={r} />
           )}
           {!staff && !detail ? (
             <Link href={'/wholesale/quotations/' + r.id} className="outline">

@@ -34,7 +34,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   page,
   browser,
 }, info) => {
-  // Two sessions, eight accessibility scans and the complete refund lifecycle.
+  // Two sessions, selected accessibility scans and the complete refund lifecycle.
   test.setTimeout(240000);
   const account = await register(page);
   const env = parseEnv(readFileSync('.local/db.env', 'utf8'));
@@ -78,6 +78,18 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.getByRole('link', { name: 'Admin workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('dashboard.png') });
+  await page.getByRole('link', { name: 'Staff access', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Staff access', exact: true })).toBeVisible();
+  const currentStaff = (await (await page.request.get('/api/v1/me')).json()).data;
+  await page.getByLabel('Account ID', { exact: true }).fill(currentStaff.id);
+  await page.getByRole('button', { name: 'Find staff' }).click();
+  await page.waitForURL(/account=/);
+  await page
+    .locator('details.panel summary')
+    .filter({ hasText: currentStaff.id.slice(0, 8) })
+    .click();
+  await expect(page.getByText(/staff\.read/)).toBeVisible();
+  await auditPage(page, 'Staff permission review');
   await page.getByRole('link', { name: 'Diagnostics', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Worker diagnostics' })).toBeVisible();
   await expect(page.getByText(/External delivery disabled/)).toBeVisible();
@@ -195,6 +207,37 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   page.once('dialog', (dialog) => dialog.accept());
   await editor.getByRole('button', { name: 'Set retail price' }).click();
   await expect(editor.getByText(/PCS · ₹99.95/)).toBeVisible();
+  await editor.getByLabel(/New price/).fill('109.95');
+  await editor
+    .getByLabel(/Effective from/)
+    .fill(new Date(Date.now() + 172800000).toISOString().slice(0, 16));
+  page.once('dialog', (dialog) => dialog.accept());
+  const scheduled = page.waitForResponse(
+    (r) => r.url().endsWith('/retail-prices') && r.request().method() === 'POST',
+  );
+  await editor.getByRole('button', { name: 'Set retail price' }).click();
+  expect((await scheduled).ok()).toBeTruthy();
+  await editor
+    .getByRole('link', { name: /Retail history/ })
+    .first()
+    .click();
+  const cancelPrice = page.getByRole('button', { name: 'Cancel scheduled price' });
+  await expect(cancelPrice).toBeVisible();
+  const back = page.getByRole('link', { name: 'All products', exact: true });
+  await back.focus();
+  await expect(back).toBeFocused();
+  await expect(back).toHaveCSS('text-decoration-line', 'underline');
+  await auditPage(page, 'Future price history');
+  page.once('dialog', (dialog) => dialog.accept());
+  await cancelPrice.click();
+  await expect(page.getByText(/Cancelled ·/)).toBeVisible();
+  await expect(cancelPrice).toHaveCount(0);
+  await page.goto('/admin/products?q=' + encodeURIComponent(code));
+  const clear = page.getByRole('link', { name: 'Clear search', exact: true });
+  await clear.focus();
+  await expect(clear).toBeFocused();
+  await expect(clear).toHaveCSS('text-decoration-line', 'underline');
+  await editor.locator('summary').first().click();
   await editor.getByText('Product images', { exact: true }).click();
   await editor.getByRole('combobox', { name: 'View 1' }).selectOption('front');
   await editor.getByLabel('Alternative text 1').fill('Box front placeholder');
@@ -391,17 +434,25 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await application.getByLabel('Reason').fill('Synthetic only');
   page.on('dialog', (dialog) => dialog.accept());
   await application.getByRole('button', { name: 'Record decision' }).click();
-  await expect(page.getByText(code + ' · ACTIVE', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Wholesale accounts', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Wholesale accounts' })).toBeVisible();
+  await page.getByLabel('Business or city').fill(code);
+  await page.getByRole('button', { name: 'Filter records' }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(code);
+  await expect(page.getByRole('link', { name: code + ' · ACTIVE' })).toBeVisible();
   await page.getByRole('link', { name: 'Applications', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Wholesale applications' })).toBeVisible();
   await page.getByLabel('Business or city').fill(code);
   await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('APPROVED');
   await page.getByRole('button', { name: 'Filter records' }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(code);
   await page.getByRole('link', { name: code + ' · APPROVED' }).click();
   await expect(page.getByText('Review notes · Synthetic only')).toBeVisible();
   await page.getByRole('link', { name: 'Wholesale accounts', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Wholesale accounts' })).toBeVisible();
   await page.getByLabel('Business or city').fill(code);
   await page.getByRole('button', { name: 'Filter records' }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(code);
   await page.getByRole('link', { name: code + ' · ACTIVE' }).click();
   for (const [action, after] of [
     ['SUSPENDED', 'SUSPENDED'],
@@ -462,20 +513,33 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await page.waitForURL(/status=ALL/);
     const offer = page.locator('article.quote').filter({ hasText: code }).first();
     await offer.getByText('Build quotation').click();
-    await offer.getByLabel(/before tax/).fill('97.00');
+    await offer.getByLabel(/before tax/).fill('96.00');
     await offer
       .getByLabel(/Valid until/)
       .fill(new Date(Date.now() + 86400000).toISOString().slice(0, 16));
+    await offer.getByLabel('Terms').fill('Original synthetic terms');
+    await offer.getByRole('button', { name: 'Review totals' }).click();
+    await offer.getByRole('button', { name: 'Send quotation' }).click();
+    await expect(offer.getByText('Version 1 · SENT')).toBeVisible();
+    await offer.getByText('Revise quotation').click();
+    await offer.getByLabel(/before tax/).fill('97.00');
+    await offer
+      .getByLabel(/Valid until/)
+      .fill(new Date(Date.now() + 172800000).toISOString().slice(0, 16));
     await offer.getByLabel('Terms').fill('Synthetic browser test only');
     await offer.getByRole('button', { name: 'Review totals' }).click();
     await expect(offer.getByText('Total ₹295.03', { exact: true })).toBeVisible();
     await expect(offer.getByRole('button', { name: 'Send quotation' })).toBeEnabled();
     await page.screenshot({ path: info.outputPath('quote-builder.png') });
     await offer.getByRole('button', { name: 'Send quotation' }).click();
-    await expect(offer.getByText('Version 1 · SENT')).toBeVisible();
+    await expect(offer.getByText('Version 2 · SENT')).toBeVisible();
+    await expect(offer.getByRole('heading', { name: 'Version 1 · WITHDRAWN' })).toBeVisible();
     await shopper.reload();
     await shopper.getByText('Review offer').click();
-    await expect(shopper.getByText('Synthetic browser test only')).toBeVisible();
+    await expect(shopper.getByText('Synthetic browser test only', { exact: true })).toBeVisible();
+    await shopper.getByText('Compare quotation versions').click();
+    await expect(shopper.getByText('₹96 → ₹97', { exact: true })).toBeVisible();
+    await expect(shopper.getByText(/Previous terms · Original synthetic terms/)).toBeVisible();
     expect(
       await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBeTruthy();

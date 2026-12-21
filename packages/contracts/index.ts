@@ -105,10 +105,17 @@ export type ManagedCategory = Category & {
 };
 export const productChange = z.union([
   z.strictObject({ archive: z.literal(true), revision: z.iso.datetime() }),
-  z.strictObject({ name, description: z.string().max(500), revision: z.iso.datetime() }),
+  z.strictObject({
+    name,
+    description: z.string().max(500),
+    isFeatured: z.boolean().optional(),
+    brand: z.string().trim().min(1).max(120).nullable().optional(),
+    revision: z.iso.datetime(),
+  }),
 ]);
 export type Product = Category & {
   revision: string;
+  isFeatured: boolean;
   matchedUnit?: string;
   brand?: string;
   images: ProductPhoto[];
@@ -768,7 +775,8 @@ const paise = (raw: string) => {
 };
 export const storeFilters = browse
   .extend({
-    brand: name.optional(),
+    collection: z.literal('featured').optional(),
+    brand: z.string().trim().min(1).max(120).optional(),
     attribute: name.optional(),
     value: name.optional(),
     stock: z.enum(['available', 'unavailable']).optional(),

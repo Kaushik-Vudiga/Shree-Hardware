@@ -101,6 +101,17 @@ export class Catalogue {
       take: 100,
     });
   }
+  brands(q: string) {
+    return this.db.brand.findMany({
+      where: {
+        isActive: true,
+        name: { contains: q.replace(/[\\%_]/g, '\\  units() {'), mode: 'insensitive' },
+      },
+      select: { name: true },
+      orderBy: { name: 'asc' },
+      take: 100,
+    });
+  }
   units() {
     return this.db.unitOfMeasure.findMany({
       where: { isActive: true },
@@ -119,6 +130,7 @@ export class Catalogue {
     const q = params.q.replace(/[\\%_]/g, '\\$&');
     const where: Prisma.ProductWhereInput = {
       slug: detail,
+      isFeatured: params.collection === 'featured' ? true : undefined,
       ...(savedOnly ? { wishlistItems: { some: { userId: id.parse(userId) } } } : {}),
       status: state,
       categories: {
@@ -187,6 +199,7 @@ export class Catalogue {
         const order = [...(match?.units.keys() ?? [])];
         if (match) rows.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
         const items: Product[] = rows.map((p) => ({
+          isFeatured: p.isFeatured,
           matchedUnit: match?.units.get(p.id),
           brand: p.brand?.isActive ? p.brand.name : undefined,
           id: p.id,
@@ -414,13 +427,47 @@ export class Catalogue {
     return this.db.$transaction(async (tx) => {
       const archive = 'archive' in input;
       const updatedAt = nextRevision(input.revision);
+      let brandId: string | null | undefined;
+      if (!archive && input.brand !== undefined) {
+        brandId =
+          input.brand === null
+            ? null
+            : (
+                await tx.brand.findUniqueOrThrow({
+                  where: { name: input.brand, isActive: true },
+                  select: { id: true },
+                })
+              ).id;
+      }
       const edited = await tx.product.updateMany({
         where: { id: key, status: 'ACTIVE', updatedAt: new Date(input.revision) },
         data: archive
           ? { status: 'ARCHIVED', archivedAt: new Date(), updatedAt }
-          : { name: input.name, description: input.description, updatedAt },
+          : {
+              name: input.name,
+              description: input.description,
+              isFeatured: input.isFeatured,
+              brandId,
+              updatedAt,
+            },
       });
       if (!edited.count) throw new ConflictException('Product changed. Reload before saving.');
+      if (!archive && input.isFeatured !== undefined)
+        await audit(
+          tx,
+          actor,
+          input.isFeatured ? 'collection.feature' : 'collection.remove',
+          'Product',
+          key,
+        );
+      if (brandId !== undefined)
+        await audit(
+          tx,
+          actor,
+          brandId ? 'product.brand.assign' : 'product.brand.clear',
+          'Product',
+          key,
+        );
       await audit(tx, actor, archive ? 'product.archive' : 'product.edit', 'Product', key);
       return { id: key };
     });
@@ -458,6 +505,11 @@ class CatalogueController {
     const actor = member(r, 'catalog.manage');
     const { state, ...query } = adminCatalogue.parse(raw);
     return this.service.list(query, actor.id, undefined, false, state);
+  }
+  @Get('admin/brands') brands(@Req() r: Context, @Query() raw: unknown) {
+    member(r, 'catalog.manage');
+    const { q } = z.strictObject({ q: z.string().trim().max(120).default('') }).parse(raw);
+    return this.service.brands(q);
   }
   @Get('admin/units') units(@Req() req: Context) {
     member(req, 'catalog.manage');

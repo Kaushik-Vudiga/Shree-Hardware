@@ -32,7 +32,7 @@ export default async function RetailHistory({
   return (
     <section className="stack">
       <h1>Retail price history</h1>
-      <Link className="gold" href="/admin/products">
+      <Link className="gold" style={{ textDecoration: 'underline' }} href="/admin/products">
         All products
       </Link>
       <p>Unit {unit.data} · IST · End dates exclusive</p>
