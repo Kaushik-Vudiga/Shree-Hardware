@@ -23,3 +23,31 @@ Phase 7 already implemented catalogue filters, category and product revision gua
 ## Exclusions
 
 No real payment or refund, external messages, uploads, production deployment, schema resets or deletion of volumes. No invented tax, delivery, retention or access policies. Do not claim production readiness from synthetic tests. Keep provider and commercial activation disabled until explicitly approved.
+
+## Detailed acceptance gates
+
+Read [FINAL_HARDENING_PLAN.md](FINAL_HARDENING_PLAN.md) for the full release gates, including owner decisions, operator MFA, neutral recovery, accessibility, performance and deployment authorization. Phase 8 can test local controls and prepare interfaces where external approval is absent.
+
+### Modules and security
+
+Cover identity, verification, directory, common authorization, customer, proofs, wholesale, quotes, checkout, pricing, payments, refunds, inventory, operations, notifications, expiry and database grants. Prove session revocation and suspension take effect on subsequent requests. Race one-use tokens and shared limits across application processes. Exercise cross-account reads and writes, independent permissions, permission loss during navigation and denied direct database access. Document unresolved MFA and recovery delivery dependencies.
+
+### Financial integrity
+
+Exercise duplicate, conflicting, delayed and unknown evidence, timeout after an attempted provider operation, wrong references and amount or currency mismatch. Assert capture and refund ceilings under concurrent attempts. Verify decimal allocation and historical price, tax, order and quotation snapshots across cutover. Uncertain outcomes remain held until authorized reconciliation. Commercial policies need owner approval.
+
+### Inventory consistency
+
+Race checkout, adjustment, expiry and capture on the same stock. Reconcile balances with movements and assert one terminal effect per reservation. Retain the 51-record backlog and injected audit rollback regression. Verify failed records remain visible without starving later records.
+
+### Worker reliability
+
+Interrupt before and after claim and commit. Run competing workers, expire leases, exhaust poison records and verify retry bounds. Assert no duplicate financial or stock effect and no unverified provider success. Record recovery timing and any process-local diagnostic limitations.
+
+### Database and private evidence
+
+Test runtime grants, protected functions, exclusion constraints and immutable evidence. Apply new migrations only. Replay and restore into fresh disposable databases after persistence or grant changes. Compare populated financial and stock invariants and application reads. Use synthetic proof keys to verify encryption identity binding, rotation and restored-key access. Real custody, retention and erasure require owner decisions.
+
+### Test requirements and completion evidence
+
+Run npm run check, npm run integration and npm run e2e sequentially. Exercise Chrome and Edge where installed, selected accessibility checks and isolated demo smoke. Run database replay and recovery drills when persistence or grants change. Record exact commands, outcomes, failures, affected requirement IDs and remaining gaps in TEST_REPORT.md and BACKEND_ACCEPTANCE_MATRIX.md. Document untested browser, manual accessibility, load and recovery objectives. Keep credentials and local artifacts out of Git.
