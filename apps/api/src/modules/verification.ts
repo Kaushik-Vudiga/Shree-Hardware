@@ -10,7 +10,7 @@ type Mailer = (address: string, secret: string) => Promise<void>;
 
 export async function authAttempt(
   db: Database,
-  action: 'login' | 'register' | 'reset' | 'verify' | 'resend',
+  action: 'login' | 'register' | 'reset' | 'verify' | 'resend' | 'password',
   principal: string,
 ) {
   const bucket = hash(action + '\0' + principal);

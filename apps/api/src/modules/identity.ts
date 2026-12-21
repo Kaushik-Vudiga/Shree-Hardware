@@ -156,20 +156,25 @@ export class Identity {
     const passwordHash = register ? await argon2.hash(input.password, options) : null;
     const raw = token();
     await this.db.$transaction(async (tx) => {
-      const user =
-        passwordHash && 'firstName' in input
-          ? await tx.user.create({
-              data: {
-                email: input.email,
-                passwordHash,
-                status: 'ACTIVE',
-                customerProfile: { create: { firstName: String(input.firstName) } },
-              },
-            })
-          : await tx.user.update({
-              where: { id: existing!.id, passwordHash: existing!.passwordHash, status: 'ACTIVE' },
-              data: { lastLoginAt: new Date() },
-            });
+      let user: { id: string };
+      if (passwordHash && 'firstName' in input) {
+        user = await tx.user.create({
+          data: {
+            email: input.email,
+            passwordHash,
+            status: 'ACTIVE',
+            customerProfile: { create: { firstName: String(input.firstName) } },
+          },
+          select: { id: true },
+        });
+      } else {
+        const updated = await tx.user.updateMany({
+          where: { id: existing!.id, passwordHash: existing!.passwordHash, status: 'ACTIVE' },
+          data: { lastLoginAt: new Date() },
+        });
+        if (updated.count !== 1) throw invalid();
+        user = { id: existing!.id };
+      }
       await this.cart.merge(tx, user.id, readCookie(req, 'sh_cart'));
       await this.revoke(tx, req);
       await tx.userSession.create({
@@ -197,7 +202,9 @@ export class Identity {
       expiresAt: { gt: now },
       lastSeenAt: { gt: new Date(+now - 1800000) },
     };
-    const current = hash(readCookie(req)!);
+    const raw = readCookie(req);
+    if (!raw) throw invalid();
+    const current = hash(raw);
     const [session, others] = await this.db.$transaction([
       this.db.userSession.findFirst({
         where: { ...where, sessionTokenHash: current },
@@ -210,7 +217,10 @@ export class Identity {
   }
   async secure(req: Context, input: { currentPassword: string; newPassword?: string }) {
     const userId = member(req).id;
-    const sessionTokenHash = hash(readCookie(req)!);
+    const raw = readCookie(req);
+    if (!raw) throw invalid();
+    const sessionTokenHash = hash(raw);
+    await authAttempt(this.db, 'password', userId);
     const existing = await this.db.user.findUnique({
       where: { id: userId, status: 'ACTIVE' },
       select: { passwordHash: true },
@@ -256,8 +266,9 @@ export class Identity {
       return { revoked: count };
     });
   }
-  async requestReset(address: string, send?: (email: string, raw: string) => Promise<void>) {
+  async requestReset(rawAddress: string, send?: (email: string, raw: string) => Promise<void>) {
     if (!send) throw new ServiceUnavailableException('Reset email is not configured.');
+    const address = rawAddress.trim().toLowerCase();
     await authAttempt(this.db, 'reset', address);
     const u = await this.db.user.findUnique({ where: { email: address, status: 'ACTIVE' } });
     if (u) {
@@ -287,16 +298,22 @@ export class Identity {
     const input = z
       .strictObject({ token: z.string().regex(/^[a-f0-9]{64}$/), password })
       .parse(body);
+    const tokenHash = hash(input.token);
+    const candidate = await this.db.passwordReset.findFirst({
+      where: { tokenHash, expiresAt: { gt: new Date() }, user: { status: 'ACTIVE' } },
+      select: { userId: true },
+    });
+    if (!candidate) throw new UnauthorizedException('Invalid or expired link.');
     const passwordHash = await argon2.hash(input.password, options);
     return this.db.$transaction(async (tx) => {
       // Match password-change lock order before consuming a candidate reset.
-      await tx.$queryRaw`SELECT u.id FROM users u JOIN password_resets p ON p.user_id=u.id WHERE p.token_hash=${hash(input.token)} FOR UPDATE OF u`;
+      await tx.$queryRaw`SELECT u.id FROM users u JOIN password_resets p ON p.user_id=u.id WHERE p.token_hash=${tokenHash} FOR UPDATE OF u`;
       const [row] = await tx.$queryRaw<
         { user_id: string }[]
-      >`DELETE FROM password_resets WHERE token_hash=${hash(input.token)} AND expires_at>now() RETURNING user_id`;
+      >`DELETE FROM password_resets p USING users u WHERE p.user_id=u.id AND p.token_hash=${tokenHash} AND p.expires_at>now() AND u.status='ACTIVE' RETURNING p.user_id`;
       if (!row) throw new UnauthorizedException('Invalid or expired link.');
       await tx.user.update({
-        where: { id: row.user_id, status: 'ACTIVE' },
+        where: { id: row.user_id },
         data: { passwordHash },
       });
       await tx.userSession.updateMany({

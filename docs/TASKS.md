@@ -36,3 +36,7 @@ Connect controlled active brand assignment and compare saved quotation versions 
 ## Phase 7 recovery · 21 December 2026
 
 Complete the featured membership, controlled brand assignment and quotation comparison checkpoint. Retain the 51-record expiry regression and the final browser navigation synchronization. Continue with PHASE_8_BRIEF.md, starting with authentication and cross-account contention. Keep commercial and provider activation blocked.
+
+### Phase 8 · Slice 1 · Completed (21 December 2026)
+
+Completed identity, RBAC, cross-account IDOR, and forked multi-process shared rate-limit adversarial testing plus targeted hardening fixes in `identity.ts` and `verification.ts`. Verified `npm run check` (7/7 unit) and `npm run integration` (41/41). Fix the logged `catalogue.ts` search-escape typo in an appropriate follow-up slice. Next exact milestone: **Phase 8 · Slice 2 — Financial Integrity, Snapshots & Inactive Configuration** (awaiting owner approval).

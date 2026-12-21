@@ -252,3 +252,23 @@ PASS npm run check including 7/7 tests and build. PASS integration 35/35, npm au
 PASS npm run check, including 7 unit tests, lint, typecheck and builds. PASS npm run integration, 37/37 against local PostgreSQL. PASS npm run e2e, 2/2 Chrome and 2/2 Edge after fixing a navigation race in the test. Earlier Edge attempts failed on directory selection after fixture accumulation and navigation. The last test-only synchronization change followed the static and integration checks. Both browser runs used that final test. git diff --check passed.
 
 No migrations changed during recovery. Prior Phase 7 evidence records migration replay, restore and financial drill results; these were not repeated for this handoff. Live provider tests, production load, manual assistive technology and distributed recovery remain unverified. Local logs are private and excluded from Git.
+
+## Phase 8 · Slice 1 — Identity, RBAC, Cross-Account & Multi-Process Rate Limits
+
+21 December 2026 · Branch `feat/initial-fullstack-build` · Starting checkpoint `d0d081bbdbeb3ace935cd259fd05bc4911bba4d0`. No migrations changed and no databases were reset.
+
+| Gate | Result |
+|---|---|
+| Baseline `npm run check` | PASS (7/7 unit tests, zero lint warnings, strict TS, Next/Nest builds) |
+| Baseline `npm run integration` | PASS (37/37 against Docker PostgreSQL 17 on host loopback) |
+| Targeted Slice 1 suite (`security.integration.js`, `auth.integration.js`, `verification.integration.js`) | First run 7/8 (test PNG fixture failed sharp `failOn: 'warning'` and proof endpoint returns binary PNG). Fixed fixture and fetch assertion |
+| Final `npm run check` | PASS (exit 0, `2m6s`, ESLint `--max-warnings=0`, typecheck, 7/7 unit/health tests, Next.js 16.5.2 and Nest builds) |
+| Final `npm run integration` | PASS (exit 0, `1m9s`, **41/41** passing including 4 new Slice 1 suites, 51-record backlog regression, and interruption recovery) |
+
+New adversarial evidence in `apps/api/test/security.integration.ts` and `apps/api/test/auth-child.ts`:
+- Two separate forked OS processes share PostgreSQL `auth_windows` limits for `auth/login` (8×401, 2×429, mixed case, no cross-principal poisoning), `auth/sessions/revoke-others` (`password` action: 8×401, 2×429), and `auth/register` (1×201, 7×409, 2×429).
+- Authentication lifecycle: malformed/non-hex/wrong-prefix cookies return `401`, CSRF rejects missing/wrong `Origin`, missing `x-shree`, and non-JSON content types, account switching revokes the prior session, external reset/verification senders stay `503`, unknown/suspended reset tokens return identical `401` (no `404` leak), mixed-case direct `requestReset` shares one bucket, and concurrent login-vs-suspension yields only `201`/`401`.
+- Cross-account IDOR isolation across addresses, checkout preview, orders, cancellations, returns, notifications, wholesale applications, encrypted proof uploads, payment callbacks (`503` disabled), RFQs, quotations, and suspended wholesale buyers.
+- RBAC least-privilege separation across `staff.read`, `customers.manage`, `payments.read`, `operations.read`, `wholesale.read`/`approve` without `wholesale.proofs.read`, self-review denial, `DEMO_SMOKE_CHECK_*` exclusion from customer directory, lost-permission notification denial, immediate mid-session role revocation (`403` and `permissions: []`), and runtime `42501` denials on `auth_windows`, `email_verifications`, and `users.email_verified_at`.
+- Code audit fixes: added shared `'password'` `authAttempt` in `Identity.secure()`, guarded `readCookie(req)` presence, normalized email in `Identity.requestReset()`, replaced `tx.user.update` with `updateMany` returning `401` on concurrent login suspension/password change, and added pre-hash active-token lookup plus `u.status = 'ACTIVE'` join predicate on `DELETE` in `Identity.reset()`.
+- Remaining Slice 1 gaps: registration duplicate-email `409` enumeration (pending email sender/owner policy), operator MFA, trusted proxy IP limits, and distributed load testing. Pre-existing non-Slice-1 `catalogue.ts` lines 106/260 regex-replacement typo logged in `KNOWN_ISSUES.md`.

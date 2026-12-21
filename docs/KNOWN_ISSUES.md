@@ -115,3 +115,10 @@ Synthetic loopback connection loss before claim, interruption after claim, two r
 ## Phase 7 recovery · 21 December 2026
 
 The Edge directory regression initially timed out after a navigation and form submission raced. The test now waits for headings and the filtered URL, and final Chrome and Edge runs passed. Phase 8 adversarial security and operational testing remains open. Live providers, policy publication and production approval remain blocked.
+
+## Phase 8 · Slice 1 findings (21 December 2026)
+
+- **Pre-existing non-Slice-1 defect observed during audit:** `apps/api/src/modules/catalogue.ts` lines 106 (`brands`) and 260 (`manageCategories`) contain corrupted `replace(/[\\%_]/g, ...)` replacement strings (`'\\  units() {'` and `'\\  createCategory(actor:'`) instead of `'\\$&'`. Left unchanged during Slice 1 to keep the security diff strictly scoped; schedule cleanup in a catalogue-focused fix.
+- **Registration duplicate-email response (`FR-04.10`):** Duplicate email registration continues to return `409 Conflict` while new registration returns `201`. Changing to a neutral response requires an authorized outbound email sender to notify existing account owners securely.
+- **Remaining identity/edge controls:** Operator MFA, trusted reverse-proxy IP throttling, idle `auth_windows` retention cleanup, and distributed saturation testing remain open pending owner decisions and deployment architecture.
+- **Reset-request direct service:** `Identity.requestReset` now normalizes email casing and keeps `503` when no sender is configured; `POST /auth/reset` still enforces single-use token deletion and `401` on unknown, expired, or suspended accounts.
