@@ -358,3 +358,24 @@ Note: `db:restore-test` and `db:financial-drill` were not rerun in Slice 4 (plan
 - **Awaiting business-owner decisions:** Seller legal/GST/HSN identity, tax inclusivity & rounding, delivery serviceability/fees/windows, invoice numbering, coupon scope/cancellation restoration, paid cancellation, partial shipment, credit notes, restocking rules, wholesale proof retention/erasure/key custody, operator MFA & staff role policy, and neutral registration/recovery delivery.
 - **Not implemented:** Live Razorpay order/refund/webhook transport, outbound email/SMS adapters, Cloudinary licensed media pipeline, KMS-backed persistent proof-key store/expiry/erasure job, distributed worker health store, and multi-line return claim rounding/allocation.
 - **Blocking production launch:** All items under *production infrastructure*, *owner decisions*, and *not implemented* above, plus formal staging signoff, penetration test, cross-browser/manual accessibility verification, load testing, and explicit owner launch authorization.
+
+## Phase 9 · Slice 1 — Design System, Shared Primitives & Critical Layout Bugs
+
+22 December 2026 · Branch `feat/initial-fullstack-build` · Starting checkpoint `21497ff19439c00b62ca922a36198d717e61d755`. No backend API, Prisma schema, migration, or PostgreSQL grant changes.
+
+| Gate | Result |
+|---|---|
+| `npm run check` (final, after `ConfirmDialog`/`Drawer` unmount fix) | PASS (exit 0, `2m36s`: ESLint `--max-warnings=0`, strict TS across `contracts`/`api`/`web`, **7/7** unit/health tests, Next.js 16.5.2 and Nest production builds) |
+| `npm run integration` | PASS (exit 0, `2m41s`, **49/49** passing). *Note:* executed prior to the client-only `packages/ui/client.tsx` unmount tweak and `e2e/shop.spec.mjs` updates; backend/DB files were untouched |
+| `npm run e2e` Run 1 (Chrome) | FAIL 1/2 — fixture category `'Hand tools test-*'` fell past `Catalogue.categories()`'s `take: 100` cap (355 active categories in `shree_hardware_test`). Prefixed E2E fixture with `'000 '` without modifying backend or resetting DB |
+| `npm run e2e` Run 2 (Chrome) | FAIL 1/2 — strict locator matched closed `<ConfirmDialog>` alongside `<select name="decision">`. Updated `ConfirmDialog` and `Drawer` in `packages/ui/client.tsx` to return `null` when `!open` and restore opener focus in `useEffect` cleanup; re-ran `npm run check` (PASS) |
+| `npm run e2e` Run 3 (Chrome) | FAIL 1/2 — timed out after `Change password and sign out` because `account/profile/security.tsx` uses `Form` with `confirm=`. Updated `e2e/shop.spec.mjs` to use `confirmAction` |
+| `npm run e2e` Run 4 (Chrome, final) | PASS (exit 0, `1m57s`, **2/2** passing, zero retries): all 9 admin widths (`320, 390, 430, 767, 768, 800, 1024, 1440, 2560`), all 10 home widths (`320–2560`), `ConfirmDialog` safe initial `Cancel` focus, `Escape` dismissal, `Apply filters` gold CSS `rgb(200, 169, 107)`, `reduced-motion: reduce` (`transition-duration: 0s`), and all axe-core scans |
+| `git diff --check` & CSS hex scan | PASS (zero whitespace errors; zero remaining `#hex` values in `apps/web/src/app/styles.css`) |
+| `SHREE_BROWSER=edge npm run e2e`, Firefox, WebKit, manual screen reader | NOT RUN in Slice 1 |
+
+Screenshot inspection (ignored `test-results/`):
+- `admin-nav-390.png`, `admin-nav-768.png`, `admin-nav-800.png`: bottom `Staff navigation` bar visible and clean, `aside#tools` hidden, 2×2 metric cards, zero horizontal overflow (768–800px dead zone resolved).
+- `admin-nav-1440.png`: sticky left `Admin workspace` sidebar visible, bottom bar hidden, 4-column metrics, clean dark industrial hierarchy.
+- `home-320.png`, `home-768.png`, `home-1440.png`: clean hero, search, gold CTA, zero page overflow; accumulated UUID test categories wrap in grid and clip horizontally inside the `overflow-x: auto` sub-nav (tracked for Slice 2).
+- `products.png`, `report-320.png`: consistent native input/select/textarea and button styling, solid `--gold` report chart bars (no hardcoded gradient), readable mobile stack with zero horizontal overflow. (Full-page mobile capture places fixed bottom nav at the viewport fold line as expected for `position: fixed`.)

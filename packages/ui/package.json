@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./index.tsx",
+    "./client": "./client.tsx",
     "./tokens.css": "./tokens.css"
   },
   "peerDependencies": {

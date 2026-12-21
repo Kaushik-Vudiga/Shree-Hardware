@@ -17,6 +17,15 @@ async function auditPage(page, screen) {
     )
     .toEqual([]);
 }
+async function confirmAction(scope, name) {
+  await scope.getByRole('button', { name, exact: true }).click();
+  const root = typeof scope.page === 'function' ? scope.page() : scope;
+  const dialog = root.getByRole('dialog', { name });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await dialog.getByRole('button', { name, exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
 import pg from 'pg';
 async function register(page) {
   const email = randomUUID() + '@example.invalid',
@@ -77,6 +86,34 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByRole('link', { name: 'Admin workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  // Verify Phase 9 Slice 1 admin navigation across all supported widths (incl. 768px & 800px).
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [767, 1024],
+    [768, 1024],
+    [800, 1024],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'admin overflow at ' + width,
+    ).toBeTruthy();
+    if (width <= 800) {
+      await expect(page.getByRole('navigation', { name: 'Staff navigation' })).toBeVisible();
+      await expect(page.locator('aside#tools')).toBeHidden();
+    } else {
+      await expect(page.locator('aside#tools')).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Staff navigation' })).toBeHidden();
+    }
+    if ([390, 768, 800, 1440].includes(width))
+      await page.screenshot({ path: info.outputPath('admin-nav-' + width + '.png') });
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.screenshot({ path: info.outputPath('dashboard.png') });
   await page.getByRole('link', { name: 'Staff access', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Staff access', exact: true })).toBeVisible();
@@ -171,7 +208,8 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await auditPage(page, 'Category management');
   await page.getByRole('link', { name: 'Back to products' }).click();
   await page.getByText('New category', { exact: true }).click();
-  await page.getByLabel('Category name').fill('Hand tools ' + code);
+  const catName = '000 Hand tools ' + code;
+  await page.getByLabel('Category name').fill(catName);
   await page.getByLabel('URL slug').first().fill(code);
   await page.getByRole('button', { name: 'Create category' }).click();
   await expect(
@@ -179,7 +217,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
       .locator('select[name=category]')
       .and(page.locator('details select'))
       .locator('option')
-      .filter({ hasText: 'Hand tools ' + code }),
+      .filter({ hasText: catName }),
   ).toHaveCount(1);
   await page.getByText('New product', { exact: true }).click();
   await page
@@ -189,7 +227,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   const form = page.locator('details').filter({ hasText: 'New product' });
   await form.getByLabel('URL slug').fill(code);
   await form.getByLabel('Description').fill('Synthetic test fixture');
-  await form.getByLabel('Category').selectOption({ label: 'Hand tools ' + code });
+  await form.getByLabel('Category').selectOption({ label: catName });
   await form.getByLabel('SKU').fill(code);
   await form.getByLabel('Attribute 1').fill('Fixture');
   await form.getByLabel('Value 1').fill('Synthetic');
@@ -204,18 +242,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await editor.locator('summary').first().click();
   await editor.getByText('Retail prices', { exact: true }).click();
   await editor.getByLabel(/New price/).fill('99.95');
-  page.once('dialog', (dialog) => dialog.accept());
-  await editor.getByRole('button', { name: 'Set retail price' }).click();
+  await confirmAction(editor, 'Set retail price');
   await expect(editor.getByText(/PCS · ₹99.95/)).toBeVisible();
   await editor.getByLabel(/New price/).fill('109.95');
   await editor
     .getByLabel(/Effective from/)
     .fill(new Date(Date.now() + 172800000).toISOString().slice(0, 16));
-  page.once('dialog', (dialog) => dialog.accept());
   const scheduled = page.waitForResponse(
     (r) => r.url().endsWith('/retail-prices') && r.request().method() === 'POST',
   );
-  await editor.getByRole('button', { name: 'Set retail price' }).click();
+  await confirmAction(editor, 'Set retail price');
   expect((await scheduled).ok()).toBeTruthy();
   await editor
     .getByRole('link', { name: /Retail history/ })
@@ -228,8 +264,14 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(back).toBeFocused();
   await expect(back).toHaveCSS('text-decoration-line', 'underline');
   await auditPage(page, 'Future price history');
-  page.once('dialog', (dialog) => dialog.accept());
+  // Test Escape dismisses ConfirmDialog safely and preserves the scheduled price.
   await cancelPrice.click();
+  const cancelDialog = page.getByRole('dialog', { name: 'Cancel scheduled price' });
+  await expect(cancelDialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(cancelDialog).toBeHidden();
+  await expect(cancelPrice).toBeVisible();
+  await confirmAction(page, 'Cancel scheduled price');
   await expect(page.getByText(/Cancelled ·/)).toBeVisible();
   await expect(cancelPrice).toHaveCount(0);
   await page.goto('/admin/products?q=' + encodeURIComponent(code));
@@ -241,11 +283,10 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await editor.getByText('Product images', { exact: true }).click();
   await editor.getByRole('combobox', { name: 'View 1' }).selectOption('front');
   await editor.getByLabel('Alternative text 1').fill('Box front placeholder');
-  page.once('dialog', (d) => d.accept());
   const savedGallery = page.waitForResponse(
     (r) => r.url().endsWith('/images') && r.request().method() === 'PUT',
   );
-  await editor.getByRole('button', { name: 'Save gallery' }).click();
+  await confirmAction(editor, 'Save gallery');
   expect((await savedGallery).ok()).toBeTruthy();
   await auditPage(page, 'Gallery editor');
   await page.screenshot({ path: info.outputPath('products.png') });
@@ -256,8 +297,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.getByText('Wholesale pricing', { exact: true }).click();
   await page.getByLabel('Minimum', { exact: true }).fill('500');
   await page.getByLabel('Price (₹)', { exact: true }).fill('95.00');
-  page.once('dialog', (d) => d.accept());
-  await page.getByRole('button', { name: 'Replace tiers' }).click();
+  await confirmAction(page, 'Replace tiers');
   await expect(page.getByText('₹95 · From 500 and above')).toBeVisible();
   await auditPage(page, 'Tier history');
   await page.getByRole('link', { name: 'Promotions', exact: true }).click();
@@ -326,7 +366,9 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.getByLabel('Minimum retail price').fill('99.95');
   await shopper.getByLabel('Maximum retail price').fill('99.95');
   await shopper.getByRole('combobox', { name: 'Stock', exact: true }).selectOption('available');
-  await shopper.getByRole('button', { name: 'Apply filters' }).click();
+  const applyBtn = shopper.getByRole('button', { name: 'Apply filters' });
+  await expect(applyBtn).toHaveCSS('background-color', 'rgb(200, 169, 107)');
+  await applyBtn.click();
   await shopper.waitForURL(/minPrice=99.95/);
   await auditPage(shopper, 'Mobile catalogue filters');
   expect(
@@ -410,8 +452,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   ).toBeVisible();
   await shopper.goto('/wholesale');
   await shopper.getByLabel('Business name').fill(code);
-  shopper.on('dialog', (dialog) => dialog.accept());
-  await shopper.getByRole('button', { name: 'Submit application' }).click();
+  await confirmAction(shopper, 'Submit application');
   await expect(shopper.getByText(/Account status.*SUBMITTED/)).toBeVisible();
   const buffer = await sharp({
     create: { width: 40, height: 40, channels: 3, background: '#121212' },
@@ -432,8 +473,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   expect((await download).suggestedFilename()).toBe('registration.png');
   await application.getByLabel('Decision').selectOption('APPROVED');
   await application.getByLabel('Reason').fill('Synthetic only');
-  page.on('dialog', (dialog) => dialog.accept());
-  await application.getByRole('button', { name: 'Record decision' }).click();
+  await confirmAction(application, 'Record decision');
   await page.getByRole('link', { name: 'Wholesale accounts', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Wholesale accounts' })).toBeVisible();
   await page.getByLabel('Business or city').fill(code);
@@ -460,7 +500,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   ]) {
     await page.getByRole('combobox', { name: 'Decision', exact: true }).selectOption(action);
     await page.getByLabel('Reason', { exact: true }).fill('Synthetic account review');
-    await page.getByRole('button', { name: 'Record decision' }).click();
+    await confirmAction(page, 'Record decision');
     await expect(page.getByText('Account ' + after + ' · Approved')).toBeVisible();
   }
   await auditPage(page, 'Account decisions');
@@ -487,7 +527,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(shopper.getByRole('navigation', { name: 'Mobile navigation' })).toBeHidden();
   await auditPage(shopper, 'RFQ composer');
   await shopper.screenshot({ path: info.outputPath('rfq-composer.png'), fullPage: true });
-  await shopper.getByRole('button', { name: 'Submit quotation request' }).click();
+  await confirmAction(shopper, 'Submit quotation request');
   await expect(shopper.getByText(/RFQ-/)).toBeVisible();
   await shopper.goto('/wholesale/quotations');
   await expect(shopper.getByText(/RFQ-/)).toBeVisible();
@@ -519,7 +559,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
       .fill(new Date(Date.now() + 86400000).toISOString().slice(0, 16));
     await offer.getByLabel('Terms').fill('Original synthetic terms');
     await offer.getByRole('button', { name: 'Review totals' }).click();
-    await offer.getByRole('button', { name: 'Send quotation' }).click();
+    await confirmAction(offer, 'Send quotation');
     await expect(offer.getByText('Version 1 · SENT')).toBeVisible();
     await offer.getByText('Revise quotation').click();
     await offer.getByLabel(/before tax/).fill('97.00');
@@ -531,7 +571,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await expect(offer.getByText('Total ₹295.03', { exact: true })).toBeVisible();
     await expect(offer.getByRole('button', { name: 'Send quotation' })).toBeEnabled();
     await page.screenshot({ path: info.outputPath('quote-builder.png') });
-    await offer.getByRole('button', { name: 'Send quotation' }).click();
+    await confirmAction(offer, 'Send quotation');
     await expect(offer.getByText('Version 2 · SENT')).toBeVisible();
     await expect(offer.getByRole('heading', { name: 'Version 1 · WITHDRAWN' })).toBeVisible();
     await shopper.reload();
@@ -546,11 +586,11 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await expect(shopper.getByRole('navigation', { name: 'Mobile navigation' })).toBeHidden();
     await auditPage(shopper, 'Offer');
     await shopper.screenshot({ path: info.outputPath('offer.png'), fullPage: true });
-    await shopper.getByRole('button', { name: 'Accept and create order' }).click();
+    await confirmAction(shopper, 'Accept and create order');
     await expect(shopper.getByRole('heading', { name: 'Order details' })).toBeVisible();
     await expect(shopper.getByText('₹295.03')).toBeVisible();
     await shopper.screenshot({ path: info.outputPath('order.png'), fullPage: true });
-    await shopper.getByRole('button', { name: 'Cancel unpaid order' }).click();
+    await confirmAction(shopper, 'Cancel unpaid order');
     await expect(shopper.getByRole('heading', { name: 'CANCELLED' })).toBeVisible();
     await shopper.goto('/account/orders');
     await shopper.getByLabel('Order status').selectOption('CANCELLED');
@@ -564,7 +604,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await shopper.goto('/checkout');
     await shopper.getByRole('button', { name: 'Check delivery' }).click();
     await expect(shopper.getByText('₹303.97')).toBeVisible();
-    await shopper.getByRole('button', { name: 'Place local test order' }).click();
+    await confirmAction(shopper, 'Place local test order');
     await expect(shopper.getByRole('heading', { name: 'Awaiting payment' })).toBeVisible();
     await expect(shopper.getByRole('heading', { name: 'Order confirmed' })).toHaveCount(0);
     const orderId = new URL(shopper.url()).pathname.split('/').at(-2);
@@ -613,14 +653,14 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     for (const stage of ['processing', 'packed', 'out for delivery', 'delivered']) {
       if (stage === 'out for delivery')
         await order.getByLabel('Local courier').fill('Synthetic courier');
-      await order.getByRole('button', { name: 'Mark ' + stage, exact: true }).click();
+      await confirmAction(order, 'Mark ' + stage);
     }
     await expect(order.locator('summary')).toContainText('DELIVERED');
     await shopper.reload();
     await shopper.getByText('Request a return').click();
     await shopper.getByLabel(/Quantity in the base unit/).fill('3');
     await shopper.getByLabel('Reason for return').fill('Test return ' + code);
-    await shopper.getByRole('button', { name: 'Submit return' }).click();
+    await confirmAction(shopper, 'Submit return');
     await expect(shopper.getByText(/RT-.*REQUESTED/)).toBeVisible();
     const returnNumber = (await shopper.getByText(/RT-.*REQUESTED/).textContent())
       .split(' · ')[0]
@@ -637,10 +677,10 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
       if (stage === 'INSPECTED')
         await request.getByLabel('Physical condition').selectOption('DEFECTIVE');
       await request.getByLabel('Review notes').fill('Synthetic review');
-      await request.getByRole('button', { name: 'Record decision' }).click();
+      await confirmAction(request, 'Record decision');
       await expect(request.locator('summary')).toContainText(stage);
     }
-    await request.getByRole('button', { name: 'Stage refund' }).click();
+    await confirmAction(request, 'Stage refund');
     await expect(request.locator('summary')).toContainText('REFUND PENDING');
     await shopper.reload();
     await shopper.getByText(/RT-.*REFUND PENDING/).click();
@@ -681,7 +721,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.getByLabel('Current password', { exact: true }).fill(buyer.password);
   await shopper.getByLabel('New password', { exact: true }).fill(newSecret);
   await shopper.getByLabel('Repeat new password').fill(newSecret);
-  await shopper.getByRole('button', { name: 'Change password and sign out' }).click();
+  await confirmAction(shopper, 'Change password and sign out');
   await shopper.waitForURL('**/login');
   await shopper.getByLabel('Email').fill(buyer.email);
   await shopper.getByLabel('Password').fill(newSecret);
@@ -711,6 +751,12 @@ test('responsive home, keyboard, empty, errors and reduced motion', async ({ pag
     if ([320, 390, 768, 1440].includes(width))
       await page.screenshot({ path: info.outputPath('home-' + width + '.png') });
   }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.getByRole('link', { name: 'Shop all products' })).toHaveCSS(
+    'transition-duration',
+    '0s',
+  );
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await auditPage(page, 'Home');
   await page.keyboard.press('Tab');
   await expect(page.getByText('Skip to content')).toBeFocused();

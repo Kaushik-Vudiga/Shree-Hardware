@@ -149,3 +149,11 @@ The Edge directory regression initially timed out after a navigation and form su
 - **Production config layer:** `apps/api/src/database.ts` enforces loopback `127.0.0.1` URLs and `WEB_ORIGIN` (`localhost:3000`/`127.0.0.1:3000`), failing closed outside local dev/test/demo. Production hosting requires a separately reviewed TLS/proxy/secret-manager configuration change.
 - **Browser e2e / demo smoke in Slice 5:** Not rerun (zero web UI changes across Phase 8); rerun full Chromium + Edge + demo smoke before any UI release or staging promotion.
 - **Remaining launch blockers:** Real payment/refund/webhook adapters, outbound email/SMS senders, Cloudinary media pipeline, KMS-backed proof key custody/expiry/erasure, approved GST/HSN/delivery/invoice/return/cancellation policies, operator MFA, trusted proxy IP limits, off-host PITR/backups, load tests, penetration test, manual accessibility audit, and written owner launch approval.
+
+## Phase 9 · Slice 1 observations (22 December 2026)
+
+- **`Catalogue.categories()` `take: 100` cap confirmed:** `shree_hardware_test` has 355 accumulated active categories, so new unprefixed `'Hand tools test-*'` fixtures fall past row 100 (row 238). `e2e/shop.spec.mjs` now prefixes its fixture with `'000 '` to keep it visible without touching backend code or resetting the database; real pagination/facet discovery belongs in Phase 9 Slice 2 / Slice 7.
+- **Storefront sub-nav & UUID fixture labels (`home-768.png`, `home-1440.png`):** Long accumulated UUID fixture category names wrap awkwardly in the category grid and clip horizontally inside the `overflow-x: auto` header sub-nav (tracked for Slice 2 navigation/catalogue refinement).
+- **Admin minor formatting note (`admin-nav-*.png`):** `Latest orders` displays UUID order numbers and integer amounts without trailing `.00` in some views (tracked for Slice 7 admin polish).
+- **Edge & non-Chromium browsers in Slice 1:** `npm run e2e` ran on Chrome only in Slice 1; rerun Edge (`SHREE_BROWSER=edge`) and cross-browser/manual assistive-tech checks in Slice 8.
+- **Integration suite sequencing note:** `npm run integration` (49/49) ran prior to the client-only `ConfirmDialog`/`Drawer` unmount tweak in `packages/ui/client.tsx` (backend/API/DB untouched).

@@ -2,12 +2,17 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@shree/ui';
+import { ConfirmDialog } from '@shree/ui/client';
+
+const destructivePattern = /^(remove|delete|clear|cancel|reject|suspend|withdraw|archive)\b/i;
+
 export function Form({
   label,
   run,
   children,
   success,
   confirm,
+  destructive,
   disabled = false,
   secondary = false,
 }: {
@@ -16,41 +21,76 @@ export function Form({
   children?: React.ReactNode;
   success?: string;
   confirm?: string;
+  destructive?: boolean;
   disabled?: boolean;
   secondary?: boolean;
 }) {
   const [pending, start] = useTransition();
   const [notice, setNotice] = useState({ error: false, text: '' });
+  const [pendingData, setPendingData] = useState<FormData | null>(null);
   const router = useRouter();
+
+  function execute(data: FormData) {
+    setNotice({ error: false, text: '' });
+    start(async () => {
+      try {
+        await run(data);
+        setNotice({ error: false, text: success ?? '' });
+        router.refresh();
+      } catch (err) {
+        setNotice({ error: true, text: err instanceof Error ? err.message : 'Update failed.' });
+      } finally {
+        setPendingData(null);
+      }
+    });
+  }
+
   return (
-    <form
-      className="stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (pending || disabled || (confirm && !window.confirm(confirm))) return;
-        const data = new FormData(e.currentTarget);
-        setNotice({ error: false, text: '' });
-        start(async () => {
-          try {
-            await run(data);
-            setNotice({ error: false, text: success ?? '' });
-            router.refresh();
-          } catch (err) {
-            setNotice({ error: true, text: err instanceof Error ? err.message : 'Update failed.' });
+    <>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (pending || disabled) return;
+          const data = new FormData(e.currentTarget);
+          if (confirm) {
+            setPendingData(data);
+            return;
           }
-        });
-      }}
-    >
-      {children}
-      <Button disabled={disabled || pending} className={secondary ? 'secondary' : ''}>
-        {pending ? 'Working…' : label}
-      </Button>
-      {notice.text && (
-        <p className={notice.error ? 'error' : 'success'} role={notice.error ? 'alert' : 'status'}>
-          {notice.text}
-        </p>
+          execute(data);
+        }}
+      >
+        {children}
+        <Button
+          disabled={disabled || pending}
+          loading={pending}
+          variant={secondary ? 'secondary' : 'primary'}
+        >
+          {pending ? 'Working…' : label}
+        </Button>
+        {notice.text && (
+          <p className={notice.error ? 'error' : 'success'} role={notice.error ? 'alert' : 'status'}>
+            {notice.text}
+          </p>
+        )}
+      </form>
+      {confirm && (
+        <ConfirmDialog
+          open={pendingData !== null}
+          title={label}
+          description={confirm}
+          confirmLabel={label}
+          tone={destructive ?? destructivePattern.test(label) ? 'danger' : 'primary'}
+          pending={pending}
+          onCancel={() => {
+            if (!pending) setPendingData(null);
+          }}
+          onConfirm={() => {
+            if (pendingData && !pending) execute(pendingData);
+          }}
+        />
       )}
-    </form>
+    </>
   );
 }
 export function Field({

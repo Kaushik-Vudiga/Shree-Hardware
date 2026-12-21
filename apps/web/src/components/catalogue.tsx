@@ -124,12 +124,15 @@ export async function Browse({
           </label>
         )}
         {query.q && <input type="hidden" name="q" value={query.q} />}
-        <select name="sort" aria-label="Sort products" defaultValue={query.sort}>
-          <option value="recent">Newest first</option>
-          <option value="name">Name A–Z</option>
-          <option value="price-asc">Retail price · low to high</option>
-          <option value="price-desc">Retail price · high to low</option>
-        </select>
+        <label>
+          Sort products
+          <select name="sort" defaultValue={query.sort}>
+            <option value="recent">Newest first</option>
+            <option value="name">Name A–Z</option>
+            <option value="price-asc">Retail price · low to high</option>
+            <option value="price-desc">Retail price · high to low</option>
+          </select>
+        </label>
         <label>
           Collection
           <select name="collection" defaultValue={query.collection ?? ''}>
@@ -170,7 +173,9 @@ export async function Browse({
           Specification value
           <input name="value" maxLength={100} defaultValue={query.value} />
         </label>
-        <button>Apply filters</button>
+        <button type="submit" className="action">
+          Apply filters
+        </button>
         <Link className="outline" href={path}>
           Reset filters
         </Link>
