@@ -344,7 +344,29 @@ test(
       404,
     );
 
-    // Cross-account order & return denial.
+    const catSlug = randomUUID();
+    const cat = (await admin.call('admin/categories', { name: 'SecCat', slug: catSlug })).data;
+    const sku = 'SEC-' + randomUUID().slice(0, 8);
+    const prod = await admin.call('admin/products', {
+      name: 'SecProd',
+      slug: catSlug,
+      description: 'Test',
+      categoryId: cat.id,
+      variants: [
+        {
+          sku,
+          label: 'Std',
+          base: 'PCS',
+          units: [{ code: 'PCS', factor: '1', price: '10.00' }],
+        },
+      ],
+    });
+    assert.equal(prod.status, 201);
+    const prodData = (await a.call('products/' + catSlug)).data;
+    const variantId = prodData.variants[0].id;
+    const unitId = prodData.variants[0].units[0].id;
+
+    // Cross-account order & return denial (with reconciled item row for financial invariants).
     const orderA = await db.order.create({
       data: {
         customerId: aId,
@@ -360,6 +382,24 @@ test(
         status: 'PENDING_PAYMENT',
         paymentStatus: 'PENDING',
         placedAt: new Date(),
+        items: {
+          create: {
+            variantId,
+            salesUnitId: unitId,
+            productNameSnapshot: 'SecProd',
+            skuSnapshot: sku,
+            baseUnitCodeSnapshot: 'PCS',
+            sellingUnitCodeSnapshot: 'PCS',
+            baseUnitsPerSellingUnitSnapshot: '1',
+            taxCategoryCodeSnapshot: 'DEV_UNCLASSIFIED',
+            quantitySelling: '10',
+            quantityBase: '10',
+            unitPrice: '10.00',
+            taxableAmount: '100.00',
+            taxAmount: '0.00',
+            lineTotal: '100.00',
+          },
+        },
       },
     });
     assert.equal((await b.call('orders/' + orderA.id)).status, 404);
@@ -417,25 +457,6 @@ test(
         201,
       );
     }
-
-    const catSlug = randomUUID();
-    const cat = (await admin.call('admin/categories', { name: 'SecCat', slug: catSlug })).data;
-    const prod = await admin.call('admin/products', {
-      name: 'SecProd',
-      slug: catSlug,
-      description: 'Test',
-      categoryId: cat.id,
-      variants: [
-        {
-          sku: 'SEC-' + randomUUID().slice(0, 8),
-          label: 'Std',
-          base: 'PCS',
-          units: [{ code: 'PCS', factor: '1', price: '10.00' }],
-        },
-      ],
-    });
-    assert.equal(prod.status, 201);
-    const unitId = (await a.call('products/' + catSlug)).data.variants[0].units[0].id;
 
     // Non-wholesale customer cannot access RFQs.
     assert.equal((await b.call('rfqs')).status, 403);

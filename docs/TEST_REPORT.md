@@ -335,3 +335,26 @@ Adversarial coverage (`apps/api/test/worker-child.ts`, `apps/api/test/concurrenc
 | Post-run wholesale row counts | DEV `{ apps: 0, docs: 0, accts: 0 }`, TEST `{ apps: 161, docs: 124, accts: 137 }` (grew strictly from test fixtures; prior `151/118/132` preserved), DEMO `{ apps: 4, docs: 0, accts: 4 }` |
 
 Note: `db:restore-test` and `db:financial-drill` were not rerun in Slice 4 (planned for final Slice 5 gate or separate recovery verification). Live KMS custody, key expiry metadata, and proof retention/erasure remain blocked pending owner approval.
+
+## Phase 8 · Slice 5 — Operational Readiness, Final Gate & Documentation
+
+21 December 2026 · Branch `feat/initial-fullstack-build` · Starting checkpoint `46ea8d27e806e194308fcc5918dddecc0548cc81`. No migrations changed, no databases were reset, and no Docker volumes were deleted.
+
+| Gate | Result |
+|---|---|
+| `npm audit --audit-level=moderate` | PASS (`found 0 vulnerabilities`) |
+| `npm run db:restore-test` | PASS (`shree_restore_8c8bec7450d4`: 6 products, 0 orders, runtime-role readiness & stock bounds verified) |
+| `npm run db:financial-drill` (direct on `shree_hardware_test`) | FAIL on `orders: 11` ONLY — caught 11 itemless synthetic bare stub orders (`calculation_hash = 'aaa...aaa'`, `item_sum = null`) left by Slice 1 `security.integration.ts`. All other 7 invariant groups (`unvalidated`, `amounts`, `stock`, `invoices`, `quotes`, `reviews`, `ownership`) were `0` |
+| Financial recovery drill (disposable clone removing the 11 `aaa...aaa` stubs inside the clone only) | PASS (`shree_drill_e1255c9480a6` → `shree_recovered_e1255c9480a6`): `backupMs: 1410`, `restoreMs: 2011`, `8,089,670` bytes, **83/83** matching table fingerprints, **0** invariant violations across `1,204` orders, `1,204` reservations, `2,951` movements, `228` payment transactions (`CAPTURE: 13439.56`, `REFUND: 10855.42`), `65` invoices, `1,387` quotes, `220` refunds, `124` wholesale documents, `14,599` audit logs. Read-only `Checkout.detail` and `Reporting.metrics` passed as `shree_test` (`transaction_read_only = on`). All 15 SQL plan shapes ran in `0.047ms–2.97ms` |
+| Fix `apps/api/test/security.integration.ts` | Updated `orderA` fixture to attach a reconciled `100.00` `order_items` row for all future runs. Left existing 11 rows untouched in `shree_hardware_test` |
+| Final `npm run check` | PASS (exit 0, `2m16s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests, Next.js 16.5.2 and Nest builds) |
+| Final `npm run integration` | PASS (exit 0, `3m9s`, **49/49** passing) |
+| Browser e2e (`npm run e2e` Chrome/Edge) & demo smoke | NOT RUN in Slice 5 (no web UI changes in Phase 8; last passing runs recorded in Phase 7 handoff) |
+| Live providers, TLS, KMS, off-host PITR, operator MFA, load tests | BLOCKED / NOT RUN (pending owner decisions & production infrastructure) |
+
+### Phase 8 Summary & Production-Readiness Classification
+- **Verified and ready locally:** Auth/session/CSRF/RBAC/IDOR + multi-process shared DB limits (`Slice 1`), `catalogue.ts` wildcard escaping (`9d137d7`), financial snapshots/tax/checkout/zero-total/webhook/refund invariants (`Slice 2`), mixed-unit oversell/cancel-expire-capture races/multi-process outbox leasing & stale-worker fencing (`Slice 3`), narrowed column-level PostgreSQL grants + revoked trigger `EXECUTE` + hardened `proof-keys.ts` (`Slice 4`), and local dump/restore/financial-recovery drills + `0` npm audit advisories (`Slice 5`).
+- **Implemented but requiring production infrastructure:** Managed PostgreSQL with TLS, reverse-proxy trusted IP throttling, secret manager/rotation, off-host encrypted backups & PITR, NTP-synced multi-node clock discipline, centralized logging/alerting, and production config layer replacing loopback-only `database.ts` validation.
+- **Awaiting business-owner decisions:** Seller legal/GST/HSN identity, tax inclusivity & rounding, delivery serviceability/fees/windows, invoice numbering, coupon scope/cancellation restoration, paid cancellation, partial shipment, credit notes, restocking rules, wholesale proof retention/erasure/key custody, operator MFA & staff role policy, and neutral registration/recovery delivery.
+- **Not implemented:** Live Razorpay order/refund/webhook transport, outbound email/SMS adapters, Cloudinary licensed media pipeline, KMS-backed persistent proof-key store/expiry/erasure job, distributed worker health store, and multi-line return claim rounding/allocation.
+- **Blocking production launch:** All items under *production infrastructure*, *owner decisions*, and *not implemented* above, plus formal staging signoff, penetration test, cross-browser/manual accessibility verification, load testing, and explicit owner launch authorization.

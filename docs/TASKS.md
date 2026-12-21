@@ -52,3 +52,7 @@ Audited inventory locking, partial unique indexes, expiry cursor pagination, lea
 ### Phase 8 · Slice 4 · Completed (21 December 2026)
 
 Tightened `database/grants.sql` (revoked `guard_scheduled_price()` `EXECUTE`, dropped unused `product_variants` `UPDATE`, narrowed 7 tables to column-level `UPDATE`), hardened `proof-keys.ts`, and expanded `proof-keys.test.ts` and `db.integration.ts`. Verified `npm run check` (7/7), `npm run integration` (49/49), and `npm run db:replay` (`shree_replay_7846d0256bd9`). Next exact milestone: **Phase 8 · Slice 5 — Operational Readiness, Final Gate & Documentation** (awaiting owner approval).
+
+### Phase 8 · Slice 5 · Completed (21 December 2026) — Phase 8 Complete
+
+Verified `npm audit --audit-level=moderate` (`0` vulnerabilities), `db:restore-test` (`shree_restore_8c8bec7450d4`), disposable-clone `financial-drill` (`83/83` tables, `0` violations across `1,204` real orders, `15` SQL plans `0.047ms–2.97ms`), `npm run check` (7/7), and `npm run integration` (49/49). Fixed `security.integration.ts` to attach reconciled `order_items` for future runs and logged the 11 historical Slice 1 bare stub rows in `KNOWN_ISSUES.md`. Recommended next phase: **owner-decision & external-integration readiness** (or approved UI/functional refinement of `V`/`P`/`U` matrix items) — do not merge PR #1 or deploy without authorization.
