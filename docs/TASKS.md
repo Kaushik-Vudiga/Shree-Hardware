@@ -44,3 +44,7 @@ Completed identity, RBAC, cross-account IDOR, and forked multi-process shared ra
 ### Phase 8 · Slice 2 · Completed (21 December 2026)
 
 Completed financial integrity audit, `tax.ts`/`checkout.ts` reconciliation guards, `--test-concurrency=1` integration-file isolation in `package.json`, and `apps/api/test/financial.integration.ts` covering inactive/misconfigured policies, price cutover snapshots, zero-total orders, webhook replay/mismatches/read-only lookup, partial/over-refunds, held ambiguity, and duplicate provider refund reference collision. Verified `npm run check` (7/7 unit) and `npm run integration` (46/46). Next exact milestone: **Phase 8 · Slice 3 — Inventory Concurrency & Worker Reliability** (awaiting owner approval).
+
+### Phase 8 · Slice 3 · Completed (21 December 2026)
+
+Audited inventory locking, partial unique indexes, expiry cursor pagination, lease fencing, retries, and diagnostics (zero production edits needed). Added `apps/api/test/worker-child.ts` and `apps/api/test/concurrency.integration.ts` covering mixed-unit oversell, cancel/expire/capture races, multi-SKU rollback, multi-process job exclusion, stale-worker fencing, retry exhaustion, and diagnostics. Verified `npm run check` (7/7 unit) and `npm run integration` (49/49). Next exact milestone: **Phase 8 · Slice 4 — Database Grants, Constraints & Private Proof Key Lifecycle** (awaiting owner approval).
