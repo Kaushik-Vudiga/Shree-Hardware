@@ -1,6 +1,17 @@
 import { parseEnv } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { defineConfig } from '@playwright/test';
+const browserChoice = process.env.SHREE_BROWSER;
+const browserSettings = process.env.CI
+  ? { channel: undefined }
+  : browserChoice === 'firefox'
+    ? { browserName: 'firefox' }
+    : browserChoice === 'webkit'
+      ? { browserName: 'webkit' }
+      : browserChoice === 'edge'
+        ? { channel: 'msedge' }
+        : { channel: 'chrome' };
+
 export default defineConfig({
   testDir: './e2e',
   workers: 1,
@@ -9,11 +20,7 @@ export default defineConfig({
   use: {
     actionTimeout: 8000,
     baseURL: 'http://127.0.0.1:3000',
-    channel: process.env.CI
-      ? undefined
-      : process.env.SHREE_BROWSER === 'edge'
-        ? 'msedge'
-        : 'chrome',
+    ...browserSettings,
     reducedMotion: 'reduce',
   },
   webServer: [

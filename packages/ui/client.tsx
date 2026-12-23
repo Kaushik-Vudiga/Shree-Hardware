@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { Button } from './index';
 
 export function ConfirmDialog({
@@ -97,6 +97,7 @@ export function Drawer({
   onClose,
   side = 'bottom',
   closeLabel = 'Close',
+  returnFocusRef,
   children,
 }: {
   open: boolean;
@@ -104,6 +105,7 @@ export function Drawer({
   onClose: () => void;
   side?: 'bottom' | 'right' | 'left';
   closeLabel?: string;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -115,14 +117,16 @@ export function Drawer({
     const dialog = ref.current;
     if (!dialog) return;
     opener.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+        ? document.activeElement
+        : (returnFocusRef?.current ?? null);
     if (!dialog.open) dialog.showModal();
     return () => {
       if (dialog.open) dialog.close();
       opener.current?.focus();
       opener.current = null;
     };
-  }, [open]);
+  }, [open, returnFocusRef]);
 
   if (!open) return null;
 

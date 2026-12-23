@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { SlidersHorizontal } from 'lucide-react';
 import { Badge } from '@shree/ui';
@@ -117,12 +117,14 @@ export function CatalogueFilters({
   sortLabel: string;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const categoryTruncated = groups.length >= CATEGORY_API_LIMIT;
 
   return (
     <>
       <div className="filters-mobile-bar">
         <button
+          ref={triggerRef}
           type="button"
           className="outline row"
           aria-haspopup="dialog"
@@ -158,6 +160,7 @@ export function CatalogueFilters({
         title="Filter & sort products"
         side="bottom"
         closeLabel="Close filters"
+        returnFocusRef={triggerRef}
         onClose={() => setDrawerOpen(false)}
       >
         <form action={path} className="stack filters-drawer-form" key={'drawer-' + formKey}>

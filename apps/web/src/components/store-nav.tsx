@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -43,6 +43,7 @@ export function CategoryDrawerButton({
 }) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
   const isTruncated = categories.length >= CATEGORY_API_LIMIT;
 
@@ -61,6 +62,7 @@ export function CategoryDrawerButton({
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         className={className}
         aria-haspopup="dialog"
@@ -76,6 +78,7 @@ export function CategoryDrawerButton({
         title="Shop by category"
         side={side}
         closeLabel="Close categories"
+        returnFocusRef={triggerRef}
         onClose={close}
       >
         <div className="stack category-drawer">

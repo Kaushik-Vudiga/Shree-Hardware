@@ -44,7 +44,7 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   browser,
 }, info) => {
   // Two sessions, selected accessibility scans and the complete refund lifecycle.
-  test.setTimeout(240000);
+  test.setTimeout(300000);
   const account = await register(page);
   const env = parseEnv(readFileSync('.local/db.env', 'utf8'));
   const connectionString = env.MIGRATION_DATABASE_URL.replace(
@@ -89,13 +89,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   // Verify Phase 9 Slice 1 admin navigation across all supported widths (incl. 768px & 800px).
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [390, 844],
     [430, 932],
     [767, 1024],
     [768, 1024],
     [800, 1024],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     await page.setViewportSize({ width, height });
@@ -301,13 +304,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   // Verify Admin products across all 9 supported widths.
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [390, 844],
     [430, 932],
     [767, 1024],
     [768, 1024],
     [800, 1024],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     await page.setViewportSize({ width, height });
@@ -378,13 +384,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await auditPage(page, 'Admin inventory');
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [390, 844],
     [430, 932],
     [767, 1024],
     [768, 1024],
     [800, 1024],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     await page.setViewportSize({ width, height });
@@ -465,13 +474,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   // Verify PDP across all 9 supported widths without horizontal overflow.
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [390, 844],
     [430, 932],
     [767, 1024],
     [768, 1024],
     [800, 1024],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     await shopper.setViewportSize({ width, height });
@@ -541,13 +553,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   // Verify Cart across all 9 supported widths without horizontal overflow.
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [390, 844],
     [430, 932],
     [767, 1024],
     [768, 1024],
     [800, 1024],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     await shopper.setViewportSize({ width, height });
@@ -654,13 +669,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   // Verify Saved addresses across all 9 supported widths + secondary address edit/delete confirmation.
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [390, 844],
     [430, 932],
     [767, 1024],
     [768, 1024],
     [800, 1024],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     await shopper.setViewportSize({ width, height });
@@ -794,13 +812,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   // Verify Wholesale dashboard across all 9 supported widths.
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [390, 844],
     [430, 932],
     [767, 1024],
     [768, 1024],
     [800, 1024],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     await shopper.setViewportSize({ width, height });
@@ -1189,18 +1210,33 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await fixture.query('delete from delivery_zones where id=$1', [zone]);
     await fixture.end();
   }
+  // Safe read-only admin invalid-filter error state verification (zero DB writes).
+  for (const [badUrl, title] of [
+    ['/admin/orders?status=INVALID', 'Invalid order filters'],
+    ['/admin/products?state=INVALID', 'Invalid catalogue filters'],
+    ['/admin/customers?account=not-a-uuid', 'Invalid customer filters'],
+    ['/admin/payments/review?source=BAD', 'Invalid review filters'],
+    ['/admin/refunds?status=BAD', 'Invalid refund filters'],
+    ['/admin/audit?action=bad!', 'Invalid audit filters'],
+  ]) {
+    await page.goto(badUrl);
+    await expect(page.getByRole('alert').filter({ hasText: title })).toBeVisible();
+  }
   await shopper.goto('/account');
   // Do not expose raw internal account UUID on customer dashboard.
   await expect(shopper.getByText(key)).toHaveCount(0);
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [390, 844],
     [430, 932],
     [767, 1024],
     [768, 1024],
     [800, 1024],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     await shopper.setViewportSize({ width, height });
@@ -1232,13 +1268,16 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(shopper.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
   for (const [width, height] of [
     [320, 568],
+    [360, 800],
     [390, 844],
     [430, 932],
     [767, 1024],
     [768, 1024],
     [800, 1024],
     [1024, 768],
+    [1280, 720],
     [1440, 900],
+    [1920, 1080],
     [2560, 1440],
   ]) {
     await shopper.setViewportSize({ width, height });
