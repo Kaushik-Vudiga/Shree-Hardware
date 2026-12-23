@@ -165,3 +165,11 @@ The Edge directory regression initially timed out after a navigation and form su
 - **Placeholder SVG backdrop contrast:** `/placeholders/front.svg` contains a slightly darker baked-in background than `--elevated` (cosmetic; replaced when licensed product photography arrives).
 - **Header sub-nav clipping resolved:** Replaced `overflow-x: auto` clipping with the accessible `Categories` `<Drawer>` and responsive quick links (`max-width: 18ch`, hidden cleanly at `<= 1023px`).
 - **Integration suite & cross-browser note:** `npm run integration` (49/49) ran prior to the final frontend-only fixes in `filter-panel.tsx`, `catalogue.tsx`, `styles.css`, and `e2e/shop.spec.mjs`; `SHREE_BROWSER=edge`, Firefox, WebKit, and manual screen-reader checks remain scheduled for Slice 8.
+
+## Phase 9 · Slice 3 limitations & observations (23 December 2026)
+
+- **No public numeric stock count:** Storefront APIs return boolean `u.available` (`stock >= minimum * factor`) rather than an exact stock integer, so quantity controls enforce server-supplied `minimum` and `step` with `BigInt` precision while relying on server validation (`POST /cart/items` and cart warnings) for maximum available stock.
+- **Placeholder media only:** Product galleries support up to 3 bundled local SVG views (`front`, `side`, `detail`) with no external CDN/Cloudinary uploads or licensed photography yet.
+- **Related products scope:** `More in {category}` queries `GET /api/v1/products?category=<categorySlug>` (same active category, excluding the current product, max 4 cards); no behavioral or cross-category recommendation API exists.
+- **Wholesale eligibility message nuance:** Public `Product` payloads return `tiers` strictly for active approved wholesale buyers and `[]` for everyone else, so the UI shows a neutral wholesale link rather than distinguishing retail vs pending wholesale applications.
+- **Cross-browser verification:** `SHREE_BROWSER=edge`, Firefox, WebKit, and manual screen-reader checks remain scheduled for Slice 8.

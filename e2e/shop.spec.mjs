@@ -399,9 +399,49 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     .getByRole('link', { name: /Fixture hammer/ })
     .first()
     .click();
-  await expect(shopper.getByLabel('Quantity')).toBeVisible();
+  const qtyInput = shopper.getByRole('spinbutton', { name: /Quantity/ });
+  await expect(qtyInput).toBeVisible();
+  // Single-image gallery must hide unnecessary prev/next/thumbnail controls.
+  await expect(shopper.getByRole('button', { name: 'Previous image' })).toHaveCount(0);
+  await expect(shopper.getByRole('button', { name: 'Next image' })).toHaveCount(0);
+  await expect(shopper.getByRole('group', { name: 'Choose product view' })).toHaveCount(0);
+  await expect(shopper.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
+  // Verify PDP across all 9 supported widths without horizontal overflow.
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [767, 1024],
+    [768, 1024],
+    [800, 1024],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await shopper.setViewportSize({ width, height });
+    expect(
+      await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'pdp overflow at ' + width,
+    ).toBeTruthy();
+    if ([390, 768, 1440, 2560].includes(width))
+      await shopper.screenshot({ path: info.outputPath('pdp-' + width + '.png') });
+  }
+  await shopper.setViewportSize({ width: 390, height: 844 });
   await auditPage(shopper, 'Product detail');
-  await shopper.getByLabel('Quantity').fill('3');
+  // Test invalid quantity shows accessible inline error without losing input.
+  await qtyInput.fill('0');
+  await shopper.getByRole('button', { name: 'Add to cart' }).click();
+  await expect(
+    shopper.getByRole('alert').filter({ hasText: 'Quantity must be at least 1' }),
+  ).toBeVisible();
+  await expect(qtyInput).toHaveValue('0');
+  // Test decimal-safe increment/decrement controls starting from minimum 1.
+  await qtyInput.fill('1');
+  await expect(shopper.getByRole('button', { name: 'Decrease quantity' })).toBeDisabled();
+  await shopper.getByRole('button', { name: 'Increase quantity' }).click();
+  await shopper.getByRole('button', { name: 'Increase quantity' }).click();
+  await expect(qtyInput).toHaveValue('3');
+  await expect(shopper.getByRole('button', { name: 'Decrease quantity' })).toBeEnabled();
   await shopper.getByRole('button', { name: 'Add to cart' }).click();
   await expect(shopper.getByRole('status')).toContainText('Added');
   await shopper.getByText('View cart →').click();
@@ -442,6 +482,37 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(shopper.getByText('Primary · Illustration only')).toBeVisible();
   await shopper.getByRole('button', { name: 'Save to wishlist' }).click();
   await expect(shopper.getByRole('button', { name: 'Remove from wishlist' })).toBeVisible();
+  // Staff adds 2nd and 3rd views to exercise multi-image gallery navigation & keyboard support.
+  await page.goto('/admin/products?q=' + encodeURIComponent(code));
+  await editor.locator('summary').first().click();
+  await editor.getByText('Product images', { exact: true }).click();
+  await editor.getByRole('combobox', { name: 'View 2' }).selectOption('side');
+  await editor.getByLabel('Alternative text 2').fill('Box side placeholder');
+  await editor.getByRole('combobox', { name: 'View 3' }).selectOption('detail');
+  await editor.getByLabel('Alternative text 3').fill('Box detail placeholder');
+  const savedMulti = page.waitForResponse(
+    (r) => r.url().endsWith('/images') && r.request().method() === 'PUT',
+  );
+  await confirmAction(editor, 'Save gallery');
+  expect((await savedMulti).ok()).toBeTruthy();
+  await shopper.setViewportSize({ width: 1440, height: 900 });
+  await shopper.goto('/products/' + code);
+  const galleryRegion = shopper.getByRole('region', { name: 'Product images' });
+  await expect(galleryRegion).toBeVisible();
+  await expect(galleryRegion.getByText('1 of 3')).toBeVisible();
+  await galleryRegion.getByRole('button', { name: 'Next image' }).click();
+  await expect(galleryRegion.getByText('2 of 3')).toBeVisible();
+  await expect(galleryRegion.getByRole('img', { name: 'Box side placeholder' })).toBeVisible();
+  await shopper.keyboard.press('ArrowRight');
+  await expect(galleryRegion.getByText('3 of 3')).toBeVisible();
+  await shopper.keyboard.press('Home');
+  await expect(galleryRegion.getByText('1 of 3')).toBeVisible();
+  const thumb2 = galleryRegion.getByRole('button', { name: 'View image 2: Box side placeholder' });
+  await thumb2.click();
+  await expect(thumb2).toHaveAttribute('aria-pressed', 'true');
+  await auditPage(shopper, 'Product multi-image gallery');
+  await shopper.screenshot({ path: info.outputPath('pdp-gallery-1440.png') });
+  await shopper.setViewportSize({ width: 390, height: 844 });
   await shopper.goto('/account/wishlist');
   await expect(shopper.getByRole('heading', { name: /Fixture hammer/ })).toBeVisible();
   await auditPage(shopper, 'Wishlist');
@@ -531,6 +602,15 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.getByLabel('Password').fill(buyer.password);
   await shopper.getByRole('button', { name: 'Sign in' }).click();
   await expect(shopper.getByText(buyer.email)).toBeVisible();
+  // Approved wholesale buyer sees authorized server-returned pricing tiers on PDP.
+  await shopper.setViewportSize({ width: 1440, height: 900 });
+  await shopper.goto('/products/' + code);
+  await expect(shopper.getByRole('region', { name: 'Wholesale pricing tiers' })).toBeVisible();
+  await expect(shopper.getByText('From 500 and above')).toBeVisible();
+  await expect(shopper.getByText('₹95.00')).toBeVisible();
+  await auditPage(shopper, 'Product wholesale tiers');
+  await shopper.screenshot({ path: info.outputPath('pdp-wholesale-1440.png') });
+  await shopper.setViewportSize({ width: 390, height: 844 });
   await shopper.goto('/wholesale');
   await shopper.getByRole('link', { name: 'Build custom request' }).click();
   await shopper

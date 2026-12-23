@@ -403,3 +403,21 @@ Screenshot inspection (ignored `test-results/`):
 - `home-390.png`, `home-800.png`, `home-768.png`, `home-1440.png`, `home-2560.png`: zero horizontal overflow; crisp `Categories` drawer button + `All products` + `Wholesale` bar (truncated category links cleanly hidden at `<= 1023px`, bounded `max-width: 18ch` on wide desktop); hero with gold `Shop all products` + outline `View featured`; balanced category grid (`<= 12` tiles) with honest 100-category API note; `Featured products` section with gold `Featured` badges and `In stock` pills on `home-2560.png`.
 - `category-drawer-1440.png`: accessible left `<Drawer>` with `Filter categories` search, honest `first 100 published categories` `Alert`, and scrollable list.
 - `catalogue-390.png`, `catalogue-768.png`, `catalogue-1440.png`: mobile/tablet `Filters` drawer trigger above the fold (`<= 800px`), balanced 3-column desktop filter panel with full-width `.filters-actions`, full-width `.art` boxes, aligned prices & `In stock` pills, active `All products` state, crisp `Home / All products` breadcrumb. (Minor pre-existing asset observation: `/placeholders/front.svg` embeds a slightly darker rectangle than `--elevated`.)
+
+## Phase 9 · Slice 3 — Product Detail & Shopping Experience
+
+23 December 2026 · Branch `feat/initial-fullstack-build` · Starting checkpoint `9e55aa70855c9ac3d99664826eb7318289bf0354`. No backend API, Prisma schema, migration, `@shree/contracts`, financial, inventory, checkout, auth, or PostgreSQL grant changes.
+
+| Gate | Result |
+|---|---|
+| `npm run check` | PASS (exit 0, `1m57s`: ESLint `--max-warnings=0`, strict TS across `contracts`/`api`/`web`, **7/7** unit/health tests, Next.js 16.5.2 & Nest builds) |
+| `npm run integration` | PASS (exit 0, `2m22s`, **49/49** passing) |
+| `npm run e2e` Run 1 (Chrome) | FAIL 1/2 (test 2 passed) — ambiguous `getByLabel('Quantity')` matched `Decrease quantity`, `Quantity (PCS)`, and `Increase quantity`. Updated `e2e/shop.spec.mjs` to `getByRole('spinbutton', { name: /Quantity/ })` |
+| `npm run e2e` Run 2 (Chrome, final) | PASS (exit 0, `2m10s`, **2/2** passing, zero retries): single-image gallery control suppression, 9-width PDP overflow (`320, 390, 430, 767, 768, 800, 1024, 1440, 2560`), breadcrumbs, invalid quantity inline `role="alert"` preserving input, decimal-safe `−`/`+` stepper & disabled minimum, `Add to cart` success + `View cart →` + cart merge `₹299.85`, wishlist save/remove, multi-image 3-view gallery (`Next image`, `ArrowRight`, `Home`, thumbnail `aria-pressed`, `1/2/3 of 3` counter), authorized wholesale tiers table (`From 500 and above` → `₹95.00`), all axe-core scans, and all existing storefront/admin/wholesale flows |
+| `git diff --check` & CSS `#hex` scan | PASS (zero whitespace errors; zero `#hex` colors in `apps/web/src/app/styles.css`) |
+| `SHREE_BROWSER=edge npm run e2e`, Firefox, WebKit, manual screen reader | NOT RUN in Slice 3 |
+
+Screenshot inspection (ignored `test-results/`):
+- `pdp-390.png`, `pdp-768.png`, `pdp-1440.png`, `pdp-2560.png`: seamless `--surface` SVG framing (no dark border seam against `#1E1E1E` placeholders), clean breadcrumbs, SKU + `In stock` pill, `₹99.95 / PCS · Retail` box (`Excludes tax and local delivery`), neutral wholesale link when no tiers apply, clean selling-unit metadata (`PCS`), `−`/`+` stepper + gold `Add to cart`, `Specifications` table, `Sign in to save this product` on ultra-wide, zero horizontal overflow.
+- `pdp-gallery-1440.png`: circular `44px` Prev/Next buttons, `"Illustration only"` + `"2 of 3"` counter, 3 thumbnails with active gold border on thumbnail 2 (`side`).
+- `pdp-wholesale-1440.png`: authorized **`Wholesale pricing (PCS)`** table showing server-returned tier (`From 500 and above` → `₹95.00`) above the quantity stepper with zero fake discount claims.
