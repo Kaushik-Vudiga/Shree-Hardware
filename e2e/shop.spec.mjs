@@ -475,8 +475,59 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.getByText('Review cart').click();
   await expect(shopper.getByText('₹299.85').first()).toBeVisible();
   await expect(shopper.getByRole('button', { name: 'Checkout unavailable' })).toBeDisabled();
+  // Verify Cart across all 9 supported widths without horizontal overflow.
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [767, 1024],
+    [768, 1024],
+    [800, 1024],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await shopper.setViewportSize({ width, height });
+    expect(
+      await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'cart overflow at ' + width,
+    ).toBeTruthy();
+    if ([390, 768, 1440].includes(width))
+      await shopper.screenshot({ path: info.outputPath('cart-' + width + '.png'), fullPage: true });
+  }
+  await shopper.setViewportSize({ width: 390, height: 844 });
   await auditPage(shopper, 'Cart');
   await shopper.screenshot({ path: info.outputPath('cart.png'), fullPage: true });
+  // Exercise cart decimal-safe stepper & server-authoritative Update (3 -> 4 -> 3).
+  const cartUpdate = shopper.getByRole('button', { name: 'Update', exact: true });
+  await expect(cartUpdate).toBeDisabled();
+  await shopper.getByRole('button', { name: /Increase quantity for Fixture hammer/ }).click();
+  await expect(cartUpdate).toBeEnabled();
+  await cartUpdate.click();
+  await expect(shopper.getByText('₹399.80').first()).toBeVisible();
+  await shopper.getByRole('button', { name: /Decrease quantity for Fixture hammer/ }).click();
+  await cartUpdate.click();
+  await expect(shopper.getByText('₹299.85').first()).toBeVisible();
+  // Verify Clear cart Escape cancels safely without wiping items.
+  await shopper.getByRole('button', { name: 'Clear cart', exact: true }).click();
+  const clearDialog = shopper.getByRole('dialog', { name: 'Clear cart' });
+  await expect(clearDialog).toBeVisible();
+  await shopper.keyboard.press('Escape');
+  await expect(clearDialog).toBeHidden();
+  await expect(shopper.getByText('₹299.85').first()).toBeVisible();
+  // Exercise full item removal confirmation -> Empty cart -> re-add 3 for downstream checkout.
+  await shopper.getByRole('button', { name: 'Remove', exact: true }).click();
+  const removeDialog = shopper.getByRole('dialog', { name: 'Remove item' });
+  await expect(removeDialog).toBeVisible();
+  await expect(removeDialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await removeDialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(shopper.getByText('Your cart is empty')).toBeVisible();
+  await shopper.goto('/products/' + code);
+  await shopper.getByRole('spinbutton', { name: /Quantity/ }).fill('3');
+  await shopper.getByRole('button', { name: 'Add to cart' }).click();
+  await expect(shopper.getByRole('status')).toContainText('Added');
+  await shopper.goto('/cart');
+  await expect(shopper.getByText('₹299.85').first()).toBeVisible();
   await shopper.goto('/products/' + code);
   await expect(shopper.getByRole('img', { name: 'Box front placeholder' })).toBeVisible();
   await expect(shopper.getByText('Primary · Illustration only')).toBeVisible();
@@ -703,8 +754,56 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     ).toBeVisible();
     await shopper.getByRole('button', { name: 'Mark as read' }).first().click();
     await shopper.goto('/checkout');
+    await expect(shopper.getByText(buyer.email)).toBeVisible();
+    await expect(shopper.getByText('PIN 999999')).toBeVisible();
     await shopper.getByRole('button', { name: 'Check delivery' }).click();
     await expect(shopper.getByText('₹303.97')).toBeVisible();
+    // Verify Checkout across all 9 supported widths without horizontal overflow.
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [430, 932],
+      [767, 1024],
+      [768, 1024],
+      [800, 1024],
+      [1024, 768],
+      [1440, 900],
+      [2560, 1440],
+    ]) {
+      await shopper.setViewportSize({ width, height });
+      expect(
+        await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'checkout overflow at ' + width,
+      ).toBeTruthy();
+      if ([390, 768, 1440].includes(width))
+        await shopper.screenshot({
+          path: info.outputPath('checkout-' + width + '.png'),
+          fullPage: true,
+        });
+    }
+    await shopper.setViewportSize({ width: 390, height: 844 });
+    await auditPage(shopper, 'Checkout review');
+    // Simulate a single 409 stale-preview conflict to verify repricing acknowledgement UX.
+    await shopper.route('**/api/v1/checkout/place', (route) =>
+      route.fulfill({
+        status: 409,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          error: {
+            code: 'CONFLICT',
+            message: 'Review updated prices, delivery and availability.',
+          },
+          requestId: 'stale-preview-e2e',
+        }),
+      }),
+    );
+    await confirmAction(shopper, 'Place local test order');
+    await expect(shopper.getByText('Prices or cart changed — review required')).toBeVisible();
+    await expect(shopper.getByRole('button', { name: 'Place local test order' })).toBeDisabled();
+    await shopper.unroute('**/api/v1/checkout/place');
+    await shopper.getByRole('button', { name: 'Refresh prices & delivery' }).click();
+    await expect(shopper.getByText('₹303.97')).toBeVisible();
+    await expect(shopper.getByRole('button', { name: 'Place local test order' })).toBeEnabled();
     await confirmAction(shopper, 'Place local test order');
     await expect(shopper.getByRole('heading', { name: 'Awaiting payment' })).toBeVisible();
     await expect(shopper.getByRole('heading', { name: 'Order confirmed' })).toHaveCount(0);
@@ -740,7 +839,13 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     );
     await shopper.reload();
     await expect(shopper.getByRole('heading', { name: 'Order confirmed' })).toBeVisible();
+    await expect(shopper.getByText('Not dispatched')).toBeVisible();
+    await expect(shopper.getByText('−₹0.00')).toBeVisible();
+    await auditPage(shopper, 'Confirmed order');
     await shopper.screenshot({ path: info.outputPath('confirmation.png'), fullPage: true });
+    await shopper.setViewportSize({ width: 1440, height: 900 });
+    await shopper.screenshot({ path: info.outputPath('confirmation-1440.png'), fullPage: true });
+    await shopper.setViewportSize({ width: 390, height: 844 });
     await shopper.getByRole('link', { name: 'Track order' }).click();
     await expect(shopper.getByRole('heading', { name: 'Order details' })).toBeVisible();
     await page.goto('/admin/notifications');
@@ -905,6 +1010,7 @@ test('responsive home, keyboard, empty, errors and reduced motion', async ({ pag
   await expect(page.getByText(/Commercial terms are awaiting approval/)).toBeVisible();
   await page.goto('/cart');
   await expect(page.getByText('Your cart is empty')).toBeVisible();
+  await auditPage(page, 'Empty cart');
   await page.goto('/login');
   await auditPage(page, 'Sign in');
   let unblock;

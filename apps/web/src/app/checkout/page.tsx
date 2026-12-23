@@ -1,34 +1,82 @@
 import Link from 'next/link';
-import { demo, get, me } from '../../lib/server';
+import { Alert, Breadcrumbs, EmptyState } from '@shree/ui';
 import type { Address } from '@shree/contracts';
+import { demo, get, me } from '../../lib/server';
 import { Review } from '../../components/review';
+
 export default async function Checkout() {
-  if (!(await me()))
+  const viewer = await me();
+  if (!viewer)
     return (
-      <div className="panel stack">
-        <h1>Review local delivery</h1>
-        <Link href="/login" className="gold">
-          Sign in to choose an address
-        </Link>
+      <div className="stack">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', href: '/' },
+            { label: 'Cart', href: '/cart' },
+            { label: 'Delivery review' },
+          ]}
+        />
+        <EmptyState
+          title="Review local delivery"
+          description="Sign in to choose a saved delivery address. Items in your guest cart will be preserved."
+          action={
+            <div className="row">
+              <Link href="/login" className="action">
+                Sign in to choose an address
+              </Link>
+              <Link href="/cart" className="outline">
+                Back to cart
+              </Link>
+            </div>
+          }
+        />
       </div>
     );
+
   const addresses = await get<Address[]>('addresses');
   return (
-    <>
-      <h1>Delivery &amp; cart review</h1>
+    <div className="stack">
+      <Breadcrumbs
+        items={[
+          { label: 'Home', href: '/' },
+          { label: 'Cart', href: '/cart' },
+          { label: 'Delivery review' },
+        ]}
+      />
+      <div className="heading checkout-heading">
+        <h1>Delivery &amp; cart review</h1>
+        <p className="checkout-subtitle">
+          Verify your delivery address and review authoritative server-calculated totals before
+          placing a test order.
+        </p>
+      </div>
       {demo && (
-        <p className="panel">
+        <Alert tone="gold" title="Demonstration rules">
           Demo PIN 500074 · ₹50 delivery · 2–3 days · 18% synthetic tax on merchandise and delivery.
           Retail coupon DEMO10 gives 10% off merchandise.
-        </p>
+        </Alert>
       )}
       {addresses.length ? (
-        <Review addresses={addresses} />
+        <Review
+          addresses={addresses}
+          customer={{ firstName: viewer.firstName, email: viewer.email }}
+        />
       ) : (
-        <Link className="action" href="/account/addresses">
-          Add a delivery address
-        </Link>
+        <EmptyState
+          title="Add a delivery address"
+          description="A saved delivery address and PIN code are required to check local delivery availability."
+          action={
+            <div className="row">
+              <Link className="action" href="/account/addresses">
+                Add a delivery address
+              </Link>
+              <Link href="/cart" className="outline">
+                Back to cart
+              </Link>
+            </div>
+          }
+        />
       )}
-    </>
+    </div>
   );
 }

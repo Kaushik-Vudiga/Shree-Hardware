@@ -2,12 +2,12 @@
 import { useId, useState, useTransition, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Minus, Plus, ShoppingCart } from 'lucide-react';
+import { Minus, Package, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import type { Basket, Product, Unit, Variant } from '@shree/contracts';
 import { Alert, Badge, Button } from '@shree/ui';
-import { Form, Field, value } from './forms';
+import { ConfirmDialog } from '@shree/ui/client';
 import { send } from '../lib/api';
-import { isAtMinimum, stepQuantity, validateQuantity } from '../lib/quantity';
+import { formatMoney, isAtMinimum, stepQuantity, validateQuantity } from '../lib/quantity';
 
 function AddToCartForm({ variant, unit }: { variant: Variant; unit: Unit }) {
   const router = useRouter();
@@ -282,53 +282,210 @@ export function Purchase({ product: p, preferred }: { product: Product; preferre
   );
 }
 
+function CartLineRow({ line: l }: { line: Basket['lines'][number] }) {
+  const router = useRouter();
+  const qtyId = useId();
+  const [qty, setQty] = useState(l.quantity);
+  const [pending, start] = useTransition();
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+
+  const unchanged = qty.trim() === l.quantity;
+  const atMin = isAtMinimum(qty, '1');
+
+  function nudge(direction: 1 | -1) {
+    if (pending) return;
+    setNotice(null);
+    setQty((prev) => stepQuantity(prev, '1', '1', direction));
+  }
+
+  function updateQuantity(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const trimmed = qty.trim();
+    if (!/^(0|[1-9]\d{0,10})(\.\d{1,6})?$/.test(trimmed) || /^0(\.0{1,6})?$/.test(trimmed)) {
+      setNotice({ tone: 'error', text: 'Enter a positive quantity (up to 6 decimal places).' });
+      return;
+    }
+    setNotice(null);
+    start(async () => {
+      try {
+        await send('cart/items', { unitId: l.unitId, quantity: trimmed }, 'PATCH');
+        setNotice({ tone: 'success', text: 'Quantity updated.' });
+        router.refresh();
+      } catch (err) {
+        setNotice({
+          tone: 'error',
+          text: err instanceof Error ? err.message : 'Unable to update quantity.',
+        });
+      }
+    });
+  }
+
+  function removeLine() {
+    if (pending) return;
+    setNotice(null);
+    start(async () => {
+      try {
+        await send('cart/items/' + l.unitId, {}, 'DELETE');
+        setConfirmRemove(false);
+        router.refresh();
+      } catch (err) {
+        setConfirmRemove(false);
+        setNotice({
+          tone: 'error',
+          text: err instanceof Error ? err.message : 'Unable to remove item.',
+        });
+      }
+    });
+  }
+
+  return (
+    <article className="panel cart-item">
+      <div className="cart-item-top">
+        <div className="cart-item-thumb" aria-hidden="true">
+          <Package size={24} strokeWidth={1.5} />
+        </div>
+        <div className="cart-item-meta">
+          <h3>{l.name}</h3>
+          <small className="cart-item-sku">
+            {l.sku} · {l.price ? '₹' + formatMoney(l.price) : 'Price unavailable'} / {l.unit}
+          </small>
+          {l.warning && <Alert tone="error">{l.warning}</Alert>}
+        </div>
+        <div className="cart-item-total">
+          <small>Line total</small>
+          <b>{l.total ? '₹' + formatMoney(l.total) : '—'}</b>
+        </div>
+      </div>
+
+      <div className="cart-item-controls">
+        <form className="cart-qty-form" onSubmit={updateQuantity} noValidate>
+          <label htmlFor={qtyId} className="sr-only">
+            Quantity for {l.name} ({l.unit})
+          </label>
+          <div className="cart-qty-stepper">
+            <button
+              type="button"
+              className="outline pdp-qty-step"
+              aria-label={'Decrease quantity for ' + l.name}
+              disabled={pending || atMin}
+              onClick={() => nudge(-1)}
+            >
+              <Minus size={16} aria-hidden />
+            </button>
+            <input
+              id={qtyId}
+              name="quantity"
+              type="number"
+              inputMode="decimal"
+              min="0.000001"
+              step="any"
+              value={qty}
+              disabled={pending}
+              onChange={(e) => {
+                setQty(e.target.value);
+                if (notice) setNotice(null);
+              }}
+            />
+            <button
+              type="button"
+              className="outline pdp-qty-step"
+              aria-label={'Increase quantity for ' + l.name}
+              disabled={pending}
+              onClick={() => nudge(1)}
+            >
+              <Plus size={16} aria-hidden />
+            </button>
+          </div>
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={pending || unchanged}
+            loading={pending}
+          >
+            {pending ? 'Working…' : 'Update'}
+          </Button>
+        </form>
+
+        <Button
+          type="button"
+          variant="ghost"
+          className="cart-remove-btn"
+          disabled={pending}
+          onClick={() => setConfirmRemove(true)}
+        >
+          <Trash2 size={16} aria-hidden />
+          <span>Remove</span>
+        </Button>
+      </div>
+
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+
+      <ConfirmDialog
+        open={confirmRemove}
+        title="Remove item"
+        description={'Remove ' + l.name + ' (' + l.unit + ') from your cart?'}
+        confirmLabel="Remove"
+        tone="danger"
+        pending={pending}
+        onCancel={() => {
+          if (!pending) setConfirmRemove(false);
+        }}
+        onConfirm={removeLine}
+      />
+    </article>
+  );
+}
+
 export function CartLines({ basket }: { basket: Basket }) {
+  const router = useRouter();
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, startClear] = useTransition();
+  const [clearError, setClearError] = useState('');
+
+  function clearCart() {
+    if (clearing) return;
+    setClearError('');
+    startClear(async () => {
+      try {
+        await send('cart', {}, 'DELETE');
+        setConfirmClear(false);
+        router.refresh();
+      } catch (err) {
+        setConfirmClear(false);
+        setClearError(err instanceof Error ? err.message : 'Unable to clear cart.');
+      }
+    });
+  }
+
   return (
     <div className="stack">
       {basket.lines.map((l) => (
-        <section key={l.unitId} className="panel cartline">
-          <div>
-            <h3>{l.name}</h3>
-            <p>
-              {l.sku} · {l.price ? '₹' + l.price : 'Unavailable'} / {l.unit}
-            </p>
-            {l.warning && (
-              <p role="alert" className="error">
-                {l.warning}
-              </p>
-            )}
-          </div>
-          <Form
-            key={l.quantity}
-            label="Update"
-            secondary
-            run={(f) =>
-              send('cart/items', { unitId: l.unitId, quantity: value(f, 'quantity') }, 'PATCH')
-            }
-          >
-            <Field
-              label="Quantity"
-              name="quantity"
-              type="number"
-              min="0.000001"
-              step="any"
-              defaultValue={l.quantity}
-            />
-          </Form>
-          <b>{l.total ? '₹' + l.total : '—'}</b>
-          <Form
-            label="Remove"
-            secondary
-            confirm={'Remove ' + l.name + '?'}
-            run={() => send('cart/items/' + l.unitId, {}, 'DELETE')}
-          />
-        </section>
+        <CartLineRow key={l.unitId + ':' + l.quantity + ':' + (l.total ?? '')} line={l} />
       ))}
-      <Form
-        label="Clear cart"
-        secondary
-        confirm="Remove all items from your cart?"
-        run={() => send('cart', {}, 'DELETE')}
+      <div className="cart-clear-row">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={clearing}
+          onClick={() => setConfirmClear(true)}
+        >
+          Clear cart
+        </Button>
+      </div>
+      {clearError && <Alert tone="error">{clearError}</Alert>}
+      <ConfirmDialog
+        open={confirmClear}
+        title="Clear cart"
+        description="Remove all items from your cart?"
+        confirmLabel="Clear cart"
+        tone="danger"
+        pending={clearing}
+        onCancel={() => {
+          if (!clearing) setConfirmClear(false);
+        }}
+        onConfirm={clearCart}
       />
     </div>
   );

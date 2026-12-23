@@ -96,3 +96,15 @@ export function isAtMinimum(raw: string, minimum: string): boolean {
   const scale = Math.max(q.scale, min.scale);
   return toBigInt(raw, scale) <= toBigInt(minimum, scale);
 }
+
+/**
+ * Display-only formatter that pads server-returned decimal strings to at least
+ * two fractional digits without performing floating-point or arithmetic math.
+ */
+export function formatMoney(raw: string): string {
+  const trimmed = raw.trim();
+  const match = /^(-?\d+)(?:\.(\d+))?$/.exec(trimmed);
+  if (!match) return raw;
+  const [, whole, frac = ''] = match;
+  return frac.length >= 2 ? trimmed : whole + '.' + frac.padEnd(2, '0');
+}

@@ -421,3 +421,24 @@ Screenshot inspection (ignored `test-results/`):
 - `pdp-390.png`, `pdp-768.png`, `pdp-1440.png`, `pdp-2560.png`: seamless `--surface` SVG framing (no dark border seam against `#1E1E1E` placeholders), clean breadcrumbs, SKU + `In stock` pill, `₹99.95 / PCS · Retail` box (`Excludes tax and local delivery`), neutral wholesale link when no tiers apply, clean selling-unit metadata (`PCS`), `−`/`+` stepper + gold `Add to cart`, `Specifications` table, `Sign in to save this product` on ultra-wide, zero horizontal overflow.
 - `pdp-gallery-1440.png`: circular `44px` Prev/Next buttons, `"Illustration only"` + `"2 of 3"` counter, 3 thumbnails with active gold border on thumbnail 2 (`side`).
 - `pdp-wholesale-1440.png`: authorized **`Wholesale pricing (PCS)`** table showing server-returned tier (`From 500 and above` → `₹95.00`) above the quantity stepper with zero fake discount claims.
+
+## Phase 9 · Slice 4 — Cart & Checkout UX
+
+23 December 2026 · Branch `feat/initial-fullstack-build` · Starting checkpoint `d46b3cb4ce02c1147403d4ddfd742def60f16820`. No backend API, Prisma schema, migration, `@shree/contracts`, financial, tax, delivery, payment, inventory, or auth changes.
+
+| Gate | Result |
+|---|---|
+| `npm run check` (initial) | PASS (exit 0, `2m16s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests, Next.js 16.5.2 & Nest builds) |
+| `npm run integration` | PASS (exit 0, `1m56s`, **49/49** passing, including server-side zero-total coupon checkout, digest/price-cutover immutability, and idempotent order replay) |
+| `npm run e2e` Run 1 (Chrome) | PASS (exit 0, `2m22s`, **2/2** passing, zero retries) |
+| Screenshot micro-polish (`styles.css` only) | Fixed `Email` label wrapping mid-word next to long UUID emails on `checkout-390.png` (`flex-shrink: 0` on `.summary-row dt`, `flex-wrap: wrap`, `margin-left: auto` on `dd`) and `.summary-row dd.gold` specificity for gold `Order total` |
+| `npm run check` (final, after CSS polish) | PASS (exit 0, `2m12s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests, Next.js 16.5.2 & Nest builds) |
+| `npm run e2e` Run 2 (Chrome, final) | PASS (exit 0, `2m21s`, **2/2** passing, zero retries): 9-width `/cart` & `/checkout` overflow (`320, 390, 430, 767, 768, 800, 1024, 1440, 2560`), empty cart axe, cart decimal-safe `−`/`+` stepper & server `Update` (`₹299.85` → `₹399.80` → `₹299.85`), `Clear cart` Escape cancel, `Remove item` safe `Cancel` focus + empty cart + re-add, known customer account + default PIN card on `/checkout`, stale-preview `409` conflict recovery (`Prices or cart changed — review required`, submit disabled, `Refresh prices & delivery`), pending confirmation vs verified `Order confirmed` (`Not dispatched`, `−₹0.00`), and all axe-core scans |
+| `git diff --check` & CSS `#hex` scan | PASS (zero whitespace errors; zero `#hex` colors in `apps/web/src/app/styles.css`) |
+| `SHREE_BROWSER=edge npm run e2e`, Firefox, WebKit, manual screen reader | NOT RUN in Slice 4 |
+| Zero-total checkout in browser E2E | NOT RUN in E2E (coupon activation disabled without approved settlement policy); verified at API/DB level in `financial.integration.ts` (`49/49`) |
+
+Screenshot inspection (ignored `test-results/`):
+- `cart-390.png`, `cart-768.png`, `cart-1440.png`: crisp `Home / Cart` breadcrumb, placeholder package icon box, clean SKU/unit price/line total, `−`/`+` stepper + `Update` + destructive `Remove`, `Clear cart`, sticky desktop `Order summary` with honest `"Calculated at delivery review"` rows, `Review delivery`, and disabled `Checkout unavailable` with lock icon. (Fixed mobile bottom nav overlays lower summary in `fullPage` captures at `390px` as expected for `position: fixed`.)
+- `checkout-390.png`, `checkout-768.png`, `checkout-1440.png`: clear 3-step structure (`1. Customer account` `Known`, `2. Delivery details` `Required` with default shipping preselected and full address card, `3. Current prices & review`), unbroken `Email` label with wrapped UUID email on `390px`, gold `₹303.97` `Order total`, honest disabled-payment notice, and `Place local test order`.
+- `confirmation.png`, `confirmation-1440.png`: distinct `Order` (`CONFIRMED`), `Payment` (`PAID`), and `Fulfilment` (`Not dispatched`) `StatusPill`s, `Payment verified` success `Alert`, vertical gold `Order activity` timeline with IST timestamps, `−₹0.00` display padding, gold `₹303.97` total, and `PIN 999999` delivery card.

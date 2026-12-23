@@ -173,3 +173,10 @@ The Edge directory regression initially timed out after a navigation and form su
 - **Related products scope:** `More in {category}` queries `GET /api/v1/products?category=<categorySlug>` (same active category, excluding the current product, max 4 cards); no behavioral or cross-category recommendation API exists.
 - **Wholesale eligibility message nuance:** Public `Product` payloads return `tiers` strictly for active approved wholesale buyers and `[]` for everyone else, so the UI shows a neutral wholesale link rather than distinguishing retail vs pending wholesale applications.
 - **Cross-browser verification:** `SHREE_BROWSER=edge`, Firefox, WebKit, and manual screen-reader checks remain scheduled for Slice 8.
+
+## Phase 9 · Slice 4 limitations & observations (23 December 2026)
+
+- **`Basket` API omits product image, slug, minimum, and step:** Cart lines display a uniform honest package placeholder icon (`Package`) and use `step='1'` for nudge buttons while allowing decimal input (`min="0.000001" step="any"`) validated server-side. Enriching cart rows with product links/thumbnails/unit constraints requires an approved contract/API slice.
+- **No live checkout/payment/delivery rules in ordinary environment:** Cart displays `"Checkout unavailable"` (disabled) and honest `"Calculated at delivery review"` rows until approved delivery, tax, and Razorpay settlement policies are enabled by the owner.
+- **Zero-total browser E2E note:** Zero-total coupon order confirmation (`NOT_REQUIRED`, `CONFIRMED`, 0 `PaymentAttempt` rows) is verified against PostgreSQL in `apps/api/test/financial.integration.ts`; browser E2E cannot activate coupons while settlement policy remains disabled.
+- **Cross-browser & integration sequencing note:** `npm run integration` (49/49) ran prior to the final CSS-only micro-polish in `styles.css`; `SHREE_BROWSER=edge`, Firefox, WebKit, and manual screen-reader checks remain scheduled for Slice 8.
