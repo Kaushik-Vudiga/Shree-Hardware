@@ -1,0 +1,14 @@
+{
+  "name": "@shree/ui",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./index.tsx",
+    "./client": "./client.tsx",
+    "./tokens.css": "./tokens.css"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  }
+}

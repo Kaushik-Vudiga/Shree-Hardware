@@ -1,0 +1,12 @@
+**/dist
+**/generated
+**/.next
+**/node_modules
+**/next-env.d.ts
+source-material
+design-references
+specifications
+prompts
+README.md
+AGENTS.md
+package-lock.json
