@@ -157,3 +157,11 @@ The Edge directory regression initially timed out after a navigation and form su
 - **Admin minor formatting note (`admin-nav-*.png`):** `Latest orders` displays UUID order numbers and integer amounts without trailing `.00` in some views (tracked for Slice 7 admin polish).
 - **Edge & non-Chromium browsers in Slice 1:** `npm run e2e` ran on Chrome only in Slice 1; rerun Edge (`SHREE_BROWSER=edge`) and cross-browser/manual assistive-tech checks in Slice 8.
 - **Integration suite sequencing note:** `npm run integration` (49/49) ran prior to the client-only `ConfirmDialog`/`Drawer` unmount tweak in `packages/ui/client.tsx` (backend/API/DB untouched).
+
+## Phase 9 · Slice 2 findings & remaining limitations (23 December 2026)
+
+- **`GET /api/v1/categories` `take: 100` cap (backend unchanged):** Read-only audit confirmed `Catalogue.categories()` returns at most 100 active rows (`displayOrder ASC, name ASC`) with no public pagination, total count, or `GET /api/v1/categories/:slug` endpoint (`shree_hardware_test` currently has 358 active categories; `dev`/`demo` have 6). Without silently expanding Slice 2 into backend work, the storefront now transparently surfaces this limit in the Category drawer, homepage category note, and `/search` `Category` selector whenever `categories.length >= 100`. Real server-side pagination/search for >100 live categories requires an approved backend API slice.
+- **No public `GET /api/v1/brands` endpoint:** Homepage brand chips derive solely from brands present on currently displayed featured/latest products (`"From currently shown items"`). Full brand directory discovery requires a public brands API endpoint.
+- **Placeholder SVG backdrop contrast:** `/placeholders/front.svg` contains a slightly darker baked-in background than `--elevated` (cosmetic; replaced when licensed product photography arrives).
+- **Header sub-nav clipping resolved:** Replaced `overflow-x: auto` clipping with the accessible `Categories` `<Drawer>` and responsive quick links (`max-width: 18ch`, hidden cleanly at `<= 1023px`).
+- **Integration suite & cross-browser note:** `npm run integration` (49/49) ran prior to the final frontend-only fixes in `filter-panel.tsx`, `catalogue.tsx`, `styles.css`, and `e2e/shop.spec.mjs`; `SHREE_BROWSER=edge`, Firefox, WebKit, and manual screen-reader checks remain scheduled for Slice 8.

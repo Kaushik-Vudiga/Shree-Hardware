@@ -1,13 +1,9 @@
 import Link from 'next/link';
 import {
-  Heart,
   ShoppingCart,
   UserRound,
-  LayoutGrid,
   Search,
   Truck,
-  House,
-  Warehouse,
   ArrowRight,
   Hammer,
   Layers,
@@ -22,7 +18,9 @@ import {
   Boxes,
 } from 'lucide-react';
 import { get, me } from '../lib/server';
-import type { Basket, Category } from '@shree/contracts';
+import type { Basket } from '@shree/contracts';
+import type { CategoryNode } from '../lib/category';
+import { MobileStoreNav, StoreSubNav } from './store-nav';
 export function Glyph({ label, size = 36 }: { label: string; size?: number }) {
   const Icon = /paint/i.test(label)
     ? PaintRoller
@@ -60,11 +58,15 @@ export function Brand() {
   );
 }
 export async function Header() {
-  const [cart, user, categories] = await Promise.all([
-    get<Basket>('cart').catch(() => null),
-    me().catch(() => undefined),
-    get<Category[]>('categories').catch(() => []),
+  const [cartResult, userResult, categoriesResult] = await Promise.allSettled([
+    get<Basket>('cart'),
+    me(),
+    get<CategoryNode[]>('categories'),
   ]);
+  const cart = cartResult.status === 'fulfilled' ? cartResult.value : null;
+  const user = userResult.status === 'fulfilled' ? userResult.value : undefined;
+  const categories = categoriesResult.status === 'fulfilled' ? categoriesResult.value : [];
+  const categoriesFailed = categoriesResult.status === 'rejected';
   return (
     <>
       <a className="skip" href="#main">
@@ -73,7 +75,7 @@ export async function Header() {
       <header>
         <div className="utility">
           <div className="wrap row">
-            <Truck size={16} /> Local delivery <span className="grow" />
+            <Truck size={16} aria-hidden /> Local delivery <span className="grow" />
             <span>Development store · No live orders</span>
           </div>
         </div>
@@ -88,7 +90,7 @@ export async function Header() {
               placeholder="Search tools or SKU"
             />
             <button aria-label="Search">
-              <Search size={21} />
+              <Search size={21} aria-hidden />
             </button>
           </form>
           <Link
@@ -96,11 +98,11 @@ export async function Header() {
             className="row"
             aria-label={(user?.firstName ?? (user === null ? 'Sign in' : 'Account')) + ' · Account'}
           >
-            <UserRound />
+            <UserRound aria-hidden />
             <span>{user?.firstName ?? (user === null ? 'Sign in' : 'Account')}</span>
           </Link>
           <Link className="row" href="/cart">
-            <ShoppingCart />
+            <ShoppingCart aria-hidden />
             <span className="cart-label">Cart</span>{' '}
             {cart && (
               <b className="count">
@@ -110,53 +112,18 @@ export async function Header() {
             )}
           </Link>
         </div>
-        <nav className="wrap sub" aria-label="Store">
-          <Link href="/search">
-            <LayoutGrid size={18} /> All products
-          </Link>
-          {categories.slice(0, 5).map((c) => (
-            <Link key={c.id} href={'/categories/' + c.slug}>
-              {c.name}
-            </Link>
-          ))}
-          <span className="grow" />
-          {user && (
-            <Link href="/account/wishlist">
-              <Heart size={18} /> Wishlist
-            </Link>
-          )}
-          {!!user?.permissions.length && (
-            <Link href="/admin">
-              <Warehouse size={18} /> Admin
-            </Link>
-          )}
-          <Link href="/wholesale">
-            <Layers size={18} /> Wholesale
-          </Link>
-        </nav>
+        <StoreSubNav
+          categories={categories}
+          categoriesFailed={categoriesFailed}
+          signedIn={!!user}
+          isStaff={!!user?.permissions.length}
+        />
       </header>
-      <nav className="mobile" aria-label="Mobile navigation">
-        <Link href="/">
-          <House />
-          Home
-        </Link>
-        <Link href="/#categories">
-          <LayoutGrid />
-          Categories
-        </Link>
-        <Link href="/search#search">
-          <Search />
-          Search
-        </Link>
-        <Link href="/cart">
-          <ShoppingCart />
-          Cart
-        </Link>
-        <Link href="/account">
-          <UserRound />
-          Account
-        </Link>
-      </nav>
+      <MobileStoreNav
+        categories={categories}
+        categoriesFailed={categoriesFailed}
+        cartCount={cart?.lines.length ?? 0}
+      />
     </>
   );
 }

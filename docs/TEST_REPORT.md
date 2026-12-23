@@ -379,3 +379,27 @@ Screenshot inspection (ignored `test-results/`):
 - `admin-nav-1440.png`: sticky left `Admin workspace` sidebar visible, bottom bar hidden, 4-column metrics, clean dark industrial hierarchy.
 - `home-320.png`, `home-768.png`, `home-1440.png`: clean hero, search, gold CTA, zero page overflow; accumulated UUID test categories wrap in grid and clip horizontally inside the `overflow-x: auto` sub-nav (tracked for Slice 2).
 - `products.png`, `report-320.png`: consistent native input/select/textarea and button styling, solid `--gold` report chart bars (no hardcoded gradient), readable mobile stack with zero horizontal overflow. (Full-page mobile capture places fixed bottom nav at the viewport fold line as expected for `position: fixed`.)
+
+## Phase 9 · Slice 2 — Customer Storefront, Navigation & Catalogue Discovery
+
+23 December 2026 · Branch `feat/initial-fullstack-build` · Starting checkpoint `b7643906b6eb302790fed76c7bd13a3d754f8d0c`. No backend API, Prisma schema, migration, `@shree/contracts`, or PostgreSQL grant changes.
+
+| Gate | Result |
+|---|---|
+| `npm run check` (initial) | PASS (exit 0, `2m38s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests, Next.js 16.5.2 & Nest builds) |
+| `npm run integration` | PASS (exit 0, `2m17s`, **49/49** passing). *Note:* executed prior to the frontend-only fixes in `filter-panel.tsx`, `catalogue.tsx`, `styles.css`, and `e2e/shop.spec.mjs`; backend/API/DB untouched |
+| `npm run e2e` Run 1 (Chrome) | FAIL 1/2 (test 2 passed) — mobile `Apply filters` closed `<Drawer>` synchronously inside `onSubmit`, unmounting `<form>` before native GET submission. Fixed by removing `onSubmit` and keying `<CatalogueFilters key={params.toString()} />` |
+| Screenshot audit after Run 1 | Caught 3 CSS bugs: `.stack a` at `<= 767px` distorted `.product .art`/`.copy` inside `Browse` (scoped to `.stack > a, .heading > a`, added `width: 100%` and `minmax(0, 1fr)`), `.sub a` specificity beat `.sub-cat-* { display: none }` at `768px` (scoped to `.sub .sub-cat-*`), and inline filter form stacked at `768px` (aligned mobile drawer breakpoint to `800px` with balanced 3-col desktop grid) |
+| `npm run check` (after CSS & drawer fixes) | PASS (exit 0, `2m10s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests, builds) |
+| `npm run e2e` Run 2 (Chrome) | FAIL 1/2 (test 2 passed) — axe `label-content-name-mismatch` on `.filter-chip` (`aria-label` omitted visible chip text). Fixed by rendering `<span className="sr-only"> — remove filter</span>` after visible label |
+| `npm run check` (final, after chip a11y fix) | PASS (exit 0, `2m6s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests, Next.js 16.5.2 & Nest builds) |
+| `npm run e2e` Run 3 (Chrome, final) | PASS (exit 0, `2m4s`, **2/2** passing, zero retries): all 12 home widths (`320, 360, 390, 430, 767, 768, 800, 1024, 1280, 1440, 1920, 2560`), Category drawer (`first 100 published categories` notice + axe + Escape focus return), mobile Filters drawer (`Escape` focus return, gold `Apply filters`, active filter chip + single-chip removal + axe), desktop `/search` breadcrumbs & `aria-current="page"` + axe, catalogue overflow at `768px`/`390px`, `reduced-motion: reduce`, and all existing storefront/admin/wholesale flows |
+| `git diff --check` & CSS hex scan | PASS (zero whitespace errors; zero `#hex` colors in `apps/web/src/app/styles.css`) |
+| `SHREE_BROWSER=edge npm run e2e`, Firefox, WebKit, manual screen reader | NOT RUN in Slice 2 |
+
+DB category/catalogue counts (read-only): `shree_hardware_dev` (`6` active categories, `6` active products, `0` featured, `0` brands), `shree_hardware_test` (`358` active categories, `182` active products pre-E2E / `197` post-runs, `2` featured, `88` brands), `shree_hardware_demo` (`6` active categories, `6` active products, `0` featured, `0` brands).
+
+Screenshot inspection (ignored `test-results/`):
+- `home-390.png`, `home-800.png`, `home-768.png`, `home-1440.png`, `home-2560.png`: zero horizontal overflow; crisp `Categories` drawer button + `All products` + `Wholesale` bar (truncated category links cleanly hidden at `<= 1023px`, bounded `max-width: 18ch` on wide desktop); hero with gold `Shop all products` + outline `View featured`; balanced category grid (`<= 12` tiles) with honest 100-category API note; `Featured products` section with gold `Featured` badges and `In stock` pills on `home-2560.png`.
+- `category-drawer-1440.png`: accessible left `<Drawer>` with `Filter categories` search, honest `first 100 published categories` `Alert`, and scrollable list.
+- `catalogue-390.png`, `catalogue-768.png`, `catalogue-1440.png`: mobile/tablet `Filters` drawer trigger above the fold (`<= 800px`), balanced 3-column desktop filter panel with full-width `.filters-actions`, full-width `.art` boxes, aligned prices & `In stock` pills, active `All products` state, crisp `Home / All products` breadcrumb. (Minor pre-existing asset observation: `/placeholders/front.svg` embeds a slightly darker rectangle than `--elevated`.)

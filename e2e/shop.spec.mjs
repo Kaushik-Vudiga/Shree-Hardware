@@ -363,17 +363,38 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.goto('/');
   await shopper.getByLabel('Search products or SKU').fill(code);
   await shopper.getByLabel('Search products or SKU').press('Enter');
-  await shopper.getByLabel('Minimum retail price').fill('99.95');
-  await shopper.getByLabel('Maximum retail price').fill('99.95');
-  await shopper.getByRole('combobox', { name: 'Stock', exact: true }).selectOption('available');
-  const applyBtn = shopper.getByRole('button', { name: 'Apply filters' });
+  // Mobile (390px) uses the accessible Filters drawer with Escape dismissal & focus restoration.
+  const filtersTrigger = shopper.getByRole('button', { name: /Filters/ });
+  await expect(filtersTrigger).toBeVisible();
+  await filtersTrigger.click();
+  const filterDrawer = shopper.getByRole('dialog', { name: 'Filter & sort products' });
+  await expect(filterDrawer).toBeVisible();
+  await shopper.keyboard.press('Escape');
+  await expect(filterDrawer).toBeHidden();
+  await expect(filtersTrigger).toBeFocused();
+  await filtersTrigger.click();
+  await expect(filterDrawer).toBeVisible();
+  await filterDrawer.getByLabel('Minimum retail price').fill('99.95');
+  await filterDrawer.getByLabel('Maximum retail price').fill('99.95');
+  await filterDrawer
+    .getByRole('combobox', { name: 'Stock', exact: true })
+    .selectOption('available');
+  const applyBtn = filterDrawer.getByRole('button', { name: 'Apply filters' });
   await expect(applyBtn).toHaveCSS('background-color', 'rgb(200, 169, 107)');
   await applyBtn.click();
   await shopper.waitForURL(/minPrice=99.95/);
+  const stockChip = shopper.getByRole('link', { name: 'Stock: In stock — remove filter' });
+  await expect(stockChip).toBeVisible();
   await auditPage(shopper, 'Mobile catalogue filters');
   expect(
     await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBeTruthy();
+  // Safe single-chip removal drops only stock filter while keeping price & search params.
+  await stockChip.click();
+  await shopper.waitForURL(
+    (url) => url.searchParams.get('minPrice') === '99.95' && !url.searchParams.has('stock'),
+  );
+  await expect(stockChip).toHaveCount(0);
   await shopper
     .getByRole('link', { name: /Fixture hammer/ })
     .first()
@@ -736,7 +757,9 @@ test('responsive home, keyboard, empty, errors and reduced motion', async ({ pag
     [360, 800],
     [390, 844],
     [430, 932],
+    [767, 1024],
     [768, 1024],
+    [800, 1024],
     [1024, 768],
     [1280, 720],
     [1440, 900],
@@ -747,10 +770,46 @@ test('responsive home, keyboard, empty, errors and reduced motion', async ({ pag
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'home overflow at ' + width,
     ).toBeTruthy();
-    if ([320, 390, 768, 1440].includes(width))
+    if ([320, 390, 768, 800, 1440, 2560].includes(width))
       await page.screenshot({ path: info.outputPath('home-' + width + '.png') });
   }
+  // Verify Category drawer opens, shows honest 100-category notice when truncated, and restores focus on Escape.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const catBtn = page.getByRole('navigation', { name: 'Store' }).getByRole('button', { name: 'Categories' });
+  await catBtn.click();
+  const catDrawer = page.getByRole('dialog', { name: 'Shop by category' });
+  await expect(catDrawer).toBeVisible();
+  await expect(catDrawer.getByText(/first 100 published categories/i)).toBeVisible();
+  await auditPage(page, 'Category drawer');
+  await page.screenshot({ path: info.outputPath('category-drawer-1440.png') });
+  await page.keyboard.press('Escape');
+  await expect(catDrawer).toBeHidden();
+  await expect(catBtn).toBeFocused();
+  // Verify desktop /search active nav, breadcrumbs, and filter layout without overflow.
+  await page.goto('/search');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Store' }).getByRole('link', { name: 'All products' }),
+  ).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('button', { name: 'Apply filters' })).toBeVisible();
+  await auditPage(page, 'Desktop catalogue');
+  await page.screenshot({ path: info.outputPath('catalogue-1440.png') });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'catalogue overflow at 768',
+  ).toBeTruthy();
+  await page.screenshot({ path: info.outputPath('catalogue-768.png') });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    'catalogue overflow at 390',
+  ).toBeTruthy();
+  await page.screenshot({ path: info.outputPath('catalogue-390.png') });
+  await page.goto('/');
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.getByRole('link', { name: 'Shop all products' })).toHaveCSS(
     'transition-duration',
