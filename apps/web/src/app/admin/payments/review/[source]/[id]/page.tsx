@@ -1,7 +1,17 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Alert, Badge, Breadcrumbs } from '@shree/ui';
 import { evidenceSource, id, type PaymentEvidence } from '@shree/contracts';
 import { get, me } from '../../../../../../lib/server';
+
+const classTone: Record<PaymentEvidence['classification'], 'error' | 'warning' | 'info' | 'neutral'> =
+  {
+    MISMATCH: 'error',
+    LATE: 'warning',
+    UNMATCHED: 'warning',
+    REVIEW: 'info',
+  };
+
 export default async function Detail({
   params,
 }: {
@@ -34,27 +44,56 @@ export default async function Detail({
   ];
   return (
     <section className="stack">
-      <Link className="gold" href="/admin/payments/review">
-        All payment exceptions
-      </Link>
-      <h1>Payment evidence</h1>
-      <article className="panel stack">
-        <h2>{row.classification}</h2>
-        <p>{reason[row.classification]}</p>
-        <dl className="stack">
+      <Breadcrumbs
+        items={[
+          { label: 'Admin', href: '/admin' },
+          { label: 'Payment review', href: '/admin/payments/review' },
+          { label: 'Evidence' },
+        ]}
+      />
+      <div className="admin-page-head">
+        <div>
+          <h1>Payment evidence</h1>
+          <small className="summary-muted">Access is logged. Read-only provider record.</small>
+        </div>
+        <div className="admin-page-actions">
+          <Link className="outline" href="/admin/payments/review">
+            All payment exceptions
+          </Link>
+        </div>
+      </div>
+
+      <article className="panel admin-record-card">
+        <div className="admin-status-bar">
+          <h2>{row.classification}</h2>
+          <Badge tone={classTone[row.classification]}>{row.source}</Badge>
+        </div>
+        <Alert tone={classTone[row.classification] === 'error' ? 'error' : 'info'}>
+          {reason[row.classification]}
+        </Alert>
+        <dl className="admin-dl">
           {facts.map(([name, value]) => (
-            <div key={name} className="between">
+            <div key={name}>
               <dt>{name}</dt>
-              <dd>{value ?? 'Unavailable'}</dd>
+              <dd className={name === 'Reference' || name === 'Attempt' ? 'admin-ref' : undefined}>
+                {value ?? 'Unavailable'}
+              </dd>
             </div>
           ))}
         </dl>
         {row.orderNumber && (
-          <Link className="outline" href={'/admin/orders?q=' + encodeURIComponent(row.orderNumber)}>
-            View order {row.orderNumber}
-          </Link>
+          <div>
+            <Link
+              className="outline"
+              href={'/admin/orders?q=' + encodeURIComponent(row.orderNumber)}
+            >
+              View order {row.orderNumber}
+            </Link>
+          </div>
         )}
-        <small>Access is logged. This view cannot confirm, resend or refund a payment.</small>
+        <small className="summary-muted">
+          This view cannot confirm, resend or refund a payment.
+        </small>
       </article>
     </section>
   );

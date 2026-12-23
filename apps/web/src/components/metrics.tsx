@@ -1,27 +1,31 @@
 import { IndianRupee, ClipboardList, CircleCheck, ReceiptText } from 'lucide-react';
 import type { Metrics } from '@shree/contracts';
+import { formatMoney } from '../lib/quantity';
+
 export function Indicators({ report: m }: { report: Metrics }) {
   return (
     <div className="metrics">
       {[
-        { label: 'Paid gross', value: '₹' + m.gross, icon: IndianRupee },
-        { label: 'All orders', value: m.orders, icon: ClipboardList },
-        { label: 'Paid orders', value: m.count, icon: CircleCheck },
-        { label: 'Average paid order', value: '₹' + m.average, icon: ReceiptText },
+        { label: 'Paid gross', value: '₹' + formatMoney(m.gross), icon: IndianRupee },
+        { label: 'All orders', value: String(m.orders), icon: ClipboardList },
+        { label: 'Paid orders', value: String(m.count), icon: CircleCheck },
+        { label: 'Average paid order', value: '₹' + formatMoney(m.average), icon: ReceiptText },
       ].map(({ label, value, icon: Icon }) => (
         <article className="panel" key={label}>
           <div className="row">
             <Icon className="gold" size={18} aria-hidden="true" />
             <small>{label}</small>
           </div>
-          <strong>{value}</strong>
+          <strong className="tabular-nums">{value}</strong>
         </article>
       ))}
     </div>
   );
 }
+
 export function SalesChart({ report: m }: { report: Metrics }) {
   const peak = Math.max(...m.days.map((d) => Number(d.gross)));
+  const peakDay = m.days.find((d) => Number(d.gross) === peak);
   return (
     <section className="panel stack">
       <div className="between">
@@ -30,13 +34,16 @@ export function SalesChart({ report: m }: { report: Metrics }) {
       </div>
       {peak > 0 ? (
         <figure aria-label="Gross order value by day in rupees. Daily values are in the table below.">
-          <figcaption>Peak ₹{m.days.find((d) => Number(d.gross) === peak)?.gross}</figcaption>
+          <figcaption className="tabular-nums">
+            Peak ₹{peakDay ? formatMoney(peakDay.gross) : '0.00'}
+            {peakDay ? ' · ' + peakDay.date : ''}
+          </figcaption>
           <div aria-hidden="true" className="bars">
             {m.days.map((d) => (
               <div
                 key={d.date}
                 style={{ height: (Number(d.gross) * 100) / peak + '%' }}
-                title={d.date + ' · ₹' + d.gross}
+                title={d.date + ' · ₹' + formatMoney(d.gross)}
               />
             ))}
           </div>
@@ -46,11 +53,11 @@ export function SalesChart({ report: m }: { report: Metrics }) {
           </div>
         </figure>
       ) : (
-        <p>No paid orders in this period.</p>
+        <p className="summary-muted">No paid orders in this period.</p>
       )}
       <div className="data-grid" role="region" aria-label="Daily order data" tabIndex={0}>
         <table>
-          <caption>Order creation date in India</caption>
+          <caption>Order creation date in India (IST)</caption>
           <thead>
             <tr>
               {['Date', 'Orders', 'Paid', 'Cancelled', 'Paid gross'].map((h) => (
@@ -67,10 +74,10 @@ export function SalesChart({ report: m }: { report: Metrics }) {
               .map((d) => (
                 <tr key={d.date}>
                   <th scope="row">{d.date}</th>
-                  <td>{d.orders}</td>
-                  <td>{d.paid}</td>
-                  <td>{d.cancelled}</td>
-                  <td>₹{d.gross}</td>
+                  <td className="tabular-nums">{d.orders}</td>
+                  <td className="tabular-nums">{d.paid}</td>
+                  <td className="tabular-nums">{d.cancelled}</td>
+                  <td className="tabular-nums">₹{formatMoney(d.gross)}</td>
                 </tr>
               ))}
           </tbody>

@@ -1,7 +1,9 @@
 import Link from 'next/link';
+import { Alert, Badge, Breadcrumbs, EmptyState, Pagination, StatusPill } from '@shree/ui';
 import { draftQuery, topics, type PageSlice, type ProposalRow } from '@shree/contracts';
-import { me, get } from '../../../lib/server';
+import { get, me } from '../../../lib/server';
 import { Draft, Review } from './proposal';
+
 export default async function Configuration({
   searchParams,
 }: {
@@ -16,20 +18,47 @@ export default async function Configuration({
     ...params,
     ...(params.code === '' ? { code: undefined } : {}),
   });
-  if (!parsed.success) return <Link href="/admin/configuration">Clear invalid filters</Link>;
+  if (!parsed.success) {
+    return (
+      <section className="stack">
+        <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Configuration' }]} />
+        <h1>Configuration proposals</h1>
+        <Alert tone="error" title="Invalid configuration filters">
+          Check your topic, proposal code, and page number.
+        </Alert>
+        <div>
+          <Link className="outline" href="/admin/configuration">
+            Clear invalid filters
+          </Link>
+        </div>
+      </section>
+    );
+  }
   const { topic, code, page } = parsed.data;
   const url = (n: number) =>
     '?' + new URLSearchParams({ topic, ...(code ? { code } : {}), page: String(n) });
   const { items, more } = await get<PageSlice<ProposalRow>>('admin/configuration' + url(page));
   const current = code && page === 1 ? items[0] : undefined;
+
   return (
     <section className="stack">
-      <h1>Configuration proposals</h1>
-      <p className="panel">
-        Inactive drafts only. Endorsement records a review and cannot change checkout, prices,
-        policy pages or invoices. Use synthetic values only. Never enter credentials.
-      </p>
-      <form className="filters" key={topic + code}>
+      <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Configuration' }]} />
+      <div className="admin-page-head">
+        <div>
+          <h1>Configuration proposals</h1>
+          <small className="summary-muted">
+            Use the same code for revisions. Use a new code for a different rule, SKU or delivery
+            area.
+          </small>
+        </div>
+      </div>
+
+      <Alert tone="warning" title="Inactive drafts only">
+        Endorsement records a review and cannot change checkout, prices, policy pages or invoices.
+        Use synthetic values only. Never enter credentials.
+      </Alert>
+
+      <form className="panel filters admin-filters" key={topic + (code ?? '') + '|' + page}>
         <label>
           Topic
           <select name="topic" defaultValue={topic}>
@@ -48,11 +77,18 @@ export default async function Configuration({
             placeholder="Leave blank to browse"
           />
         </label>
-        <button className="action">Open history</button>
+        <div className="admin-filter-actions">
+          <button type="submit" className="action">
+            Open history
+          </button>
+          {code && (
+            <Link className="outline" href={'/admin/configuration?topic=' + topic}>
+              Reset
+            </Link>
+          )}
+        </div>
       </form>
-      <p>
-        Use the same code for revisions. Use a new code for a different rule, SKU or delivery area.
-      </p>
+
       {code && page === 1 && actor.permissions.includes('configuration.draft') && (
         <Draft
           key={topic + code + (current?.version ?? 0)}
@@ -61,45 +97,64 @@ export default async function Configuration({
           prior={current}
         />
       )}
+
       <h2>{topic} history</h2>
-      {!items.length && <p>No proposals found.</p>}
-      {items.map((row) => (
-        <article key={row.id} className="panel stack">
-          <Link className="gold" href={'?topic=' + topic + '&code=' + row.code} prefetch={false}>
-            {row.code} · Version {row.version}
-          </Link>
-          <p>
-            {row.review?.decision ?? 'DRAFT'} · Inactive ·{' '}
-            {row.mine ? 'Your proposal' : 'Staff proposal'}
-          </p>
-          <small>
-            Proposed from {row.validFrom.slice(0, 10)} until{' '}
-            {row.validUntil?.slice(0, 10) ?? 'open end'} · IST
-          </small>
-          <dl className="stack">
-            {Object.entries(row.body).map(([name, v]) => (
-              <div key={name} className="between">
-                <dt>{name.replace(/[A-Z]/g, ' $&')}</dt>
-                <dd>{v || 'Unspecified'}</dd>
+
+      {!items.length ? (
+        <EmptyState
+          title="No proposals found"
+          description={
+            code
+              ? 'No saved versions exist for this code yet. Create a draft above if authorized.'
+              : 'No proposals recorded for this topic yet.'
+          }
+        />
+      ) : (
+        items.map((row) => (
+          <article key={row.id} className="panel admin-record-card">
+            <div className="between">
+              <Link className="gold" href={'?topic=' + topic + '&code=' + row.code} prefetch={false}>
+                <strong>
+                  {row.code} · Version {row.version}
+                </strong>
+              </Link>
+              <div className="admin-status-bar">
+                <StatusPill status={row.review?.decision ?? 'DRAFT'} />
+                <Badge tone="neutral">{row.mine ? 'Your proposal' : 'Staff proposal'}</Badge>
               </div>
-            ))}
-          </dl>
-          {row.review && (
-            <p>
-              Review · {row.review.createdAt.slice(0, 10)} · {row.review.note}
+            </div>
+            <p className="summary-muted">
+              {row.review?.decision ?? 'DRAFT'} · Inactive · Proposed from{' '}
+              {row.validFrom.slice(0, 10)} until {row.validUntil?.slice(0, 10) ?? 'open end'} · IST
             </p>
-          )}
-          {current?.id === row.id &&
-            !row.review &&
-            !row.mine &&
-            actor.permissions.includes('configuration.review') && <Review id={row.id} />}
-        </article>
-      ))}
-      <nav className="between" aria-label="Proposal pages">
-        {page > 1 && <Link href={url(page - 1)}>Previous</Link>}
-        <span>Page {page}</span>
-        {more && page < 10000 && <Link href={url(page + 1)}>Next</Link>}
-      </nav>
+            <dl className="admin-dl">
+              {Object.entries(row.body).map(([name, v]) => (
+                <div key={name}>
+                  <dt>{name.replace(/[A-Z]/g, ' $&')}</dt>
+                  <dd>{v || 'Unspecified'}</dd>
+                </div>
+              ))}
+            </dl>
+            {row.review && (
+              <p className="summary-muted">
+                Review · {row.review.createdAt.slice(0, 10)} · {row.review.note}
+              </p>
+            )}
+            {current?.id === row.id &&
+              !row.review &&
+              !row.mine &&
+              actor.permissions.includes('configuration.review') && <Review id={row.id} />}
+          </article>
+        ))
+      )}
+
+      <Pagination
+        page={page}
+        more={more && page < 10000}
+        prevHref={page > 1 ? url(page - 1) : undefined}
+        nextHref={more && page < 10000 ? url(page + 1) : undefined}
+        label="Proposal pages"
+      />
     </section>
   );
 }

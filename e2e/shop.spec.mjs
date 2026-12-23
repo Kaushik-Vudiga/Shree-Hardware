@@ -114,6 +114,10 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
       await page.screenshot({ path: info.outputPath('admin-nav-' + width + '.png') });
   }
   await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(
+    page.locator('aside#tools').getByRole('link', { name: 'Dashboard', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
+  await auditPage(page, 'Admin dashboard');
   await page.screenshot({ path: info.outputPath('dashboard.png') });
   await page.getByRole('link', { name: 'Staff access', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Staff access', exact: true })).toBeVisible();
@@ -130,7 +134,11 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.getByRole('link', { name: 'Diagnostics', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Worker diagnostics' })).toBeVisible();
   await expect(page.getByText(/External delivery disabled/)).toBeVisible();
+  await expect(
+    page.locator('aside#tools').getByRole('link', { name: 'Diagnostics', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
   await auditPage(page, 'Worker diagnostics');
+  await page.screenshot({ path: info.outputPath('admin-diagnostics-1440.png'), fullPage: true });
   const proposalCode = 'CASE-' + randomUUID().slice(0, 8).toUpperCase();
   await page.getByRole('link', { name: 'Configuration', exact: true }).click();
   await page.getByLabel('Topic').selectOption('OPERATIONS');
@@ -290,6 +298,30 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   expect((await savedGallery).ok()).toBeTruthy();
   await auditPage(page, 'Gallery editor');
   await page.screenshot({ path: info.outputPath('products.png') });
+  // Verify Admin products across all 9 supported widths.
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [767, 1024],
+    [768, 1024],
+    [800, 1024],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'admin products overflow at ' + width,
+    ).toBeTruthy();
+    if ([390, 1440].includes(width))
+      await page.screenshot({
+        path: info.outputPath('admin-products-' + width + '.png'),
+        fullPage: true,
+      });
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   await editor
     .getByRole('link', { name: /Wholesale pricing/ })
     .first()
@@ -343,6 +375,30 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await row.getByLabel('Reorder level in PCS').fill('10');
   await row.getByRole('button', { name: 'Update threshold' }).click();
   await expect(row.getByText('Threshold saved.')).toBeVisible();
+  await auditPage(page, 'Admin inventory');
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [767, 1024],
+    [768, 1024],
+    [800, 1024],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'admin inventory overflow at ' + width,
+    ).toBeTruthy();
+    if ([390, 1440].includes(width))
+      await page.screenshot({
+        path: info.outputPath('admin-inventory-' + width + '.png'),
+        fullPage: true,
+      });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('link', { name: 'All stock movements', exact: true }).click();
   await page.getByLabel('SKU, product, reason or reference').fill(code);
   await page.getByRole('combobox', { name: 'Movement type' }).selectOption('MANUAL_ADJUSTMENT');
@@ -464,6 +520,13 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await page.goto(page.url() + '&page=2');
   await expect(page.getByText(/No matching customers/)).toBeVisible();
   await page.getByRole('link', { name: 'Previous' }).click();
+  await page.screenshot({ path: info.outputPath('admin-customers-1440.png'), fullPage: true });
+  await page.getByRole('link', { name: 'Clear', exact: true }).click();
+  await page.waitForURL((url) => url.pathname === '/admin/customers' && !url.search);
+  await expect(page.getByRole('textbox', { name: 'Account ID', exact: true })).toHaveValue('');
+  await page.getByRole('textbox', { name: 'Account ID', exact: true }).fill(key);
+  await page.getByRole('button', { name: 'Search customers' }).click();
+  await expect(page.getByRole('link', { name: /Review customer/ })).toHaveCount(1);
   await page.getByRole('link', { name: /Review customer/ }).click();
   await expect(page.getByRole('heading', { name: 'Recent orders' })).toBeVisible();
   await expect(page.getByText('Wholesale account · None')).toBeVisible();
@@ -1031,9 +1094,37 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await page.goto('/admin/notifications');
     await expect(page.getByText('Paid order ready for processing.').first()).toBeVisible();
     await page.goto('/admin/orders');
+    await expect(
+      page.locator('aside#tools').getByRole('link', { name: 'Orders', exact: true }),
+    ).toHaveAttribute('aria-current', 'page');
     await page.getByLabel('Order, product or SKU').fill(code);
     await page.getByRole('button', { name: 'Filter orders' }).click();
     await page.waitForURL(/status=ALL/);
+    await expect(page.locator('details').filter({ hasText: code }).first()).toBeVisible();
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [430, 932],
+      [767, 1024],
+      [768, 1024],
+      [800, 1024],
+      [1024, 768],
+      [1440, 900],
+      [2560, 1440],
+    ]) {
+      await page.setViewportSize({ width, height });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'admin orders overflow at ' + width,
+      ).toBeTruthy();
+      if ([390, 1440].includes(width))
+        await page.screenshot({
+          path: info.outputPath('admin-orders-' + width + '.png'),
+          fullPage: true,
+        });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await auditPage(page, 'Admin orders');
     const order = page.locator('details').filter({ hasText: code }).first();
     await order.locator('summary').click();
     for (const stage of ['processing', 'packed', 'out for delivery', 'delivered']) {

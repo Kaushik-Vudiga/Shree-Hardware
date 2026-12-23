@@ -1,8 +1,11 @@
-import { Lookup } from './lookup';
 import Link from 'next/link';
-import { SimulationAction } from '../../../components/simulation';
-import { demo, me, get } from '../../../lib/server';
+import { Alert, Breadcrumbs, EmptyState, Pagination, StatusPill } from '@shree/ui';
 import { refundFilter, type RefundReview } from '@shree/contracts';
+import { SimulationAction } from '../../../components/simulation';
+import { formatMoney } from '../../../lib/quantity';
+import { demo, get, me } from '../../../lib/server';
+import { Lookup } from './lookup';
+
 export default async function Review({
   searchParams,
 }: {
@@ -11,7 +14,22 @@ export default async function Review({
   const user = await me();
   if (!user?.permissions.includes('payments.read')) return <h1>Payment access required</h1>;
   const input = refundFilter.safeParse(await searchParams);
-  if (!input.success) return <Link href="/admin/refunds">Clear invalid filters</Link>;
+  if (!input.success) {
+    return (
+      <section className="stack">
+        <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Refunds' }]} />
+        <h1>Refund review</h1>
+        <Alert tone="error" title="Invalid refund filters">
+          Check your date range, refund status, and page number.
+        </Alert>
+        <div>
+          <Link className="outline" href="/admin/refunds">
+            Clear invalid filters
+          </Link>
+        </div>
+      </section>
+    );
+  }
   const { page, status, from, to } = input.data;
   const path = (n: number) => '?' + new URLSearchParams({ from, to, page: String(n), status });
   const { rows, more, lookupEnabled } = await get<{
@@ -19,14 +37,28 @@ export default async function Review({
     rows: RefundReview[];
     more: boolean;
   }>('admin/refunds' + path(page));
+  const filtered = Boolean(status !== 'OPEN' || from || to);
+
   return (
     <section className="stack">
-      <h1>Refund review</h1>
-      <p>
-        Pending funds are reserved locally. Verify processing or failed refunds against the provider
-        before any further action. This screen cannot send payments.
-      </p>
-      <form className="filters">
+      <Breadcrumbs items={[{ label: 'Admin', href: '/admin' }, { label: 'Refunds' }]} />
+      <div className="admin-page-head">
+        <div>
+          <h1>Refund review</h1>
+          <small className="summary-muted">
+            Verify processing or failed refunds against the provider before any further action.
+          </small>
+        </div>
+      </div>
+
+      <Alert tone="info">
+        Pending funds are reserved locally. This screen cannot send payments.
+      </Alert>
+
+      <form
+        key={from + '|' + to + '|' + status + '|' + page}
+        className="panel filters admin-filters"
+      >
         <label>
           Updated from (IST)
           <input name="from" type="date" defaultValue={from} />
@@ -43,48 +75,86 @@ export default async function Review({
             ))}
           </select>
         </label>
-        <button className="action">Show refunds</button>
+        <div className="admin-filter-actions">
+          <button type="submit" className="action">
+            Show refunds
+          </button>
+          {filtered && (
+            <Link className="outline" href="/admin/refunds">
+              Reset
+            </Link>
+          )}
+        </div>
       </form>
-      {!rows.length && <p>No matching refunds.</p>}
-      {rows.map((row) => (
-        <article key={row.id} className="panel stack">
-          <div className="between">
-            <h2 className="gold">₹{row.amount}</h2>
-            <strong>{row.status}</strong>
-          </div>
-          <div>
-            {row.paymentAttempt?.order.orderNumber}
-            {row.paymentAttempt && (
-              <p>{row.returnRequest?.requestNumber ?? 'No associated return'}</p>
-            )}
-          </div>
-          <small>
-            Refund {row.id} · Updated{' '}
-            {new Date(row.updatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
-          </small>
-          {demo && row.status === 'PENDING' && user.permissions.includes('payments.refund') && (
-            <SimulationAction
-              path={'refunds/' + row.id + '/start'}
-              label="Start simulated refund"
-            />
-          )}
-          {row.status === 'FAILED' && (
-            <p className="error">Manual review required. Do not resubmit automatically.</p>
-          )}
-          {row.status === 'PROCESSING' && (
-            <>
-              <p>Awaiting a verified provider result. Funds remain held.</p>
-              {user.permissions.includes('payments.refund') && (
-                <Lookup id={row.id} enabled={lookupEnabled} />
+
+      {!rows.length ? (
+        <EmptyState
+          title="No matching refunds"
+          description={
+            filtered ? 'Try another status or clear date filters.' : 'No open refunds right now.'
+          }
+          action={
+            filtered ? (
+              <Link className="outline" href="/admin/refunds">
+                Clear filters
+              </Link>
+            ) : undefined
+          }
+        />
+      ) : (
+        rows.map((row) => (
+          <article key={row.id} className="panel admin-record-card">
+            <div className="between">
+              <h2 className="gold tabular-nums">₹{formatMoney(row.amount)}</h2>
+              <StatusPill status={row.status} />
+            </div>
+            <div className="admin-record-meta">
+              {row.paymentAttempt?.order.orderNumber && (
+                <Link
+                  className="gold admin-ref"
+                  href={'/admin/orders?q=' + encodeURIComponent(row.paymentAttempt.order.orderNumber)}
+                >
+                  {row.paymentAttempt.order.orderNumber}
+                </Link>
               )}
-            </>
-          )}
-        </article>
-      ))}
-      <nav className="between" aria-label="Refund pages">
-        {page > 1 && <Link href={path(page - 1)}>Previous</Link>}
-        {more && page < 10000 && <Link href={path(page + 1)}>Next</Link>}
-      </nav>
+              {row.paymentAttempt && (
+                <span>{row.returnRequest?.requestNumber ?? 'No associated return'}</span>
+              )}
+            </div>
+            <small className="admin-ref">
+              Refund {row.id} · Updated{' '}
+              {new Date(row.updatedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+            </small>
+            {demo && row.status === 'PENDING' && user.permissions.includes('payments.refund') && (
+              <SimulationAction
+                path={'refunds/' + row.id + '/start'}
+                label="Start simulated refund"
+              />
+            )}
+            {row.status === 'FAILED' && (
+              <Alert tone="error">Manual review required. Do not resubmit automatically.</Alert>
+            )}
+            {row.status === 'PROCESSING' && (
+              <>
+                <Alert tone="warning">
+                  Awaiting a verified provider result. Funds remain held.
+                </Alert>
+                {user.permissions.includes('payments.refund') && (
+                  <Lookup id={row.id} enabled={lookupEnabled} />
+                )}
+              </>
+            )}
+          </article>
+        ))
+      )}
+
+      <Pagination
+        page={page}
+        more={more && page < 10000}
+        prevHref={page > 1 ? path(page - 1) : undefined}
+        nextHref={more && page < 10000 ? path(page + 1) : undefined}
+        label="Refund pages"
+      />
     </section>
   );
 }
