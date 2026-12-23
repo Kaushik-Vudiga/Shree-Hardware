@@ -2,16 +2,19 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Address, Basket, Listing, ResponseBody } from '@shree/contracts';
+import { Alert, Badge, EmptyState } from '@shree/ui';
 import { Form, Field, value } from './forms';
 import { send } from '../lib/api';
+
 type Line = Pick<Basket['lines'][number], 'unitId' | 'name' | 'unit' | 'quantity' | 'sku'>;
+
 export function Composer({ addresses, basket }: { addresses: Address[]; basket: Basket }) {
   const [lines, set] = useState<Line[]>(basket.lines);
   const [found, results] = useState<Listing | null>(null);
   const router = useRouter();
   return (
     <div className="columns">
-      <section className="panel stack">
+      <section className="panel stack" aria-label="Find selling units">
         <h2>Find a product</h2>
         <Form
           label="Find selling units"
@@ -30,7 +33,7 @@ export function Composer({ addresses, basket }: { addresses: Address[]; basket: 
           <Field label="Product or SKU" name="query" maxLength={60} type="search" />
         </Form>
         {found && (
-          <p role="status">
+          <Alert tone="info">
             {found.count === 0
               ? 'No matching products.'
               : found.pages > 1
@@ -38,20 +41,38 @@ export function Composer({ addresses, basket }: { addresses: Address[]; basket: 
                 : found.count === 1
                   ? '1 product found.'
                   : found.count + ' products found.'}
-          </p>
+          </Alert>
         )}
         {found?.items.flatMap((p) =>
           p.variants.flatMap((v) =>
             v.units.map((u) => {
               const added = lines.some((l) => l.unitId === u.id);
               return (
-                <div className="stack" key={u.id}>
-                  <strong>
-                    {p.name} · {v.sku}
-                  </strong>
-                  <small>
-                    Minimum {u.minimum} {u.code} · Step {u.step}
+                <article className="checkout-address-card composer-result" key={u.id}>
+                  <div className="between">
+                    <strong>
+                      {p.name} · {v.sku}
+                    </strong>
+                    <Badge tone={u.available ? 'success' : 'error'}>
+                      {u.available ? 'In stock' : 'Out of stock'}
+                    </Badge>
+                  </div>
+                  <small className="summary-note">
+                    {u.code}
+                    {u.factor !== '1' || u.code !== v.base
+                      ? ' (1 ' + u.code + ' = ' + u.factor + ' ' + v.base + ')'
+                      : ''}
+                    {' · Min '}
+                    {u.minimum} {u.code} · Step {u.step}
                   </small>
+                  {u.price && (
+                    <small className="summary-note">
+                      Retail ₹{u.price} / {u.code}
+                      {u.tiers.length > 0
+                        ? ' · ' + u.tiers.length + ' wholesale tier(s) configured'
+                        : ''}
+                    </small>
+                  )}
                   <button
                     type="button"
                     className="outline"
@@ -71,19 +92,28 @@ export function Composer({ addresses, basket }: { addresses: Address[]; basket: 
                   >
                     {added ? 'Added' : 'Add'} {v.sku} · {u.code}
                   </button>
-                </div>
+                </article>
               );
             }),
           ),
         )}
       </section>
-      <section className="panel stack">
-        <h2>Request details · {lines.length}/50</h2>
-        {!lines.length && <p>Add at least one selling unit.</p>}
+
+      <section className="panel stack" aria-label="Quotation request lines">
+        <div className="between">
+          <h2>Request details</h2>
+          <Badge tone={lines.length ? 'gold' : 'neutral'}>{lines.length}/50</Badge>
+        </div>
+        {!lines.length && (
+          <EmptyState
+            title="No selling units added"
+            description="Add at least one selling unit from the search panel to submit a request."
+          />
+        )}
         <Form
           label="Submit quotation request"
           disabled={!lines.length || lines.length > 50}
-          confirm="Submit this request for review?"
+          confirm="Submit this request for review? It does not place an order or reserve stock."
           run={async (f) => {
             const result = await send<{ id: string }>('rfqs', {
               addressId: value(f, 'addressId'),
@@ -94,8 +124,8 @@ export function Composer({ addresses, basket }: { addresses: Address[]; basket: 
           }}
         >
           {lines.map((l) => (
-            <div className="stack" key={l.unitId}>
-              <b>{l.name}</b>
+            <div className="checkout-address-card composer-line" key={l.unitId}>
+              <strong>{l.name}</strong>
               <Field
                 label={l.sku + ' quantity in ' + l.unit}
                 name={l.unitId}

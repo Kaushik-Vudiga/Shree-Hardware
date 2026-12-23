@@ -1,13 +1,20 @@
 'use client';
 import type { Application } from '@shree/contracts';
+import { Alert } from '@shree/ui';
 import { Form, Field } from './forms';
 import { send } from '../lib/api';
+
 export function ProofUpload({ app }: { app: Application }) {
   if (app.status !== 'SUBMITTED') return null;
   const limit = app.proofMaxBytes;
   if (!limit)
-    return <p>Proof collection is disabled until the store confirms its document policy.</p>;
-  if (app.documents.length) return <p role="status">Registration proof received for review.</p>;
+    return (
+      <Alert tone="info">
+        Proof collection is disabled until the store confirms its document policy.
+      </Alert>
+    );
+  if (app.documents.length)
+    return <Alert tone="success">Registration proof received for review.</Alert>;
   return (
     <Form
       label="Upload proof"
@@ -37,6 +44,7 @@ export function ProofUpload({ app }: { app: Application }) {
     </Form>
   );
 }
+
 export function ReviewProof({ doc }: { doc: string }) {
   return (
     <Form

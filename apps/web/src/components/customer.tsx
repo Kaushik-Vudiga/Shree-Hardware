@@ -150,12 +150,14 @@ export function ApplicationForm({ addresses }: { addresses: Address[] }) {
       confirm="Submit these test business details for staff review?"
       run={(f) => send('wholesale', Object.fromEntries(f.entries()))}
     >
-      <Field label="Business name" name="businessName" />
+      <Field label="Business name" name="businessName" maxLength={100} />
       <label>
         Business type
         <select name="businessType">
           {apply.shape.businessType.options.map((o) => (
-            <option key={o}>{o}</option>
+            <option key={o} value={o}>
+              {o.replaceAll('_', ' ')}
+            </option>
           ))}
         </select>
       </label>
@@ -169,6 +171,9 @@ export function ApplicationForm({ addresses }: { addresses: Address[] }) {
           ))}
         </select>
       </label>
+      <small className="summary-note">
+        All fields are required. Approval requires independent staff review.
+      </small>
     </Form>
   );
 }
@@ -227,14 +232,19 @@ export function QuoteRequest({ basket, addresses }: { basket: Basket; addresses:
         setReceipt(result.id);
       }}
     >
-      {basket.lines.map((l) => (
-        <div key={l.unitId} className="between">
-          <strong>
-            {l.name} · {l.sku}
-          </strong>
-          {l.quantity} {l.unit}
-        </div>
-      ))}
+      <ul className="checkout-lines" role="list">
+        {basket.lines.map((l) => (
+          <li key={l.unitId} className="checkout-line">
+            <div>
+              <strong>{l.name}</strong>
+              <small>{l.sku}</small>
+            </div>
+            <b>
+              {l.quantity} {l.unit}
+            </b>
+          </li>
+        ))}
+      </ul>
       <label>
         Delivery address
         <select name="addressId">

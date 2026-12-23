@@ -187,3 +187,11 @@ The Edge directory regression initially timed out after a navigation and form su
 - **No external email verification or password reset delivery:** Profile displays `Email unverified` when `emailVerified` is `false` and notes verification delivery is disabled in local mode.
 - **Read-only session summary:** `/account/profile` shows current session start/expiry and count of other active sessions (`SessionSummary`); per-device session list/fingerprints are not supported by the API.
 - **Integration & cross-browser note:** `npm run integration` (49/49) ran prior to the 1-line `key` fix in `order-filters.tsx` (backend/API/DB untouched); `SHREE_BROWSER=edge`, Firefox, WebKit, and manual screen-reader checks remain scheduled for Slice 8.
+
+## Phase 9 · Slice 6 findings & deferred items (23 December 2026)
+
+- **Customer wholesale API omits `reviewNotes`, `submittedAt`, and `reviewedAt`:** `GET /api/v1/wholesale` exposes review notes and submission/review timestamps to staff only, so the customer UI honestly omits rejection reasons, approval timelines, and review criteria.
+- **No separate wholesale catalogue endpoint:** Approved active wholesale buyers view quantity pricing tiers directly on `/products/[slug]` (hidden for guests, retail customers, and unapproved applicants).
+- **`GET /api/v1/rfqs` `40`-row cap without `page`:** `/wholesale` surfaces an honest notice whenever `rfqs.length >= 40` directing buyers to paginated `/wholesale/quotations`.
+- **Single-RFQ revision comparison only:** Tabular `Compare quotation versions` compares revisions of the same RFQ (identical items, quantities, and selling units) using exact server decimal strings (`₹96`, `₹288`, `₹292`, `₹295.03`); cross-RFQ comparison and best-price rankings are not supported or invented.
+- **Minor copy & test notes:** `composer.tsx` renders `1 wholesale tier(s) configured` (cosmetic). `backlog.ts` can fail when active reservations left by an earlier suite expire mid-flight (`backlog.js:99` observed in Slice 6 Run 1; resolved immediately on rerun with 49/49 PASS and zero code/DB changes). `REJECTED`/`WITHDRAWN`/`SUSPENDED`/`EXPIRED`/API-error banners and `RFQ_LIST_CAP` notice lack fault-injected browser E2E coverage; `SHREE_BROWSER=edge`, Firefox, WebKit, and manual screen-reader checks remain scheduled for Slice 8.

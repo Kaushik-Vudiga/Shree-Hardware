@@ -648,10 +648,19 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(
     shopper.getByText('Delivery zones and charges have not been configured.'),
   ).toBeVisible();
+  // Before approval: unauthorized customer cannot see wholesale pricing tiers or quotation history.
+  await shopper.goto('/products/' + code);
+  await expect(shopper.getByRole('region', { name: 'Wholesale pricing tiers' })).toHaveCount(0);
+  await shopper.goto('/wholesale/quotations');
+  await expect(shopper.getByRole('heading', { name: 'Wholesale approval required' })).toBeVisible();
   await shopper.goto('/wholesale');
+  await expect(shopper.getByText('Not yet applied')).toBeVisible();
   await shopper.getByLabel('Business name').fill(code);
   await confirmAction(shopper, 'Submit application');
   await expect(shopper.getByText(/Account status.*SUBMITTED/)).toBeVisible();
+  await expect(shopper.getByText('Application pending review')).toBeVisible();
+  await auditPage(shopper, 'Wholesale pending');
+  await shopper.screenshot({ path: info.outputPath('wholesale-pending-390.png'), fullPage: true });
   const buffer = await sharp({
     create: { width: 40, height: 40, channels: 3, background: '#121212' },
   })
@@ -718,6 +727,32 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await shopper.screenshot({ path: info.outputPath('pdp-wholesale-1440.png') });
   await shopper.setViewportSize({ width: 390, height: 844 });
   await shopper.goto('/wholesale');
+  await expect(shopper.getByText('Wholesale access active')).toBeVisible();
+  // Verify Wholesale dashboard across all 9 supported widths.
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [767, 1024],
+    [768, 1024],
+    [800, 1024],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await shopper.setViewportSize({ width, height });
+    expect(
+      await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'wholesale overflow at ' + width,
+    ).toBeTruthy();
+    if ([390, 1440].includes(width))
+      await shopper.screenshot({
+        path: info.outputPath('wholesale-active-' + width + '.png'),
+        fullPage: true,
+      });
+  }
+  await shopper.setViewportSize({ width: 390, height: 844 });
+  await auditPage(shopper, 'Wholesale active dashboard');
   await shopper.getByRole('link', { name: 'Build custom request' }).click();
   await shopper
     .getByRole('button', { name: /^Remove .*PCS$/ })
@@ -735,9 +770,22 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await auditPage(shopper, 'RFQ composer');
   await shopper.screenshot({ path: info.outputPath('rfq-composer.png'), fullPage: true });
   await confirmAction(shopper, 'Submit quotation request');
-  await expect(shopper.getByText(/RFQ-/)).toBeVisible();
+  await expect(
+    shopper.getByRole('region', { name: 'Quotation requests' }).getByText(/RFQ-/),
+  ).toBeVisible();
   await shopper.goto('/wholesale/quotations');
   await expect(shopper.getByText(/RFQ-/)).toBeVisible();
+  await shopper.getByLabel('Request, product or SKU').fill('no-such-rfq-' + code);
+  await shopper.getByRole('button', { name: 'Filter requests' }).click();
+  await expect(shopper.getByText('No matching requests')).toBeVisible();
+  await shopper.getByRole('link', { name: 'Clear filters' }).click();
+  await shopper.waitForURL((url) => url.pathname === '/wholesale/quotations' && !url.search);
+  await expect(shopper.getByLabel('Request, product or SKU')).toHaveValue('');
+  await expect(shopper.getByText(/RFQ-/)).toBeVisible();
+  await shopper.setViewportSize({ width: 1440, height: 900 });
+  await auditPage(shopper, 'Wholesale quotations list');
+  await shopper.screenshot({ path: info.outputPath('wholesale-quotes-1440.png'), fullPage: true });
+  await shopper.setViewportSize({ width: 390, height: 844 });
   const zone = randomUUID();
   const fixture = new pg.Client({ connectionString });
   await fixture.connect();
@@ -779,14 +827,46 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await expect(offer.getByRole('button', { name: 'Send quotation' })).toBeEnabled();
     await page.screenshot({ path: info.outputPath('quote-builder.png') });
     await confirmAction(offer, 'Send quotation');
-    await expect(offer.getByText('Version 2 · SENT')).toBeVisible();
+    await expect(offer.getByRole('heading', { name: 'Version 2 · SENT' })).toBeVisible();
     await expect(offer.getByRole('heading', { name: 'Version 1 · WITHDRAWN' })).toBeVisible();
     await shopper.reload();
     await shopper.getByText('Review offer').click();
     await expect(shopper.getByText('Synthetic browser test only', { exact: true })).toBeVisible();
     await shopper.getByText('Compare quotation versions').click();
+    await expect(shopper.getByRole('table')).toBeVisible();
     await expect(shopper.getByText('₹96 → ₹97', { exact: true })).toBeVisible();
     await expect(shopper.getByText(/Previous terms · Original synthetic terms/)).toBeVisible();
+    // Toggle "Show changed fields only" and confirm unchanged row hides/restores cleanly.
+    const changedToggle = shopper.getByRole('checkbox', { name: 'Show changed fields only' });
+    await expect(shopper.getByRole('rowheader', { name: 'Delivery' })).toBeVisible();
+    await changedToggle.check();
+    await expect(shopper.getByRole('rowheader', { name: 'Delivery' })).toHaveCount(0);
+    await changedToggle.uncheck();
+    await expect(shopper.getByRole('rowheader', { name: 'Delivery' })).toBeVisible();
+    // Verify Quote comparison across all 9 supported widths (mobile stacked cards & desktop table).
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [430, 932],
+      [767, 1024],
+      [768, 1024],
+      [800, 1024],
+      [1024, 768],
+      [1440, 900],
+      [2560, 1440],
+    ]) {
+      await shopper.setViewportSize({ width, height });
+      expect(
+        await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'quote compare overflow at ' + width,
+      ).toBeTruthy();
+      if ([390, 1440].includes(width))
+        await shopper.screenshot({
+          path: info.outputPath('quote-compare-' + width + '.png'),
+          fullPage: true,
+        });
+    }
+    await shopper.setViewportSize({ width: 390, height: 844 });
     expect(
       await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBeTruthy();

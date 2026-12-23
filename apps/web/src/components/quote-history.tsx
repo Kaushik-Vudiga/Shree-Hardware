@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { requestFilter, type RFQ } from '@shree/contracts';
+import { Alert, Pagination } from '@shree/ui';
 import { get } from '../lib/server';
 import { Requests } from './requests';
 
@@ -12,15 +13,39 @@ export async function QuoteHistory({
 }) {
   const route = staff ? '/admin/quotations' : '/wholesale/quotations';
   const parsed = requestFilter.safeParse(query);
-  if (!parsed.success) return <Link href={route}>Reset invalid filters</Link>;
+  if (!parsed.success) {
+    return (
+      <div className="stack">
+        <Alert tone="error" title="Invalid request filters">
+          Check your search query or selected status and try again.
+        </Alert>
+        <div>
+          <Link className="outline" href={route}>
+            Reset invalid filters
+          </Link>
+        </div>
+      </div>
+    );
+  }
   const { q, page, status } = parsed.data;
   const params = (n: number) => '?' + new URLSearchParams({ q, status, page: String(n) });
-  const { items, more } = await get<{ items: RFQ[]; more: boolean }>(
-    (staff ? 'admin/' : '') + 'rfqs' + params(page),
-  );
+
+  let data: { items: RFQ[]; more: boolean } | null = null;
+  try {
+    data = await get<{ items: RFQ[]; more: boolean }>(
+      (staff ? 'admin/' : '') + 'rfqs' + params(page),
+    );
+  } catch {
+    data = null;
+  }
+
   return (
     <section className="stack">
-      <form className="filters" action={route}>
+      <form
+        key={q + '|' + status + '|' + page}
+        className="panel filters order-filters-panel"
+        action={route}
+      >
         <label>
           Request, product or SKU
           <input name="q" type="search" maxLength={80} defaultValue={q} />
@@ -35,15 +60,31 @@ export async function QuoteHistory({
             ))}
           </select>
         </label>
-        <button className="action">Filter requests</button>
-        <Link href={route}>Reset</Link>
+        <div className="order-filter-actions">
+          <button type="submit" className="action">
+            Filter requests
+          </button>
+          <Link href={route} className="outline">
+            Reset
+          </Link>
+        </div>
       </form>
-      <Requests staff={staff} items={items} />
-      <nav className="between" aria-label="Request pages">
-        {page > 1 && <Link href={route + params(page - 1)}>Previous</Link>}
-        <span>Page {page}</span>
-        {more && page < 10000 && <Link href={route + params(page + 1)}>Next</Link>}
-      </nav>
+      {!data ? (
+        <Alert tone="error" title="Quotations unavailable">
+          Unable to load quotation requests right now. Please try again.
+        </Alert>
+      ) : (
+        <>
+          <Requests staff={staff} items={data.items} filtered={!!q || status !== 'ALL'} />
+          <Pagination
+            page={page}
+            more={data.more && page < 10000}
+            prevHref={page > 1 ? route + params(page - 1) : undefined}
+            nextHref={data.more && page < 10000 ? route + params(page + 1) : undefined}
+            label="Request pages"
+          />
+        </>
+      )}
     </section>
   );
 }
