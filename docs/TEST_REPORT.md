@@ -442,3 +442,27 @@ Screenshot inspection (ignored `test-results/`):
 - `cart-390.png`, `cart-768.png`, `cart-1440.png`: crisp `Home / Cart` breadcrumb, placeholder package icon box, clean SKU/unit price/line total, `−`/`+` stepper + `Update` + destructive `Remove`, `Clear cart`, sticky desktop `Order summary` with honest `"Calculated at delivery review"` rows, `Review delivery`, and disabled `Checkout unavailable` with lock icon. (Fixed mobile bottom nav overlays lower summary in `fullPage` captures at `390px` as expected for `position: fixed`.)
 - `checkout-390.png`, `checkout-768.png`, `checkout-1440.png`: clear 3-step structure (`1. Customer account` `Known`, `2. Delivery details` `Required` with default shipping preselected and full address card, `3. Current prices & review`), unbroken `Email` label with wrapped UUID email on `390px`, gold `₹303.97` `Order total`, honest disabled-payment notice, and `Place local test order`.
 - `confirmation.png`, `confirmation-1440.png`: distinct `Order` (`CONFIRMED`), `Payment` (`PAID`), and `Fulfilment` (`Not dispatched`) `StatusPill`s, `Payment verified` success `Alert`, vertical gold `Order activity` timeline with IST timestamps, `−₹0.00` display padding, gold `₹303.97` total, and `PIN 999999` delivery card.
+
+## Phase 9 · Slice 5 — Customer Account Dashboard & Profile Polish
+
+23 December 2026 · Branch `feat/initial-fullstack-build` · Starting checkpoint `d914f40c0807985f315eeffdd44b29c9fa38c667`. No backend API, Prisma schema, migration, `@shree/contracts`, auth, session, order, payment, or fulfilment changes.
+
+| Gate | Result |
+|---|---|
+| `npm run check` Run 1 | FAIL (ESLint `11s`) — `react-hooks/error-boundaries` flagged JSX returned inside `try/catch` in `addresses/page.tsx`. Moved `data` fetch into `try/catch` and rendered `<Alert>` outside |
+| `npm run check` Run 2 | PASS (exit 0, `2m21s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests, Next.js 16.5.2 & Nest builds) |
+| `npm run integration` | PASS (exit 0, `3m12s`, **49/49** passing) |
+| `npm run e2e` Run 1 (Chrome) | FAIL 1/2 (test 2 passed) — real bug caught in `OrderFiltersForm`: after clicking `Clear filters`, the uncontrolled `<input name="q">` kept stale search text because `<form>` lacked a `key` synced to URL params. Added `key={filters.q + '\|' + filters.status + '\|' + filters.page}` in `order-filters.tsx` |
+| `npm run check` (final, after `order-filters.tsx` fix) | PASS (exit 0, `2m38s`: ESLint `--max-warnings=0`, strict TS, **7/7** unit/health tests, Next.js 16.5.2 & Nest builds) |
+| `npm run e2e` Run 2 (Chrome) | FAIL 1/2 (test 2 passed) — test raced `Clear filters` soft navigation against `selectOption('CANCELLED')`. Added explicit `waitForURL` + `toHaveValue('')` assertions |
+| `npm run e2e` Run 3 (Chrome) | FAIL 1/2 (test 2 passed) — profile reload assertion hit hidden mobile header `<span>Updated Fixture</span>` instead of `<dd>` inside `<main>`. Scoped locator to `shopper.locator('main')` |
+| `npm run e2e` Run 4 (Chrome, final) | PASS (exit 0, `2m30s`, **2/2** passing, zero retries): `/account` (no raw UUID leak + 9 widths + axe), `/account/profile` (edit name + reload persistence + restore + 9 widths + password rotation + axe), `/account/addresses` (9 widths + add/edit/delete secondary address via `ConfirmDialog` `Cancel` focus & `Escape` cancel + axe), `/account/orders` (9 widths + empty filter state + `Clear filters` input clear + `CANCELLED` filter + notification `Mark as read` + axe), `/account/orders/[id]` (separate `Order`/`Payment`/`Fulfilment` pills + `Not dispatched` + axe), and all existing storefront/PDP/cart/checkout/admin/wholesale flows |
+| `git diff --check` & CSS `#hex` scan | PASS (zero whitespace errors; zero `#hex` colors in `apps/web/src/app/styles.css`) |
+| `SHREE_BROWSER=edge npm run e2e`, Firefox, WebKit, manual screen reader | NOT RUN in Slice 5 |
+
+Screenshot inspection (ignored `test-results/`):
+- `account-390.png`, `account-768.png`, `account-1440.png`: clean `Home / Account` breadcrumb, account hero card with `Email unverified` `Badge` and `Sign out` (no raw UUID), responsive 3-col / 2-col / 1-col account navigation grid, zero horizontal overflow.
+- `profile-390.png`, `profile-1440.png`: crisp 2-column `Personal details` & `Sign-in security` cards, unbroken `Email` label with clean UUID wrapping on `390px`, `Edit profile` disclosure with `Profile saved.` confirmation, `Started`/`Expires by` IST times, `Other active sessions` badge, and `Change password` disclosure.
+- `addresses-390.png`, `addresses-1440.png`: `Address saved.` banner, 2-column desktop address grid, `PIN 999999` badge, honest `Delivery coverage not configured.` `Alert`, gold `Default shipping address` / `Default billing address` badges, and `Edit address` disclosure.
+- `account-orders-390.png`, `account-orders-1440.png`: clean `OrderFiltersForm` bar, order cards with gold `₹295.03` total, distinct `Order` (`CANCELLED`) and `Payment` (`Closed unpaid`) pills, honest `"Open order details for fulfilment and tracking."` note, and crisp `Unread`-badged notifications.
+- `account-order-detail-1440.png`: `Order confirmation` & `← My orders` header actions, separate `CANCELLED` / `Closed unpaid` / `Not dispatched` pills, `PIN 999999` delivery card, gold `₹295.03` total, and vertical gold `Status history` timeline (IST).

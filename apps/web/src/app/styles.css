@@ -2213,3 +2213,191 @@ body:has(dialog.ui-drawer[open]) {
     grid-template-columns: 1fr;
   }
 }
+
+/* Phase 9 Slice 5: Customer account dashboard, profile, addresses & orders */
+.account-heading {
+  margin-bottom: 4px;
+}
+.account-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.account-hero-info {
+  min-width: 0;
+  flex: 1;
+}
+.account-name-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.account-email {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.account-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.account-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-height: 120px;
+}
+.account-card:hover {
+  background: var(--elevated);
+  border-color: var(--gold);
+}
+.account-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.account-card-head h2 {
+  font-size: 17px;
+  flex: 1;
+}
+.account-card-arrow {
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.account-card p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.account-disclosure {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.account-disclosure.panel {
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+}
+.account-quick-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.account-text-links {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.account-text-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.account-address-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.account-address-head h2 {
+  font-size: 19px;
+}
+.account-address-lines {
+  color: var(--foreground);
+  line-height: 1.6;
+}
+.account-defaults {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.account-defaults .stack {
+  width: 100%;
+}
+.account-form-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.account-address-delete {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.order-filters-panel {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+}
+.order-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.account-orders-layout {
+  align-items: start;
+}
+.account-order-card {
+  gap: 12px;
+}
+.account-order-card:hover {
+  background: var(--elevated);
+  border-color: var(--gold);
+}
+.account-order-top {
+  align-items: baseline;
+  gap: 12px;
+}
+.account-order-total {
+  font-size: 19px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.account-order-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.account-status-chip {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.account-notice-unread {
+  border-color: var(--gold);
+}
+@media (max-width: 1023px) {
+  .account-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .account-address-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 800px) {
+  .order-filters-panel {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .account-grid,
+  .account-quick-links,
+  .account-form-pair {
+    grid-template-columns: 1fr;
+  }
+  .account-hero-actions {
+    width: 100%;
+  }
+  .account-hero-actions > * {
+    flex: 1;
+  }
+}

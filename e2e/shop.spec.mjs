@@ -588,6 +588,61 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
   await expect(shopper.getByText('Default shipping address')).toBeVisible();
   await shopper.getByRole('button', { name: 'Use for billing by default' }).click();
   await expect(shopper.getByText('Default billing address')).toBeVisible();
+  // Verify Saved addresses across all 9 supported widths + secondary address edit/delete confirmation.
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [767, 1024],
+    [768, 1024],
+    [800, 1024],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await shopper.setViewportSize({ width, height });
+    expect(
+      await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'addresses overflow at ' + width,
+    ).toBeTruthy();
+    if ([390, 1440].includes(width))
+      await shopper.screenshot({
+        path: info.outputPath('addresses-' + width + '.png'),
+        fullPage: true,
+      });
+  }
+  await shopper.setViewportSize({ width: 390, height: 844 });
+  await auditPage(shopper, 'Saved addresses');
+  await shopper.getByText('Add address', { exact: true }).click();
+  const addForm = shopper.locator('details').filter({ hasText: 'Add address' });
+  for (const [label, val] of [
+    ['Recipient name', 'Secondary Temp'],
+    ['Phone', '0000000001'],
+    ['Street address', 'Temp lane'],
+    ['City', 'Test'],
+    ['State', 'Test'],
+    ['State code', 'XX'],
+    ['PIN code', '888888'],
+  ])
+    await addForm.getByLabel(label, { exact: true }).fill(val);
+  await addForm.getByRole('button', { name: 'Save address' }).click();
+  const tempCard = shopper.locator('article').filter({ hasText: 'Secondary Temp' });
+  await expect(tempCard).toBeVisible();
+  await tempCard.getByText('Edit address', { exact: true }).click();
+  await tempCard.getByLabel('Recipient name', { exact: true }).fill('Secondary Edited');
+  await tempCard.getByRole('button', { name: 'Save address' }).click();
+  const editedCard = shopper.locator('article').filter({ hasText: 'Secondary Edited' });
+  await expect(editedCard).toBeVisible();
+  await editedCard.getByText('Edit address', { exact: true }).click();
+  await editedCard.getByRole('button', { name: 'Delete address', exact: true }).click();
+  const delDialog = shopper.getByRole('dialog', { name: 'Delete address' });
+  await expect(delDialog).toBeVisible();
+  await expect(delDialog.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await shopper.keyboard.press('Escape');
+  await expect(delDialog).toBeHidden();
+  await expect(editedCard).toBeVisible();
+  await confirmAction(editedCard, 'Delete address');
+  await expect(editedCard).toHaveCount(0);
   await shopper.goto('/checkout');
   await shopper.getByRole('button', { name: 'Check delivery' }).click();
   await expect(
@@ -745,6 +800,40 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await confirmAction(shopper, 'Cancel unpaid order');
     await expect(shopper.getByRole('heading', { name: 'CANCELLED' })).toBeVisible();
     await shopper.goto('/account/orders');
+    await expect(
+      shopper.getByRole('heading', { name: 'My orders' }),
+    ).toBeVisible();
+    // Verify Account orders across all 9 supported widths + empty filter state.
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [430, 932],
+      [767, 1024],
+      [768, 1024],
+      [800, 1024],
+      [1024, 768],
+      [1440, 900],
+      [2560, 1440],
+    ]) {
+      await shopper.setViewportSize({ width, height });
+      expect(
+        await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        'account orders overflow at ' + width,
+      ).toBeTruthy();
+      if ([390, 1440].includes(width))
+        await shopper.screenshot({
+          path: info.outputPath('account-orders-' + width + '.png'),
+          fullPage: true,
+        });
+    }
+    await shopper.setViewportSize({ width: 390, height: 844 });
+    await auditPage(shopper, 'Account orders');
+    await shopper.getByLabel('Order, product or SKU').fill('no-such-order-' + code);
+    await shopper.getByRole('button', { name: 'Filter orders' }).click();
+    await expect(shopper.getByText('No matching orders')).toBeVisible();
+    await shopper.getByRole('link', { name: 'Clear filters' }).click();
+    await shopper.waitForURL((url) => url.pathname === '/account/orders' && !url.search);
+    await expect(shopper.getByLabel('Order, product or SKU')).toHaveValue('');
     await shopper.getByLabel('Order status').selectOption('CANCELLED');
     await shopper.getByRole('button', { name: 'Filter orders' }).click();
     await shopper.waitForURL(/status=CANCELLED/);
@@ -753,6 +842,17 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
       shopper.getByText('The unpaid order was cancelled and its stock released.'),
     ).toBeVisible();
     await shopper.getByRole('button', { name: 'Mark as read' }).first().click();
+    await shopper.locator('main a.panel').first().click();
+    await expect(shopper.getByRole('heading', { name: 'Order details' })).toBeVisible();
+    await expect(shopper.getByLabel('Order statuses')).toBeVisible();
+    await expect(shopper.getByText('Not dispatched')).toBeVisible();
+    await shopper.setViewportSize({ width: 1440, height: 900 });
+    await auditPage(shopper, 'Account order detail');
+    await shopper.screenshot({
+      path: info.outputPath('account-order-detail-1440.png'),
+      fullPage: true,
+    });
+    await shopper.setViewportSize({ width: 390, height: 844 });
     await shopper.goto('/checkout');
     await expect(shopper.getByText(buyer.email)).toBeVisible();
     await expect(shopper.getByText('PIN 999999')).toBeVisible();
@@ -919,7 +1019,69 @@ test('staff publishes and stocks a SKU, visitor shops and signs up with cart int
     await fixture.end();
   }
   await shopper.goto('/account');
-  await shopper.getByRole('link', { name: 'Profile and security' }).click();
+  // Do not expose raw internal account UUID on customer dashboard.
+  await expect(shopper.getByText(key)).toHaveCount(0);
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [767, 1024],
+    [768, 1024],
+    [800, 1024],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await shopper.setViewportSize({ width, height });
+    expect(
+      await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'account overflow at ' + width,
+    ).toBeTruthy();
+    if ([390, 768, 1440].includes(width))
+      await shopper.screenshot({
+        path: info.outputPath('account-' + width + '.png'),
+        fullPage: true,
+      });
+  }
+  await shopper.setViewportSize({ width: 390, height: 844 });
+  await auditPage(shopper, 'Account dashboard');
+  await shopper.getByRole('link', { name: /Profile and security/ }).click();
+  // Verify Profile editing persists across reload, then restore original fixture name.
+  await shopper.getByText('Edit profile', { exact: true }).click();
+  await shopper.getByLabel('First name').fill('Updated Fixture');
+  await shopper.getByRole('button', { name: 'Save profile' }).click();
+  await expect(shopper.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
+  await shopper.reload();
+  await expect(
+    shopper.locator('main').getByText('Updated Fixture', { exact: true }),
+  ).toBeVisible();
+  await shopper.getByText('Edit profile', { exact: true }).click();
+  await shopper.getByLabel('First name').fill('Fixture');
+  await shopper.getByRole('button', { name: 'Save profile' }).click();
+  await expect(shopper.getByRole('status').filter({ hasText: 'Profile saved.' })).toBeVisible();
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+    [767, 1024],
+    [768, 1024],
+    [800, 1024],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await shopper.setViewportSize({ width, height });
+    expect(
+      await shopper.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'profile overflow at ' + width,
+    ).toBeTruthy();
+    if ([390, 1440].includes(width))
+      await shopper.screenshot({
+        path: info.outputPath('profile-' + width + '.png'),
+        fullPage: true,
+      });
+  }
+  await shopper.setViewportSize({ width: 390, height: 844 });
   await shopper.getByText('Change password', { exact: true }).click();
   await auditPage(shopper, 'Profile security');
   await shopper.screenshot({ path: info.outputPath('account-security.png'), fullPage: true });

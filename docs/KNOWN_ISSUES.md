@@ -180,3 +180,10 @@ The Edge directory regression initially timed out after a navigation and form su
 - **No live checkout/payment/delivery rules in ordinary environment:** Cart displays `"Checkout unavailable"` (disabled) and honest `"Calculated at delivery review"` rows until approved delivery, tax, and Razorpay settlement policies are enabled by the owner.
 - **Zero-total browser E2E note:** Zero-total coupon order confirmation (`NOT_REQUIRED`, `CONFIRMED`, 0 `PaymentAttempt` rows) is verified against PostgreSQL in `apps/api/test/financial.integration.ts`; browser E2E cannot activate coupons while settlement policy remains disabled.
 - **Cross-browser & integration sequencing note:** `npm run integration` (49/49) ran prior to the final CSS-only micro-polish in `styles.css`; `SHREE_BROWSER=edge`, Firefox, WebKit, and manual screen-reader checks remain scheduled for Slice 8.
+
+## Phase 9 · Slice 5 limitations & deferred items (23 December 2026)
+
+- **`OrderSummary` API omits fulfilment/shipment status:** `/account/orders` displays `Order` and `Payment` `StatusPill`s and honestly directs customers to order details for fulfilment/tracking (all three pills — `Order`, `Payment`, `Fulfilment` — render on `/account/orders/[id]`). Adding fulfilment status to the order list requires an approved contract/API change.
+- **No external email verification or password reset delivery:** Profile displays `Email unverified` when `emailVerified` is `false` and notes verification delivery is disabled in local mode.
+- **Read-only session summary:** `/account/profile` shows current session start/expiry and count of other active sessions (`SessionSummary`); per-device session list/fingerprints are not supported by the API.
+- **Integration & cross-browser note:** `npm run integration` (49/49) ran prior to the 1-line `key` fix in `order-filters.tsx` (backend/API/DB untouched); `SHREE_BROWSER=edge`, Firefox, WebKit, and manual screen-reader checks remain scheduled for Slice 8.
